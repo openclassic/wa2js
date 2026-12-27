@@ -59,7 +59,13 @@ watchPostEffect(() => {
         :style="snapshot ? {} : { background: 'url(assets/bgs/root/T0000.png) center / cover' }"
       />
       <canvas v-if="portrait" ref="field" width="10" height="6" class="portrait-field" />
-      <div ref="layer" :style="readingStyle(settings)" class="reading-layer" :class="{ 'novel-page': novel }">
+      <div
+        ref="layer"
+        :style="readingStyle(settings)"
+        :data-enlarged="settings.textSize > 100 || undefined"
+        class="reading-layer"
+        :class="{ 'novel-page': novel }"
+      >
         <article v-if="!snapshot?.frame" class="dialogue revealed">
           <div class="window-plate"><div class="snow-field" /></div>
           <header v-if="novel" class="novel-heading">电子小说</header>

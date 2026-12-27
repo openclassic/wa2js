@@ -367,6 +367,7 @@ defineExpose({
       'hidden-dialogue': hidden,
       'novel-page': line?.novel ?? held?.novel,
     }"
+    :data-enlarged="typography.textSize > 100 || undefined"
     :style="readingStyle(typography)"
   >
     <div class="reading-gesture" />

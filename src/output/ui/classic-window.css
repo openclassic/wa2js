@@ -1,22 +1,35 @@
 .stage {
   --u: calc(var(--frame-width) / 1280);
-  --adv-height: min(clamp(132px, 38dvh, 176px), 100dvh - 70px - var(--safe-bottom) - var(--safe-top));
-  --adv-columns: 17% minmax(0,1fr) max(17%,44px);
+  --adv-base-height: min(clamp(132px, 38dvh, 176px), 100dvh - 70px - var(--safe-bottom) - var(--safe-top));
   --adv-size: 18px;
   --leading: 1.5;
 }
 .stage[data-layout=desktop] {
-  --adv-height: calc(208 * var(--u));
-  --adv-columns: 21% minmax(0,1fr) 21%;
+  --adv-base-height: calc(208 * var(--u));
   --adv-size: clamp(20px, calc(26 * var(--u)), 36px);
   --leading: 1.6;
 }
 .stage .reading-layer {
   --text-size: calc(var(--adv-size) * var(--type-ratio));
   --dialogue-lines: calc(var(--leading) * var(--line-ratio));
+  --adv-height: min(
+    max(var(--adv-base-height), calc(3.02 * var(--text-size) * var(--dialogue-lines) / .62)),
+    max(var(--adv-base-height), 58dvh),
+    100dvh - 70px - var(--safe-bottom) - var(--safe-top)
+  );
+  --adv-side: clamp(9%, calc(17% - (var(--type-ratio) - 1) * 24%), 17%);
+  --adv-columns: var(--adv-side) minmax(0,1fr) max(var(--adv-side),44px);
+  --adv-cue-right: clamp(5%, calc(16% - (var(--type-ratio) - 1) * 32%), 16%);
   padding: max(8px,var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
 }
 .stage[data-layout=desktop] .reading-layer {
+  --adv-height: min(
+    max(var(--adv-base-height), calc(3.02 * var(--text-size) * var(--dialogue-lines) / .62)),
+    48dvh
+  );
+  --adv-side: clamp(14%, calc(21% - (var(--type-ratio) - 1) * 20%), 21%);
+  --adv-columns: var(--adv-side) minmax(0,1fr) var(--adv-side);
+  --adv-cue-right: calc(var(--adv-side) - 5%);
   padding-bottom: calc(var(--frame-bottom) + max(16 * var(--u), var(--strip-height) - .14 * var(--adv-height)));
 }
 .stage[data-layout=fold] .reading-layer { padding-top: calc(56px + var(--safe-top)); }
@@ -62,7 +75,7 @@
   -webkit-text-stroke: .11em #060f1d;
   text-shadow: 0 1px 2px #020812, 0 0 2px #020812;
 }
-.reading-layer:not(.novel-page) .dialogue-cue { right: 16%; bottom: 19%; }
+.reading-layer:not(.novel-page) .dialogue-cue { right: var(--adv-cue-right); bottom: 19%; }
 .dialogue-read {
   display: none;
   pointer-events: none;
@@ -152,5 +165,11 @@
 .reading-layer:not(.novel-page) .dialogue-body {
   align-self:start;
   height:min(100%,max(1lh,round(down,100%,1lh)));
+}
+.stage:not([data-layout=portrait]) .reading-layer[data-enlarged]:not(.novel-page) .dialogue-body {
+  scrollbar-gutter: auto;
+}
+.stage:not([data-layout=portrait]) .reading-layer[data-enlarged]:not(.novel-page) .dialogue-body > div {
+  padding-inline-end: 0;
 }
 .stage[data-layout=portrait] .story-choices {align-self:center;margin:0}
