@@ -12,6 +12,7 @@ import { available, evaluate, newRoute, type Route, type Scenario } from "./flow
 export type Choice = { text: string; value: number };
 export type Step =
   | { kind: "wait"; ms: number; channel?: number; card?: number; se?:number; sync?:boolean;
+      pendingSe?:number[]; clockHold?:boolean;
       calendar?:CalendarCard; actor?:boolean; plate?:boolean; shake?:boolean; close?:{novel:boolean; frames:number} }
   | { kind: "line"; speaker: string | null; text: string }
   | { kind: "choice"; options: Choice[]; rows: { choice: Choice; prefix: string }[] }
@@ -349,6 +350,15 @@ export class Runner {
       this.deadline=undefined;
     }
     const state = this.route;
+    let clockStarted = false;
+    const startedSe = () => {
+      const active = new Set<number>();
+      for (const s of this.sounds) {
+        if (s.ev==="seCh" && s.mode!==1) active.add(Number(s.ch ?? 0));
+        else if (s.ev==="seChEnd") active.delete(Number(s.ch ?? 0));
+      }
+      return active.size ? [...active] : undefined;
+    };
     for (let n = 0; n <= this.events.length; n++) {
       const op = this.events[this.idx];
       const call=this.restored ? undefined : this.interludes?.[this.idx];
@@ -361,6 +371,7 @@ export class Runner {
           this.nextAudio++;
           if (cue.ev==="waitSe") {
             if (waitAudio) return {kind:"wait",ms:0,se:Number(cue.ch)};
+            if (skipping) this.sounds.push({ev:"seChEnd",ch:Number(cue.ch),fade:0});
           } else this.sounds.push(cue);
           continue;
         }
@@ -388,7 +399,11 @@ export class Runner {
           continue;
         }
         if (r.ev==="timedWait") {
-          if (present) return {kind:"wait",ms:Number(r.frames)*1000/60};
+          if (present) {
+            const pendingSe=startedSe();
+            return {kind:"wait",ms:Number(r.frames)*1000/60,
+              ...(pendingSe ? {pendingSe} : {}),...(clockStarted && pendingSe ? {clockHold:true} : {})};
+          }
           continue;
         }
         if (r.ev==="overlayWait") {
@@ -407,6 +422,7 @@ export class Runner {
         }
         if (r.ev==="clock") {
           this.clockMs=0;
+          clockStarted=true;
           continue;
         }
         if (r.ev==="sync") {
@@ -416,7 +432,9 @@ export class Runner {
           if (this.clockMs!==undefined && target>this.clockMs) {
             if (present) {
               this.deadline=target;
-              return {kind:"wait",ms:target-this.clockMs,sync:true};
+              const pendingSe=clockStarted ? startedSe() : undefined;
+              return {kind:"wait",ms:target-this.clockMs,sync:true,
+                ...(pendingSe ? {pendingSe,clockHold:true} : {})};
             }
             this.clockMs=target;
           }
@@ -436,8 +454,11 @@ export class Runner {
             return {kind:"wait",ms:this.shake.frames*1000/60,shake:true};
           if (present && r.ev==="spr" && this.bgFadeMs>0)
             return {kind:"wait",ms:this.bgFadeMs,actor:true};
-          if (present && r.ev==="img" && r.wait!==false)
-            return {kind:"wait",ms:this.bgFadeMs,plate:true};
+          if (present && r.ev==="img" && r.wait!==false) {
+            const pendingSe=clockStarted ? startedSe() : undefined;
+            return {kind:"wait",ms:this.bgFadeMs,plate:true,
+              ...(pendingSe ? {pendingSe,clockHold:true} : {})};
+          }
           continue;
         }
         // Opcode 152 releases the flash to neutral, including after a 153
@@ -488,11 +509,17 @@ export class Runner {
         case "effect":
           if (present && op.rec.ev === "wait" && Number(op.rec.frames)>0) {
             this.idx++;
-            return {kind:"wait", ms:Number(op.rec.frames)*1000/60};
+            const pendingSe=startedSe();
+            return {kind:"wait", ms:Number(op.rec.frames)*1000/60,
+              ...(pendingSe ? {pendingSe} : {}),...(clockStarted && pendingSe ? {clockHold:true} : {})};
           }
-          if (waitAudio && op.rec.ev === "waitVoice") {
-            this.idx++;
-            return {kind:"wait", ms:0, channel:Number(op.rec.ch ?? 0)};
+          if (op.rec.ev === "waitVoice") {
+            if (waitAudio) {
+              this.idx++;
+              return {kind:"wait", ms:0, channel:Number(op.rec.ch ?? 0)};
+            }
+            if (skipping) this.sounds.push({ev:"voiceStop",ch:Number(op.rec.ch ?? 0),fade:0});
+            break;
           }
           if (op.rec.ev==="shake" && !present) break;
           this.applyRec(op.rec);
@@ -512,7 +539,9 @@ export class Runner {
           }
           if (present && op.rec.ev==="img" && op.rec.wait!==false) {
             this.idx++;
-            return {kind:"wait",ms:this.bgFadeMs,plate:true};
+            const pendingSe=clockStarted ? startedSe() : undefined;
+            return {kind:"wait",ms:this.bgFadeMs,plate:true,
+              ...(pendingSe ? {pendingSe,clockHold:true} : {})};
           }
           break;
         case "movie": return { kind: "movie", id: op.id };

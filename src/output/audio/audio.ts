@@ -844,6 +844,16 @@ export class AudioManager {
     const clip=this.channels.get("se"+channel);
     return this.ctx?.state==="running" && !!clip && !clip.loop;
   }
+  effectPending(channel:number) {
+    if (!this.volumes.se || this.ctx?.state!=="running") return false;
+    const clip=this.channels.get("se"+channel);
+    return !!clip && !clip.sources.length && !clip.clock &&
+      (!clip.concert || clip.concert.anchor===undefined);
+  }
+  channelActive(key:string) {
+    const clip=this.channels.get(key);
+    return !!clip && !clip.loop;
+  }
   effectLoading(channel:number) {
     const clip=this.channels.get("se"+channel);
     return !!clip && !clip.sources.length;

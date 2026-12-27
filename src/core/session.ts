@@ -9,7 +9,7 @@ import { layerTimes } from "./overlays.ts";
 import { packHistory, unpackHistory } from "./rewind.ts";
 import { Runner, type Choice, type Step } from "./runner.ts";
 import { cursorAt, resumeIndex, resumeSpeaker, validateReturnStack, type HistoryLine, type SaveBlob } from "./save.ts";
-import { playEvents, validSoundState, type Playback, type SoundState } from "./sound.ts";
+import { concert, playEvents, validSoundState, type Playback, type SoundState } from "./sound.ts";
 import { finishPassage, passage, RevealClock, type TextRun } from "./text.ts";
 
 export interface ReaderLine {
@@ -24,7 +24,10 @@ type WaitStep = Extract<Step,{kind:"wait"}>;
 export interface SceneWait {
   step:WaitStep; pause:boolean; chapterPause:boolean; elapsed:number; deadline:number;
   cue?:{at:number; id:number};
+  pendingSe?:number[];
+  pendingMs?:number;
 }
+const MAX_EFFECT_WAIT_MS=4500;
 export interface SessionSettings {
   textSpeed:number; timedDialogue:boolean; skipUnread:boolean; autoDelay:number;
 }
@@ -67,6 +70,8 @@ export interface SessionPorts {
   voicePlaying?(url?:string):boolean;
   voiceBusy?(channel:number):boolean;
   effectBusy?(channel:number):boolean;
+  effectPending?(channel:number):boolean;
+  channelActive?(key:string):boolean;
   weather?(runner:Runner):Runner["weather"];
   reading?():{
     height():number; readOffset():number|undefined; hasMore():boolean;
@@ -357,11 +362,23 @@ export class GameSession {
     playEvents(manifest,assetScope(manifest,r.scene),this.sound,events,this.skip,playback);
   }
 
+  private upcomingWaitVoice(r:Runner) {
+    if (this.skip) return false;
+    for (let i=r.idx;i<Math.min(r.events.length,r.idx+8);i++) {
+      const op=r.events[i];
+      if (op.t!=="effect") return false;
+      const ch=Number(op.rec.ch ?? 0);
+      if (op.rec.ev==="waitVoice" && ch===0) return true;
+      if ((op.rec.ev==="voice" || op.rec.ev==="voiceStop") && ch===0) return false;
+    }
+    return false;
+  }
+
   /** Run until a visible stop, blocking cue, or scene transfer. */
   private run(finishChapterPause=false) {
     const r=this.runner;
     if (!r || this.loading) return;
-    if (this.line && !this.sound.voice0?.loop) {
+    if (this.line && !this.sound.voice0?.loop && !this.upcomingWaitVoice(r)) {
       this.io.leaveVoice?.();
       delete this.sound.voice0;
     }
@@ -466,7 +483,10 @@ export class GameSession {
     const previous=r.events[r.idx-1];
     const pause=previous?.t==="effect" && previous.rec.ev==="wait";
     const chapterPause=!!(pause && r.pendingInterlude?.script==="catch" && !actor && !plate && !sync && !close && upcomingScene(r,true));
-    this.wait={step,pause,chapterPause,elapsed:0,deadline:(r.clockMs??0)+step.ms};
+    const hasConcert=Object.values(this.sound).some(c=>!!c && concert(c.url));
+    const pendingSe=!hasConcert && step.pendingSe?.length ? step.pendingSe : undefined;
+    this.wait={step,pause,chapterPause,elapsed:0,deadline:(r.clockMs??0)+step.ms,
+      ...(pendingSe ? {pendingSe} : {})};
     if (step.card!==undefined) {
       const plan=interludePlan(step.card);
       this.wait.cue={id:plan.sound,at:plan.soundAt*(1000/60)};
@@ -481,6 +501,17 @@ export class GameSession {
   private endWait(r:Runner,tapped:boolean) {
     const wait=this.wait!;
     this.wait=null;
+    const abort=tapped || this.skip;
+    if (wait.step.se!==undefined && !this.sound["se"+wait.step.se]?.loop) {
+      const key="se"+wait.step.se;
+      delete this.sound[key];
+      if (abort || this.io.channelActive?.(key)) this.io.playback?.stop(key,tapped && !this.skip ? 120 : 0);
+    }
+    if (wait.step.channel!==undefined && !this.sound["voice"+wait.step.channel]?.loop) {
+      const key="voice"+wait.step.channel;
+      delete this.sound[key];
+      if (abort || this.io.channelActive?.(key)) this.io.playback?.stop(key,tapped && !this.skip ? 120 : 0);
+    }
     this.io.waitEnded?.(r,wait,tapped);
     if (tapped && this.held?.novel && this.held.frames!==undefined) this.held=undefined;
     this.run(tapped && wait.chapterPause);
@@ -635,9 +666,32 @@ export class GameSession {
     if (this.calendar && (this.calendarMs-=dt)<=0) { this.calendar=null; this.io.changed?.(); }
     const r=this.runner;
     if (!r || this.loading) return;
-    if (!frame?.ensemblePending) r.tick(dt);
-    if (this.panel || frame?.paused) { this.autoMs=0; return; }
     const ms=Math.min(100,dt);
+    let spent=0;
+    let holdClock=false;
+    if (!this.skip && this.wait?.pendingSe?.length) {
+      const active=this.wait.pendingSe.some(ch=>this.io.effectPending?.(ch));
+      if (!active) {
+        this.wait.pendingSe=undefined;
+      } else if (this.panel || frame?.paused) {
+        if (this.wait.step.clockHold) { spent=dt; holdClock=true; }
+      } else {
+        const remaining=MAX_EFFECT_WAIT_MS-(this.wait.pendingMs ?? 0);
+        if (remaining>0) {
+          spent=Math.min(dt,remaining);
+          this.wait.pendingMs=(this.wait.pendingMs ?? 0)+spent;
+          holdClock=!!this.wait.step.clockHold;
+          if (this.wait.pendingMs>=MAX_EFFECT_WAIT_MS) this.wait.pendingSe=undefined;
+        } else {
+          this.wait.pendingSe=undefined;
+        }
+      }
+    }
+    if (!frame?.ensemblePending) {
+      const clockDt=holdClock ? dt-spent : dt;
+      if (clockDt>0) r.tick(clockDt);
+    }
+    if (this.panel || frame?.paused) { this.autoMs=0; return; }
     this.stageTime+=ms;
     if (r.tickCameraHold(ms)) this.io.changed?.();
     if (!frame && !r.camera.paused) {
@@ -659,7 +713,7 @@ export class GameSession {
       }
       if (r.pacing && this.settings.timedDialogue && !this.reduced && !this.timedPaused && !this.skip && !this.wait) {
         this.shownMs+=visible;
-        if (!autoSpeaking && !frame?.ensemblePending && r.demoReady(this.shownMs,!!this.io.voicePlaying?.()) &&
+        if ((r.pacing==="clock" || !autoSpeaking) && !frame?.ensemblePending && r.demoReady(this.shownMs,!!this.io.voicePlaying?.()) &&
             !this.clock && !this.io.reading?.()?.hasMore()) return this.finishLine(r,true);
       }
     }
@@ -672,7 +726,10 @@ export class GameSession {
     }
     const due=this.autoMs>=delay;
     if (due) this.autoMs%=delay;
-    if (this.wait) return this.tickWait(r,this.wait,this.wait.pause && frame?.concertPending ? 0 : ms);
+    if (this.wait) {
+      const waitMs=this.wait.pause && !this.skip && frame?.concertPending ? 0 : Math.min(ms,dt-spent);
+      return this.tickWait(r,this.wait,waitMs);
+    }
     if (!line || this.hidden || frame?.readingBlocked) return;
     if (this.skip) {
       this.skipMs+=dt;

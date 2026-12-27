@@ -172,6 +172,8 @@ function createSession(): GameSession {
       voicePlaying: (url) => audio.voicePlaying(url),
       voiceBusy: (channel) => audio.voiceBusy(channel),
       effectBusy: (channel) => audio.effectBusy(channel),
+      effectPending: (channel) => audio.effectPending(channel),
+      channelActive: (key) => audio.channelActive(key),
       flags: gameFlags,
       singleScene: props.replay,
       hasRead,
