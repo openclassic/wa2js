@@ -24,6 +24,7 @@ interface Props {
   onAuto: () => void;
   onGallery: () => void;
   onExtra: (scene: string) => void;
+  onStartupActive?: (open: boolean) => void;
 }
 
 const props = defineProps<Props>();
@@ -98,7 +99,7 @@ onMounted(() => {
   <div class="title-wrap" ref="title">
     <img class="title-bg" :data-bank="bank" :src="stem + '.png'" alt="" @load="backgroundReady = true" />
     <TitleSnow />
-    <Startup :src="startup" :first-visit="firstVisit" />
+    <Startup :src="startup" :first-visit="firstVisit" @active="onStartupActive?.($event)" />
     <div class="menu">
       <button
         v-if="auto"
@@ -136,7 +137,6 @@ onMounted(() => {
         <ControlsButton icon />
       </div>
     </div>
-    <img class="title-credit" alt="©2009,2011 Leaf / AQUAPLUS" src="assets/bgs/root/T0020.png" />
     <SaveDialog
       v-if="panel === 'load'"
       mode="load"

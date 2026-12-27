@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, shallowRef, watchPostEffect } from "vue";
+import { onUnmounted, ref, shallowRef, watch, watchPostEffect } from "vue";
 import StartupMovie from "./StartupMovie.vue";
 import { notifyStorageChange } from "../io/storageEvents";
 import "./startup.css";
@@ -13,8 +13,11 @@ function readPreference() {
 }
 
 const props = defineProps<{ src: string | null; firstVisit: boolean }>();
+const emit = defineEmits<{ active: [open: boolean] }>();
 const automatic = ref(readPreference());
 const open = ref(props.firstVisit && automatic.value && !!props.src);
+watch(open, (value) => emit("active", value), { immediate: true, flush: "sync" });
+onUnmounted(() => emit("active", false));
 const manual = ref(false);
 const notice = ref(false);
 const trigger = shallowRef<HTMLButtonElement>();

@@ -407,7 +407,6 @@ describe("reachability pruner UI, Gallery & legacy IC backup coverage", () => {
       "assets/bgs/ic/T0000.png",
       "assets/bgs/root/T0000.png",
       "assets/bgs/root/T0010.png",
-      "assets/bgs/root/T0020.png",
       "assets/bgs/root/T0101.png",
       "assets/bgs/root/T0201.png",
       "assets/bgs/root/sys_00000.png",

@@ -13,7 +13,7 @@ import { playEvents, validSoundState, type Playback, type SoundState } from "./s
 import { finishPassage, passage, RevealClock, type TextRun } from "./text.ts";
 
 export interface ReaderLine {
-  skipped:boolean; text:string; speaker:string|null; textLen:number; runs:TextRun[];
+  skipped:boolean; read:boolean; text:string; speaker:string|null; textLen:number; runs:TextRun[];
   start:number; excerpt:string; novel:boolean; scene:string; paragraph:number; paragraphs:number;
   readOffset?:number;
 }
@@ -398,7 +398,7 @@ export class GameSession {
           this.clock=immediate ? null : new RevealClock(beats,runs,start);
           this.reveal=immediate ? text.length : start;
           const {speaker}=step;
-          this.line={skipped:this.skip,readOffset,runs,start,novel,scene:r.scene,paragraph:r.paragraph,
+          this.line={skipped:this.skip,read:this.hasRead(r),readOffset,runs,start,novel,scene:r.scene,paragraph:r.paragraph,
             paragraphs:r.paragraphs,excerpt,text,speaker,textLen:text.length};
           const entry={speaker,text:excerpt,voice:this.sound.voice0?.url??null};
           this.log.push(entry);

@@ -10,6 +10,7 @@ import { SceneLibrary } from "./output/io/scenes";
 import { clearPendingChoice, pendingChoice, type PendingChoice } from "./output/io/pendingChoice";
 import { permitsPreload, watchPreload } from "./output/video/lookahead";
 import { audio } from "./output/audio/audio";
+import { TitleBgmController } from "./output/audio/titleBgm";
 import {
   loadSettings,
   readAuto,
@@ -49,6 +50,21 @@ watch(screen, (page, _, cleanup) => {
 });
 onUnmounted(() => titleLibrary?.cancelPending());
 const overlay = ref<"gallery" | "settings" | "manual" | null>(null);
+const startupActive = ref(false);
+const titleBgm = new TitleBgmController(audio);
+watch(
+  [screen, overlay, startupActive, () => settings.value.bgm, manifest],
+  () => {
+    titleBgm.sync({
+      screen: screen.value,
+      overlay: overlay.value,
+      startupMovie: startupActive.value,
+      bgmVolume: settings.value.bgm,
+      manifest: manifest.value,
+    });
+  },
+  { flush: "post", immediate: true },
+);
 let trigger: HTMLElement | null;
 function openOverlay(name: NonNullable<typeof overlay.value>) {
   trigger = document.activeElement as HTMLElement | null;
@@ -164,19 +180,22 @@ onMounted(() => {
   window.addEventListener("pageshow", show);
   window.addEventListener("wa2:storage-change", onStorageChange);
   document.addEventListener("visibilitychange", onVis);
-  // A restored tab may have been opened without a user gesture.
+  // A restored tab or cold Title load may have been opened without a user gesture.
   const unlock = () => {
-    if (!parked) audio.resume();
+    if (!parked && !document.hidden) titleBgm.unlock();
   };
   document.addEventListener("pointerup", unlock, true);
   document.addEventListener("keydown", unlock, true);
+  document.addEventListener("click", unlock, true);
   onUnmounted(() => {
+    titleBgm.stop(0);
     document.removeEventListener("visibilitychange", onVis);
     window.removeEventListener("pagehide", hide);
     window.removeEventListener("pageshow", show);
     window.removeEventListener("wa2:storage-change", onStorageChange);
     document.removeEventListener("pointerup", unlock, true);
     document.removeEventListener("keydown", unlock, true);
+    document.removeEventListener("click", unlock, true);
   });
 });
 
@@ -186,6 +205,7 @@ function begin(
   blob?: import("./output/io/store").SaveBlob | null,
   selection?: PendingChoice,
 ) {
+  titleBgm.stop();
   audio.ensure();
   audio.resume();
   if (!selection) clearPendingChoice();
@@ -198,6 +218,7 @@ function begin(
 }
 const returnScene = ref("");
 function replay(scene: string) {
+  titleBgm.stop();
   overlay.value = null;
   audio.ensure();
   audio.resume();
@@ -269,6 +290,7 @@ watch(manifest, (manifest, _, cleanup) => {
         @auto="resumeAuto"
         @settings="openOverlay('settings')"
         @manual="openOverlay('manual')"
+        @startup-active="startupActive = $event"
       />
       <div v-else-if="failed" class="overlay">
         <div class="panel">

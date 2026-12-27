@@ -559,6 +559,7 @@ dialog.scene-status::backdrop { background: #070d1bc9; }
   border-bottom: 2px solid #bee5ff;
   transform: rotate(-45deg);
   opacity: 0;
+  pointer-events: none;
 }
 
 .revealed .dialogue-cue { opacity: 1; }

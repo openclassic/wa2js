@@ -63,14 +63,17 @@
   text-shadow: 0 1px 2px #020812, 0 0 2px #020812;
 }
 .reading-layer:not(.novel-page) .dialogue-cue { right: 16%; bottom: 19%; }
-/* The atlas bookmark signals a completed page. Keep the arrow for overflow. */
-.stage[data-layout=desktop]:not(:has(.mode-badge)) .reading-layer:not(.novel-page) .dialogue:not(.has-more) .dialogue-cue {
+.dialogue-read {
+  display: none;
+  pointer-events: none;
+}
+.stage[data-layout=desktop]:not(:has(.mode-badge)) .reading-layer:not(.novel-page) .dialogue-read {
+  display: block;
+  position: absolute;
   left: calc(56 * var(--u));
   bottom: calc(-12 * var(--u));
   width: calc(40 * var(--u));
   height: calc(40 * var(--u));
-  border: none;
-  transform: none;
   background: var(--choice-mark) 56.52174% 25.80645% / 1020% 720% no-repeat;
 }
 .snow-field {

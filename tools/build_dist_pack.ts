@@ -102,12 +102,12 @@ function parseArgs(argv: string[]): CliOptions {
   return { profilePath, outDir, cacheDir, jobs, dryRun, sample, skipAppBuild, externalSw };
 }
 
-// Title atlases, window plates and the opening cues of IC 1001/1002.
+// Title atlases, window plates, title BGM and the opening cues of IC 1001/1002.
 function isBootAsset(path: string): boolean {
   return /^assets\/(?:sys|title|fonts)\//.test(path) ||
     /^assets\/bgs\/[^/]+\/(?:T\d{4}|sys_\d+|calender_\d+|weather|f0000|f0070|b106010|b102210|b990000|b100101|b100401)\.png$/i.test(path) ||
     path === "assets/sprites/ic/tak001111.png" ||
-    /^assets\/audio\/(?:bgm\/ic\/bgm000(?:04|05|12|13)|se\/ic\/se00(?:568|569|749)|voice\/ic\/v0000\d)\.ogg$/.test(path);
+    /^assets\/audio\/(?:bgm\/(?:ic\/bgm000(?:04|05|12|13)|root\/bgm0005[23])|se\/ic\/se00(?:568|569|749)|voice\/ic\/v0000\d)\.ogg$/.test(path);
 }
 
 export function categorizeAsset(relPath: string): { category: AssetCategory; chunkGroup: ChunkGroup } {
@@ -208,7 +208,6 @@ function selectSampleSubset(
     "assets/bgs/ic/T0000.png",
     "assets/bgs/root/T0000.png",
     "assets/bgs/root/T0010.png",
-    "assets/bgs/root/T0020.png",
     "assets/bgs/root/T0101.png",
     "assets/bgs/root/T0201.png",
     "assets/bgs/root/weather.png",
@@ -223,6 +222,8 @@ function selectSampleSubset(
     "assets/bgs/root/calender_00.png",
     "assets/bgs/root/calender_10.png",
     "assets/bgs/root/calender_11.png",
+    "assets/audio/bgm/root/bgm00052.ogg",
+    "assets/audio/bgm/root/bgm00053.ogg",
   ]) {
     pick(rel);
   }

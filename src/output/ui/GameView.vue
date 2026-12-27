@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shallowRef, triggerRef, computed, ref, watch, onMounted, onUnmounted } from "vue";
+import { shallowRef, triggerRef, computed, ref, watch, onMounted, onBeforeUnmount, onUnmounted } from "vue";
 import ReadingMenu from "./ReadingMenu.vue";
 import ReadingToolbar from "./ReadingToolbar.vue";
 import { setReaderScene } from "../../input/browserBack";
@@ -578,6 +578,10 @@ onMounted(() => {
   if (!audio.ensure()) toast.value = "当前浏览器不支持 Web Audio，剧情将静音播放";
   void session.start(props.startScene, props.startBlob, props.startSelection);
 });
+onBeforeUnmount(() => {
+  audio.stopAll();
+  audio.setBgmDuck(false);
+});
 onUnmounted(() => {
   cancelAnimationFrame(blurFrame);
   motion?.removeEventListener("change", changed);
@@ -596,9 +600,6 @@ onUnmounted(() => {
   clearLoads();
   pending?.abort();
   restoringFrame?.abort();
-  audio.stopAll();
-
-  audio.setBgmDuck(false);
 });
 const dateHint = computed(() =>
   state.value.wait && session.runner ? nextCalendar(session.runner) : undefined,

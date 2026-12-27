@@ -69,7 +69,7 @@ test("gamepad hide, reveal, voice replay and previous page preserve the transcri
   expect(game.log).toHaveLength(2);
   press(game, "pageUp");
   expect(game.log).toEqual(opening.history);
-  expect(game.line).toEqual(opening.line);
+  expect(game.line).toEqual({ ...opening.line, read: true });
   expect(game.sound).toEqual(opening.sound);
 });
 

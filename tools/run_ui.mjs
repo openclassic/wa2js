@@ -18,7 +18,7 @@ try {
     "overlay_ui","exposure_ui","reading_resume","stage_wipes","history_rotate","history_handoff","history_browse","weather_delivery",
     "gallery_mobile","image_preload","bgm_prefetch","reading_gestures","stage_tone","quick_save",
     "pending_choice","browser_back","desktop_reading","mobile_clearance","camera_pixels",
-    "stage_delayed","touch_handoff","logo_cancel","directional_reading","movie_touch","movie_handoff","timed_chapter","family_scene","concert_ui","menu_handoff","window_resume","voice_handoff","return_load","journey_location","route_plates","calendar_scene",
+    "stage_delayed","touch_handoff","logo_cancel","directional_reading","movie_touch","movie_handoff","timed_chapter","family_scene","concert_ui","menu_handoff","window_resume","voice_handoff","return_load","journey_location","route_plates","calendar_scene","polish_ui",
   ];
   const queue=suites.slice();
   const failed=[];

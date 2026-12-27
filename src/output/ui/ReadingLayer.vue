@@ -416,7 +416,8 @@ defineExpose({
         <div class="dialogue-body" ref="body" @scroll="updateCue" aria-hidden="true">
           <div ref="textHost" />
         </div>
-        <span class="dialogue-cue" />
+        <span v-if="line.read && !line.novel" class="dialogue-read" aria-hidden="true" />
+        <span class="dialogue-cue" aria-hidden="true" />
       </template>
     </article>
     <div

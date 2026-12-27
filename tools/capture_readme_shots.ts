@@ -275,7 +275,7 @@ async function main() {
     const titlePage = await titleCtx.newPage();
     await titlePage.goto(server.baseUrl, { waitUntil: "networkidle" });
     await titlePage.waitForSelector(".title-bg", { timeout: 15_000 });
-    await waitImagesLoaded(titlePage, ".title-bg, .title-logo, .title-credit");
+    await waitImagesLoaded(titlePage, ".title-bg, .title-logo");
     await titlePage.waitForTimeout(1100); // let snowflakes populate across the sky
     await saveShot(titlePage, "01-title.webp", 80);
     await titleCtx.close();

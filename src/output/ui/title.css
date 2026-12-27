@@ -154,14 +154,6 @@
   stroke-width: 1.6;
   filter: drop-shadow(0 1px 2px #001021);
 }
-.title-credit {
-  position: fixed;
-  width: min(23vw,36dvh);
-  bottom: max(16px,var(--safe-b));
-  right: max(2vw,var(--safe-r));
-  filter: drop-shadow(0 1px 2px #000);
-  pointer-events: none;
-}
 .chapter-options { display: grid; gap: 8px; }
 .title-wrap:where(:has(.resume)) {--logo:min(86vw,94dvh)}
 @media (orientation:portrait) {
@@ -178,12 +170,6 @@
     bottom: calc(var(--safe-b) + 26px);
     gap: 6px;
   }
-  .title-credit {
-    width: min(58vw,228px);
-    bottom: max(5px,var(--safe-b));
-    right: 50%;
-    transform: translateX(50%);
-  }
   .title-wrap .title-item { font-size: clamp(18px,6.1vw,30px); }
   .title-item { overflow: clip; }
 }
@@ -198,7 +184,6 @@
   .title-wrap .title-item { font-size: clamp(16px,5.4vw,23px); }
   .title-item { overflow: clip; }
   .title-tools { bottom: var(--safe-b); }
-  .title-credit { bottom: max(8px,var(--safe-b)); }
 }
 @media (max-height:365px) and (orientation:landscape) {
   .title-wrap .menu::after { display: none; }
@@ -207,7 +192,6 @@
    the space above the toolbar. Keep the tools under the logo instead. */
 @media (min-width:540px) and (min-height:309px) and (max-height:340px) {
   .title-wrap .menu { margin-bottom: -44px; }
-  .title-credit { display: none; }
 }
 @media (max-width:540px) and (orientation:landscape) {
   .title-wrap { --logo: min(51vw,calc(100vw - max(242px,45vw) - var(--safe-l) - var(--safe-r))); }
@@ -228,7 +212,7 @@
     width: min(96vw,320px);
   }
   .title-type { overflow-wrap: anywhere; }
-  .title-wrap .menu::after, .title-credit { display: none; }
+  .title-wrap .menu::after { display: none; }
   .title-tools { position: static; transform: none; gap: 0; max-width:96vw; flex-wrap:wrap; }
 }
 @media (prefers-reduced-motion:no-preference) {
