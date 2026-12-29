@@ -1,4 +1,5 @@
 import { tab } from "../storage/index.ts";
+import { permits, constrainedPreload, type NetworkFacts } from "../../../engine/media/networkPolicy.ts";
 type Network = EventTarget & { saveData?: boolean; effectiveType?: string; type?: string };
 export const network = () => (navigator as Navigator & { connection?: Network }).connection;
 
@@ -83,4 +84,33 @@ export function observeStartup() {
 export function effectiveType(link = network()) {
   const hint = link?.effectiveType;
   return constrained && (!hint || hint === "4g") ? "3g" : hint;
+}
+
+export function networkFacts(): NetworkFacts {
+  const link = network();
+  return {
+    visible: !document.hidden,
+    online: navigator.onLine !== false,
+    saveData: !!link?.saveData,
+    cellular: link?.type === "cellular",
+    effectiveType: effectiveType(link),
+  };
+}
+export const permitsPreload = (movie = false) => permits(networkFacts(), movie);
+export const permitsConstrainedPreload = () => constrainedPreload(networkFacts());
+export function watchPreload(cancel: () => void, cancelMovie?: () => void) {
+  const changed = () => {
+    if (!permitsPreload()) cancel();
+    else if (!permitsPreload(true)) cancelMovie?.();
+  };
+  const connection = network();
+  connection?.addEventListener?.("change", changed);
+  document.addEventListener("visibilitychange", changed);
+  window.addEventListener("offline", cancel);
+  return () => {
+    connection?.removeEventListener?.("change", changed);
+    document.removeEventListener("visibilitychange", changed);
+    window.removeEventListener("offline", cancel);
+    cancel();
+  };
 }

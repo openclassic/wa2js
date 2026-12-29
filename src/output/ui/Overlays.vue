@@ -6,7 +6,7 @@ import ControlsButton from "./ControlsButton.vue";
 import { defaultInputs } from "../../engine/core/inputPrefs";
 import { saveInputPrefs } from "../../platforms/web/input/input";
 import SettingRange from "./SettingRange.vue";
-import { audio } from "../audio/audio";
+import { audio } from "../../platforms/web/audio/audio";
 import { soundUrl, voiceUrl, type Manifest } from "../../platforms/web/assets/manifest";
 import { DEFAULT_SETTINGS, type Settings } from "../../platforms/web/runtime";
 import InputSettings from "./InputSettings.vue";

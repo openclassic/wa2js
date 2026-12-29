@@ -1,3 +1,4 @@
+import {serveMovie,useNativeMovies} from "./movie_fixture.mjs";
 // A fully buffered film can lend its remaining playback time to the next
 // mandatory wipe and music. Never advance a cue or decode PCM to do this.
 import assert from "node:assert/strict";
@@ -47,8 +48,10 @@ async function run(mode) {
     };
   },{mode,serial});
   try {
+    await useNativeMovies(p);
+    await p.route("**/mv010.mp4",serveMovie);
     await p.goto(base);
-    await p.getByRole("button",{name:"新游戏",exact:true}).tap();
+    await p.getByRole("button",{name:"开始游戏",exact:true}).tap();
     await p.waitForFunction(()=>window.__wa2?.idx===4);
     await p.keyboard.press("Space");
     const video=p.locator(".videohole video");

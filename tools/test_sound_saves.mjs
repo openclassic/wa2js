@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { audio } from "../src/output/audio/audio.ts";
-import { captureSound, restoreSound, refreshSavedMusic } from "../src/output/audio/sound.ts";
+import { audio } from "../src/platforms/web/audio/audio.ts";
+import { captureSound, restoreSound, refreshSavedMusic } from "../src/platforms/web/audio/sound.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 import { musicUrls, soundUrl, voiceUrl } from "../src/engine/data/manifest.ts";
 import { backupProfile, previewProfile, previousProfile } from "../src/platforms/web/runtime.ts";
 import { DEFAULT_SETTINGS, cursorAt, exportSave, importSave, isSave, loadSettings, readSave,
   saveSettings, writeSave } from "../src/platforms/web/runtime.ts";
 import { cleanText } from "../src/engine/core/text.ts";
-import { voiceIndex } from "../src/output/audio/voiceIndex.ts";
+import { voiceIndex } from "../src/platforms/web/audio/voiceIndex.ts";
 import { performers } from "../src/engine/core/voiceMix.ts";
 
 const data=new Map();

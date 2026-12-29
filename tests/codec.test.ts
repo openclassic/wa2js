@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { voiceDuration } from "../src/engine/core/voiceDelivery";
-import { decodeClip, detectOggCodec, playableVoice, resetCodecSupport } from "../src/output/audio/codec";
+import {
+  decodeClip,
+  detectOggCodec,
+  playableVoice,
+  resetCodecSupport,
+} from "../src/platforms/web/audio/codec";
 
 const crcTable = Uint32Array.from({ length: 256 }, (_, byte) => {
   let crc = byte << 24;

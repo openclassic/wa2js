@@ -1,4 +1,5 @@
 import { assetScope, scopeOrder, type Manifest } from "../core/media.ts";
+import { interludeAssets } from "../core/interludeScript.ts";
 export { assetScope, movieUrl, musicUrls, soundUrl, voiceUrl, type Manifest } from "../core/media.ts";
 // The client resolves names on a case-insensitive filesystem. Keep the real
 // archive spelling in the URL so that the same assets work on Linux servers.
@@ -49,4 +50,8 @@ export function sceneryPreview(m: Manifest, scene: string, name: string) {
       ? original.replace("assets/bgs/", "assets/save-previews/").replace(/\.png$/, ".webp")
       : original,
   };
+}
+
+export function cardFiles(label: number, m: Manifest, scope: string) {
+  return interludeAssets(label).map((name) => bgUrl(m, scope, name));
 }

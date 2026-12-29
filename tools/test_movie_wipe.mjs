@@ -1,3 +1,4 @@
+import {useNativeMovies} from "./movie_fixture.mjs";
 /** Real waits and scene stops, neutral SVG plates and a gated film transfer. */
 import assert from "node:assert/strict";
 import {existsSync,readFileSync} from "node:fs";
@@ -5,7 +6,7 @@ import {setTimeout as delay} from "node:timers/promises";
 import {chromium} from "playwright-core";
 import {Runner} from "../src/engine/core/runner.ts";
 import {newRoute} from "../src/engine/core/flow.ts";
-import {nextWipe,postMovieSong,postMovieWipe} from "../src/output/video/lookahead.ts";
+import {nextWipe,postMovieSong,postMovieWipe} from "../src/engine/media/lookahead.ts";
 import {previewFast} from "./preview_fast.mjs";
 import {platePaths} from "./story_fixture.mjs";
 
@@ -154,8 +155,8 @@ async function exercise(mode) {
     addEventListener("keydown",e=>{if(e.key==="Escape") window.leftMovie=performance.now();},true);
   },{mode,maskPaths});
   try {
-    await p.goto(base);
-    await p.getByRole("button",{name:"新游戏",exact:true}).click();
+    await useNativeMovies(p);await p.goto(base);
+    await p.getByRole("button",{name:"开始游戏",exact:true}).click();
     if(!reduced) {
       await p.waitForFunction(()=>window.__wa2?.idx===4 && !window.__wa2.movie);
       await p.keyboard.press("Space");

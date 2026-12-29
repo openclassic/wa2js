@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { musicPosition } from "../src/output/audio/audio.ts";
+import { musicPosition } from "../src/engine/media/audioPolicy.ts";
 import { validSoundState } from "../src/engine/core/sound.ts";
 
 const pos=(part,seconds)=>({part,seconds});

@@ -1,3 +1,4 @@
+import {indexedCatalog} from "./entry_plates.mjs";
 // Compare cold 2019 branch entry with a mobile quick load of a later voiced
 // line in the same branch. Use --baseline on the original serial loader.
 // --slow-art adds 500ms to both image transfers on the quick load.
@@ -20,7 +21,10 @@ const server=process.env.BASE?null:await previewFast(0);
 const base=(process.env.BASE??server.resolvedUrls.local[0]).replace(/\/?$/,"/");
 const latency=400;
 const physical=await platePaths(base);
-const {savePreviews}=await (await fetch(base+"data/manifest.json")).json();
+const catalog=await indexedCatalog(base);
+// The image route below supplies the preview fixture even on loose installs.
+if (!baseline) catalog.savePreviews=true;
+const {savePreviews}=catalog;
 const extraMs=stalled?3000-latency:slowArt?500:0;
 const browser=await chromium.launch({executablePath:process.env.CHROME??[
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -94,6 +98,9 @@ async function check(id,pick,start,stop,first,bg,sprite) {
       },{once:true,capture:true});
     };
   });
+  // The branch scripts explicitly wait for SE 0. Give them a short real
+  // clip so the art deadline measures networking, independent of cue length.
+  await p.route("**/assets/audio/se/**/*.ogg",r=>r.fulfill({path:"tests/fixtures/silence-10ms.wav",contentType:"audio/wav"}));
   const tap=name=>p.getByRole("button",{name,exact:true}).tap();
   async function measure(quick,signature) {
     const idx=quick?stop:start;
@@ -144,6 +151,7 @@ async function check(id,pick,start,stop,first,bg,sprite) {
     }
   }
   try {
+    if (!baseline) await p.route("**/data/manifest.json",r=>r.fulfill({json:catalog}));
     await p.goto(base);
     await beforeStop(p);
     await p.touchscreen.tap(180,150);

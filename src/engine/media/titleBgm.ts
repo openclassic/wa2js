@@ -1,5 +1,4 @@
-import { musicUrls, type Manifest } from "../../engine/core/media.ts";
-import { audio } from "./audio.ts";
+import { musicUrls, type Manifest } from "../core/media.ts";
 
 // Official PC WHITE ALBUM 2 (IC & CC) Title Screen BGM: BGM_31_A/B.
 export const TITLE_BGM_TRACK = 31;
@@ -32,7 +31,7 @@ export class TitleBgmController {
   private activeUrl: string | null = null;
   private wanted: [string, string?] | null = null;
 
-  constructor(player: TitleBgmAudio = audio) {
+  constructor(player: TitleBgmAudio) {
     this.player = player;
   }
 
@@ -44,10 +43,7 @@ export class TitleBgmController {
 
   sync(ctx: TitleBgmContext) {
     const urls =
-      ctx.screen === "title" &&
-      !ctx.startupMovie &&
-      ctx.overlay !== "gallery" &&
-      ctx.bgmVolume > 0
+      ctx.screen === "title" && !ctx.startupMovie && ctx.overlay !== "gallery" && ctx.bgmVolume > 0
         ? titleBgmUrls(ctx.manifest)
         : null;
 

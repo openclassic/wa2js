@@ -9,8 +9,8 @@ import {
   type SoundPart,
   type SoundState,
 } from "../src/engine/core/sound";
-import { AudioManager, audio } from "../src/output/audio/audio";
-import { captureSound, restoreSound } from "../src/output/audio/sound";
+import { AudioManager, audio } from "../src/platforms/web/audio/audio";
+import { captureSound, restoreSound } from "../src/platforms/web/audio/sound";
 import { loadScene, manifest, session } from "./helpers/headlessHarness";
 
 afterEach(() => {

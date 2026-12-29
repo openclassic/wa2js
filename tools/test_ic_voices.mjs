@@ -7,7 +7,8 @@ import {Worker,parentPort,workerData} from "node:worker_threads";
 import {OggVorbisDecoder} from "@wasm-audio-decoders/ogg-vorbis";
 import {voiceUrl} from "../src/engine/data/manifest.ts";
 import {voiceDuration} from "../src/engine/core/voiceDelivery.ts";
-import {playableVoice} from "../src/output/audio/codec.ts";
+import {OggOpusDecoder} from "ogg-opus-decoder";
+import {detectOggCodec,playableVoice} from "../src/platforms/web/audio/codec.ts";
 
 async function audit(all) {
   const manifest=JSON.parse(await readFile("dist/data/manifest.json","utf8"));
@@ -60,20 +61,23 @@ async function audit(all) {
 
 async function check({urls}) {
   let samples=0,shortestMs=Infinity,longestMs=0,largestClip=0,durationErrorMs=0,checkMs=0;
-  const decoder=new OggVorbisDecoder();
+  const vorbis=new OggVorbisDecoder(),opus=new OggOpusDecoder();
   const failures=[],silent=[];
   const files=new Set();
-  await decoder.ready;
+  await Promise.all([vorbis.ready,opus.ready]);
   try {
     for(const url of urls) {
       try {
         const data=await readFile("dist/"+url);
         files.add(url);
         assert(data.equals(await readFile("public/"+url)),"changed recording");
-        const seconds=voiceDuration(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength));
+        const raw=data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength);
+        const seconds=voiceDuration(raw);
         assert(seconds,"invalid Ogg pages");
-        const pcm=await decoder.decodeFile(data);
-        assert(!pcm.errors?.length && pcm.samplesDecoded>0 && pcm.channelData.length,"invalid Vorbis stream");
+        const codec=detectOggCodec(raw);
+        assert.notEqual(codec,"other");
+        const pcm=await (codec==="opus"?opus:vorbis).decodeFile(data);
+        assert(!pcm.errors?.length && pcm.samplesDecoded>0 && pcm.channelData.length,"invalid "+codec+" stream");
         const ms=pcm.samplesDecoded*1000/pcm.sampleRate;
         const start=performance.now();
         assert(playableVoice({duration:ms/1000,numberOfChannels:pcm.channelData.length,
@@ -90,7 +94,7 @@ async function check({urls}) {
         if (!(peak>1e-5)) silent.push(url);
       } catch (e) {failures.push([url,String(e)]);}
     }
-  } finally {decoder.free();}
+  } finally {vorbis.free();opus.free();}
   return {processed:urls.length,samples,files:[...files],silent,failures,
     shortestMs,longestMs,largestClip,durationErrorMs,checkMs};
 }

@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref, computed, shallowRef, watchPostEffect } from "vue";
+import { ref, computed, watchPostEffect } from "vue";
 import { beginLoad } from "../../platforms/web/assets/loadStatus";
-import { movieSkipped } from "./movieSkipped";
-import { attachVideoSource, type AttachedVideo } from "../video/hls";
+import { useMovieSurface } from "../../views/vue/useMovieSurface";
 
 type Status = "waiting" | "playing" | "blocked" | "failed";
 
 type MovieProps = {
   src: string;
+  filmKey?: number;
   onFinish: () => void;
   inactive?: boolean;
   onBuffered?: (ready: boolean, remainingMs?: number) => void;
@@ -52,105 +52,36 @@ function guardSkipRepeat(stage: HTMLElement, x: number, y: number, at: number) {
 }
 
 const props = defineProps<MovieProps>();
-const player = shallowRef<HTMLVideoElement>();
-let attachment: AttachedVideo | undefined;
-let offset = 0,
-  version = 0,
-  finished = false,
-  preloadFailed = false;
 const status = ref<Status>("waiting");
 const slow = ref(false);
 const visible = ref(!document.hidden);
-const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
-// Native media controls and the OS may pause independently of our
-// visibility handler. A tap should offer to resume, never skip that pause.
-const paused = (v: HTMLVideoElement) => {
-  if (document.hidden || !v.paused || v.ended || v.error || finished) return;
-  if (status.value !== "failed") status.value = "blocked";
-};
-const finish = () => {
-  if (finished) return;
-  finished = true;
-  props.onFinish();
-};
-const failed = () => {
-  if (isOffline()) finish();
-  else status.value = "failed";
-};
-const play = async (reload = false) => {
-  const v = player.value;
-  if (!v || finished) return;
-  const id = ++version;
-  status.value = "waiting";
-  slow.value = false;
-  if (reload) {
-    if (attachment) attachment.reload();
-    else v.load();
-  }
-  try {
-    if (attachment?.ready) await attachment.ready;
-    if (id !== version || finished) return;
-    await v.play();
-  } catch (e) {
-    if (id !== version || finished) return;
-    if (e instanceof DOMException && e.name === "NotAllowedError") status.value = "blocked";
-    else if (e instanceof DOMException && e.name === "AbortError" && v.paused && !v.error) paused(v);
-    else failed();
-  }
-};
+const { player, finish, command } = useMovieSurface(
+  () => ({
+    id: props.src,
+    key: props.filmKey ?? 1,
+    owner: props.filmKey === undefined ? "gallery" : "story",
+    active: !props.inactive,
+  }),
+  () => props.onFinish(),
+  ({ type }) => {
+    if (type === "playing") {
+      status.value = type;
+      slow.value = false;
+    }
+    if (type === "blocked" && status.value !== "failed") status.value = type;
+    if (type === "failed" || (type === "waiting" && status.value === "playing")) status.value = type;
+  },
+  (ready, remaining) => props.onBuffered?.(ready, remaining),
+);
 watchPostEffect((cleanup) => {
-  const v = player.value!;
-  const current = attachVideoSource(v, props.src, () => {
-    if (props.inactive) preloadFailed = true;
-    else failed();
-  });
-  attachment = current;
-  cleanup(() => {
-    if (attachment === current) attachment = undefined;
-    current.destroy();
-  });
-});
-watchPostEffect((cleanup) => {
-  const v = player.value!;
-  // Pausing alone leaves the movie buffering after a skip.
-  // Keep the Range transfer only when handing this element to the player.
-  if (props.inactive) return;
-  if (attachment?.unsupported) {
-    if (!isOffline()) movieSkipped();
-    finish();
-    return;
-  }
-  const begin = () => {
-    const reload = preloadFailed;
-    preloadFailed = false;
-    void play(reload);
-  };
-  let resume = document.hidden;
-  visible.value = !document.hidden;
-  if (!resume) begin();
-  const visibility = () => {
+  const change = () => {
     visible.value = !document.hidden;
-    if (document.hidden) {
-      resume = !v.paused && !v.ended;
-      if (resume) {
-        version++;
-        v.pause();
-      }
-    } else if (resume) {
-      resume = false;
-      begin();
-    } else paused(v);
   };
-  document.addEventListener("visibilitychange", visibility);
-  cleanup(() => {
-    document.removeEventListener("visibilitychange", visibility);
-    version++;
-    v.pause();
-  });
+  document.addEventListener("visibilitychange", change);
+  cleanup(() => document.removeEventListener("visibilitychange", change));
 });
 watchPostEffect((cleanup) => {
-  if (props.inactive || attachment?.unsupported || !visible.value || status.value !== "waiting" || slow.value)
-    return;
+  if (props.inactive || !visible.value || status.value !== "waiting" || slow.value) return;
   const timer = setTimeout(() => {
     if (!document.hidden) slow.value = true;
   }, 10000);
@@ -161,15 +92,7 @@ const manual = computed(
 );
 watchPostEffect((cleanup) => {
   const video = player.value;
-  if (
-    props.inactive ||
-    attachment?.unsupported ||
-    !visible.value ||
-    !video ||
-    manual.value ||
-    status.value !== "waiting"
-  )
-    return;
+  if (props.inactive || !visible.value || !video || manual.value || status.value !== "waiting") return;
   const task = beginLoad("movie", props.src);
   const update = () => {
     if (!Number.isFinite(video.duration)) return;
@@ -185,7 +108,13 @@ watchPostEffect((cleanup) => {
     task.finish();
   });
 });
-const activate = () => (manual.value ? void play(status.value !== "blocked") : finish());
+function activate() {
+  if (!manual.value) return finish();
+  const op = status.value === "blocked" ? "play" : "retry";
+  slow.value = false;
+  status.value = "waiting";
+  command(op);
+}
 watchPostEffect((cleanup) => {
   if (props.inactive) return;
   const key = (e: KeyboardEvent) => {
@@ -273,41 +202,6 @@ function capture(e: MouseEvent) {
     e.stopPropagation();
   }
 }
-function metadata() {
-  const v = player.value;
-  if (v && offset > 0) v.currentTime = Math.min(offset, Math.max(0, v.duration - 0.1));
-}
-function timeUpdate() {
-  // Clearing the source on teardown can queue one final timeupdate.
-  const v = player.value;
-  if (!v) return;
-  const { inactive, onBuffered } = props;
-  if (v.currentTime > 0) offset = v.currentTime;
-  if (inactive || !onBuffered || finished || v.ended || v.paused || v.seeking || v.error) return;
-  // canplaythrough is an estimate. Only use the quiet part of a
-  // playing movie when its entire remaining timeline is in memory.
-  const ranges = v.buffered,
-    last = ranges.length - 1;
-  onBuffered(
-    v.currentTime >= 2 &&
-      Number.isFinite(v.duration) &&
-      last >= 0 &&
-      ranges.start(last) <= v.currentTime &&
-      ranges.end(last) >= v.duration - 0.05,
-    ((v.duration - v.currentTime) * 1000) / v.playbackRate,
-  );
-}
-function playing() {
-  status.value = "playing";
-  slow.value = false;
-}
-function waiting() {
-  if (status.value === "playing") status.value = "waiting";
-}
-function error() {
-  if (props.inactive) preloadFailed = true;
-  else failed();
-}
 </script>
 
 <template>
@@ -321,18 +215,7 @@ function error() {
     @pointerup="track"
     @click.capture="capture"
   >
-    <video
-      ref="player"
-      playsinline
-      preload="auto"
-      @ended="!inactive && finish()"
-      @loadedmetadata="metadata"
-      @timeupdate="timeUpdate"
-      @playing="playing"
-      @pause="!inactive && player && paused(player)"
-      @waiting="waiting"
-      @error="error"
-    />
+    <video ref="player" playsinline preload="auto" />
     <template v-if="!inactive">
       <div v-if="manual" class="movie-actions" @click.stop>
         <p role="status">

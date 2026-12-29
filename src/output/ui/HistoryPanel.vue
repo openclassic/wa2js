@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, shallowRef, watch, computed, onMounted, onUnmounted, nextTick } from "vue";
 import { vModal } from "./modal";
-import { audio } from "../audio/audio";
+import { audio } from "../../platforms/web/audio/audio";
 import type { HistoryLine, SaveBlob, Settings } from "../../platforms/web/runtime";
 import { trapTab } from "../../platforms/web/input/focus";
 import { readingStyle } from "./readingStyle";

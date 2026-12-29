@@ -40,6 +40,9 @@ function checkImports(file, source, portable) {
       const target = name.startsWith("/src/") || name.startsWith("src/") ? resolve(name.replace(/^\//, "")) :
         name.startsWith("@/") ? resolve("src", name.slice(2)) : resolve(dirname(file), name);
       if (portable && (!/^\.\.?\//.test(name) || !inside(target, engine))) fail("external import " + name);
+      if (inside(resolve(file), join(engine, "media")) &&
+          !["media", "core", "data", "ports"].some(dir => inside(target, join(engine, dir))))
+        fail("media dependency " + name);
       if (inside(resolve(file), join(engine, "render")) &&
           !["render", "core", "data", "ports"].some(dir => inside(target, join(engine, dir))))
         fail("render dependency " + name);

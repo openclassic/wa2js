@@ -9,6 +9,7 @@ export default defineConfig(({ command, isPreview }) => ({
   // chokidar would otherwise enumerate tens of thousands of voice clips.
   publicDir: command === "build" || isPreview ? "public" : false,
   base: process.env.WA2_PACK_BUILD === "1" ? "./" : "/",
+  resolve: { alias: { "vitest-environment-vue-client": resolve("tests/ui/client.ts") } },
   test: { include: ["tests/**/*.test.ts"], environment: "node", silent: false },
   worker: { format: "es" },
   // Keep existing media, styles and unrelated legacy sources out of formatting.
@@ -23,8 +24,6 @@ export default defineConfig(({ command, isPreview }) => ({
       "*.md",
       "src/**/*.css",
       "src/engine/core/**",
-      "src/output/audio/**",
-      "src/output/video/**",
       "tools/**",
       "index.html",
     ],

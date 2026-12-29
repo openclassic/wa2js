@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {existsSync,readFileSync} from "node:fs";
 import {chromium} from "playwright-core";
 import {previewFast} from "./preview_fast.mjs";
-import {postMovieWipe} from "../src/output/video/lookahead.ts";
+import {postMovieWipe} from "../src/engine/media/lookahead.ts";
 import {assetScope,soundUrl} from "../src/engine/data/manifest.ts";
 
 const server=process.env.BASE?null:await previewFast(0,{productionMedia:process.argv.includes("--production-media")});
@@ -68,7 +68,7 @@ async function exercise(mode) {
   },mode);
   try {
     await p.goto(base);
-    await p.getByRole("button",{name:"新游戏",exact:true}).tap();
+    await p.getByRole("button",{name:"开始游戏",exact:true}).tap();
     await p.waitForFunction(()=>window.__wa2?.idx===4);
     if (mode==="menu") {
       await p.keyboard.press("Escape");

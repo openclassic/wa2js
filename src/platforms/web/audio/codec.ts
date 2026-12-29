@@ -83,19 +83,27 @@ class Decoder {
       const start = () => {
         clearTimeout(this.idle);
         try {
-          const worker = this.worker ??= new Worker(workerUrl(codec), { type: "module" });
+          const worker = (this.worker ??= new Worker(workerUrl(codec), { type: "module" }));
           timeout = setTimeout(fail, 30000);
           worker.onerror = worker.onmessageerror = fail;
-          worker.onmessage = ({data}: MessageEvent<Pcm>) => {
+          worker.onmessage = ({ data }: MessageEvent<Pcm>) => {
             if (data.failed) return fail();
             try {
-              const buffer = context.createBuffer(data.channelData.length, data.samplesDecoded, data.sampleRate);
+              const buffer = context.createBuffer(
+                data.channelData.length,
+                data.samplesDecoded,
+                data.sampleRate,
+              );
               data.channelData.forEach((channel, i) => buffer.getChannelData(i).set(channel));
               finish(undefined, buffer);
-            } catch (error) { finish(error); }
+            } catch (error) {
+              finish(error);
+            }
           };
           worker.postMessage(raw, [raw]);
-        } catch (error) { finish(error); }
+        } catch (error) {
+          finish(error);
+        }
       };
       signal.addEventListener("abort", cancel, { once: true });
       if (this.queue.push(start) === 1) start();

@@ -16,32 +16,23 @@ import type { GameAction, Panel } from "../../engine/core/actions";
 import { GameSession } from "../../engine/core/session";
 import { SceneLibrary } from "../../platforms/web/assets/scenes";
 import SceneStatus, { type SceneRequest } from "./SceneStatus.vue";
+import { storyFilms } from "../../engine/media/videoPolicy";
 import StoryMovie from "./StoryMovie.vue";
 import { useAutoRead } from "./useAutoRead";
 import LoadIndicator from "./LoadIndicator.vue";
 import { beginLoad, clearLoads, recentFailures } from "../../platforms/web/assets/loadStatus";
-import { audio } from "../audio/audio";
-import { assetScope, sceneryPreview } from "../../platforms/web/assets/manifest";
-import {
-  entryPlate,
-  indexedPlate,
-  nextCalendar,
-  permitsPreload,
-  permitsConstrainedPreload,
-  savedFrame,
-} from "../video/lookahead";
-import { readerPreload } from "../video/readerPreload";
-import {
-  FrameImages,
-  cachedImage,
-  preloadImage,
-  prepareSavedFrame,
-  prepareSavedPreview,
-} from "../../platforms/web/renderer/imageCache";
+import { audio } from "../../platforms/web/audio/audio";
+import { assetScope } from "../../platforms/web/assets/manifest";
+import { entryPlate, indexedPlate, nextCalendar } from "../../engine/media/lookahead";
+import { permitsPreload, permitsConstrainedPreload } from "../../platforms/web/assets/network";
+import { preloadPort } from "../../platforms/web/assets/preload";
+import { sceneLoader, SceneTimeout } from "../../engine/app/sceneLoader";
+import { readerPreload } from "../../engine/media/readerPreload";
+import { FrameImages } from "../../platforms/web/renderer/imageCache";
 import { RestorePreview, rememberQuickScenery } from "../../platforms/web/quickScenery";
 import { Stage } from "../../platforms/web/renderer/canvasStage";
 import { InterludeLayer } from "../../platforms/web/renderer/interlude";
-import { captureSound, prepareRestore, restoreSound } from "../audio/sound";
+import { captureSound, restoreSound } from "../../platforms/web/audio/sound";
 import type { Manifest } from "../../platforms/web/assets/manifest";
 
 import { persistence, type Settings, type SaveBlob, type PendingChoice } from "../../platforms/web/runtime";
@@ -102,10 +93,9 @@ const toast = ref<string | null>(null);
 const isFs = ref(false);
 const prefs = useInputPrefs();
 const keys = computed(() => prefs.value.keys);
-let pending: AbortController | null = null;
-let restoringFrame: AbortController | undefined;
 const library = props.prepared ?? new SceneLibrary(manifest);
 const preload = readerPreload(
+  preloadPort,
   manifest,
   library,
   (url) => {
@@ -118,10 +108,24 @@ const preload = readerPreload(
 );
 const { chapter, movieHandoff } = preload;
 const request = shallowRef<SceneRequest | null>(null);
+const loader = sceneLoader(
+  preloadPort,
+  (id, signal) => library.load(id, signal),
+  (id) => {
+    request.value = null;
+    const task = beginLoad("script", id);
+    return {
+      slow: () => {
+        request.value = { id };
+      },
+      finish: () => task.finish(),
+    };
+  },
+);
 let interlude: InterludeLayer | CalendarLayer | null = null;
 let blurFrame = 0;
 function createSession(): GameSession {
-  let prepared: ReturnType<typeof prepareRestore>;
+  let prepared: ReturnType<typeof preload.restore>;
   let first: string | undefined;
   let warmWait: ((elapsed: number) => void) | undefined;
   const canWarm = (): boolean => !game.skip && !game.panel;
@@ -167,27 +171,9 @@ function createSession(): GameSession {
         movieHandoff.cancel();
         buffering.value = null;
       },
-      async loadScene(id, blob, transition) {
+      loadScene(id, blob, transition) {
         preload.enter(id, !!blob);
-        pending?.abort();
-        restoringFrame?.abort();
-        const controller = (pending = new AbortController());
-        request.value = null;
-        const sceneLoad = beginLoad("script", id);
-        // Keep the previous frame readable on short transitions. Only a
-        // sustained stall needs a modal dialog with an exit action.
-        const slow = setTimeout(() => {
-          request.value = { id };
-        }, 2500);
-        const timeout = setTimeout(() => controller.abort(), 15000);
-        const clear = () => {
-          clearTimeout(slow);
-          clearTimeout(timeout);
-          sceneLoad.finish();
-        };
-        controller.signal.addEventListener("abort", clear, { once: true });
-        try {
-          const pendingData = library.load(id, controller.signal);
+        return loader.load(id, (signal) => {
           first = !blob
             ? indexedPlate(
                 manifest,
@@ -196,41 +182,15 @@ function createSession(): GameSession {
               )
             : undefined;
           if (first && canWarm()) chapter.entry(id, first);
-          const restoring = blob?.route && !transition && permitsPreload();
-          prepared = restoring ? prepareRestore(blob.sound, controller.signal) : undefined;
-          const saved = blob?.route && !transition ? savedFrame(manifest, blob) : undefined;
-          const frame = restoring ? saved : undefined;
-          if (saved?.size) frameImages.discardExcept(saved);
-          if (saved?.size) restoringFrame = controller;
-          if (frame?.size) prepareSavedFrame(frame, controller.signal);
-          // Fetch the matching thumbnail alongside the script, never ahead of
-          // the player's choice. A 3G entry preview already serves this role.
-          const compactRestore = saved?.size && manifest.savePreviews && permitsConstrainedPreload();
-          if (saved && compactRestore) void prepareSavedPreview(saved, controller.signal);
-          const preview = saved && blob && sceneryPreview(manifest, id, blob.bg ?? blob.bgStems?.[0] ?? "");
-          const cold =
-            preview &&
-            saved?.has(preview.original) &&
-            !cachedImage(preview.original) &&
-            !cachedImage(preview.url);
-          if (
-            cold &&
-            preview.original !== preview.url &&
-            (restoring || (compactRestore && !manifest.losslessPlates?.includes(preview.original)))
-          )
-            preloadImage(preview.url, controller.signal, "chapter");
-          // A usable script is sufficient to resume reading. The stage
-          // adopts the outstanding image transfers on its first frame.
-          const data = await pendingData;
-          controller.signal.throwIfAborted();
-          return data;
-        } finally {
-          clear();
-        }
+          prepared =
+            blob?.route && !transition
+              ? preload.restore(blob, signal, (frame) => frameImages.discardExcept(frame))
+              : undefined;
+        });
       },
       sceneReady(data, runner, blob) {
         const { id, program } = data;
-        pending = null;
+
         interlude?.dispose();
         interlude = null;
         firstRestore = blob?.route ? { runner, preview: new RestorePreview() } : undefined;
@@ -241,9 +201,9 @@ function createSession(): GameSession {
         request.value = null;
       },
       sceneFailed(id, error, invalidSave, retry) {
-        const timedOut = !!pending?.signal.aborted;
-        pending?.abort();
-        pending = null;
+        const timedOut = error instanceof SceneTimeout;
+        loader.cancel();
+        prepared = undefined;
         chapter.cancel();
         console.warn("Scene load failed", id, error);
         request.value =
@@ -310,7 +270,7 @@ const onMovieBuffered = (ready: boolean, remainingMs?: number) =>
 function draw() {
   const cv = canvasRef.value;
   const runner = session.runner;
-  if (!cv || !runner || pending) return;
+  if (!cv || !runner || loader.pending) return;
   if (!redraw && session.wait === null && !renderer?.needsRedraw && !interlude) return;
   const ctx = cv.getContext("2d");
   if (!ctx) return;
@@ -461,8 +421,7 @@ function startLoop() {
       session.tick(dt, {
         paused,
         readingBlocked: !!document.querySelector(".overlay,dialog[open],.topbar:focus-within"),
-        ensemblePending: audio.waitingForEnsemble,
-        concertPending: audio.waitingForConcert,
+        ...audio.holds(),
         animateLayers: !!stage?.hasLayers && !redraw,
       });
       if (session.line) readingRef.value?.reveal(Math.floor(session.reveal));
@@ -527,8 +486,7 @@ onUnmounted(() => {
   renderer?.dispose();
   interlude?.dispose();
   clearLoads();
-  pending?.abort();
-  restoringFrame?.abort();
+  loader.cancel();
 });
 const dateHint = computed(() =>
   state.value.wait && session.runner ? nextCalendar(session.runner) : undefined,
@@ -578,7 +536,8 @@ useAutoRead(
     !session.endCard,
 );
 const videoUrl = computed(() => state.value.movie?.[session.movieIndex] ?? null);
-const movieSource = computed(() => videoUrl.value ?? buffering.value);
+const filmFor = storyFilms();
+const movieSource = computed(() => filmFor(state.value.movie, session.movieIndex, buffering.value));
 watch(videoUrl, (url) => audio.setBgmDuck(url !== null));
 // Don't park focus on the button: Space must keep advancing lines.
 function tool(e: MouseEvent, type: "quickSave" | "quickLoad" | "toggleAuto" | "toggleSkip" | "toggleHide") {
@@ -642,8 +601,9 @@ defineExpose({
     />
     <StoryMovie
       v-if="movieSource"
-      :key="movieSource"
-      :src="movieSource"
+      :key="movieSource.key"
+      :film-key="movieSource.key"
+      :src="movieSource.id"
       :inactive="!videoUrl"
       @buffered="onMovieBuffered"
       @finish="dispatch({ type: 'movieEnded' })"

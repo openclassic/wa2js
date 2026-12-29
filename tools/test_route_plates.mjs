@@ -5,7 +5,7 @@ import {existsSync,readFileSync} from "node:fs";
 import {chromium} from "playwright-core";
 import {restoredPlate} from "../src/engine/core/cast.ts";
 import {newRoute} from "../src/engine/core/flow.ts";
-import {correctedStems,savedFrame} from "../src/output/video/lookahead.ts";
+import {correctedStems,savedFrame} from "../src/engine/media/lookahead.ts";
 import {bgUrl} from "../src/engine/data/manifest.ts";
 import {cursorAt,isSave} from "../src/platforms/web/runtime.ts";
 import {previewFast} from "./preview_fast.mjs";

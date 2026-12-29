@@ -19,3 +19,30 @@ export interface ValidationPort {
   cancel(): void;
 }
 export type OpenValidation = () => ValidationPort;
+
+export type CancelSource<S> = { signal: S; abort(): void };
+export interface Scheduler<S> {
+  controller(): CancelSource<S>;
+  delay(ms: number, run: () => void): () => void;
+}
+export type HintSignal = Cancellation & { readonly aborted: boolean };
+export interface PreloadPort<S extends HintSignal> extends Scheduler<S> {
+  now(): number;
+  frame(run: () => void): () => void;
+  sample(): { ms: number; bytes: number } | undefined;
+  permitsPreload(movie?: boolean): boolean;
+  permitsConstrainedPreload(): boolean;
+  watchPreload(cancel: () => void, cancelMovie?: () => void): () => void;
+  preloadImage(url: string, signal: S, priority: "chapter" | "speculative" | "entry"): boolean;
+  preloadPreview(url: string, signal: S): void;
+  preparedImages(urls: string[], signal: S): Promise<boolean>;
+  cachedImage(url: string): boolean;
+  prepareSavedFrame(frame: Set<string>, signal: S): void;
+  prepareSavedPreview(frame: Set<string>, signal: S): void;
+  audio: import("./audio.ts").AudioWarm<S> & {
+    readonly effectStarting: boolean;
+    effectLoading(channel: number): boolean;
+    voiceBusy(): boolean;
+    voiceWindow(url: string): { elapsed: number; remaining: number } | undefined;
+  };
+}

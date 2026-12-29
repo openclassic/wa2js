@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 const cwd = mkdtempSync(join(tmpdir(), "wa2-arch-"));
 try {
   copyFileSync("tsconfig.portable.json", join(cwd, "tsconfig.portable.json"));
-  for (const dir of ["engine/render", "platforms/web/renderer"]) mkdirSync(join(cwd, "src", dir), { recursive: true });
+  for (const dir of ["engine/media","engine/render", "platforms/web/renderer"]) mkdirSync(join(cwd, "src", dir), { recursive: true });
   const check = () => spawnSync(process.execPath, [resolve("tools/test_arch_boundaries.mjs")], { cwd, encoding: "utf8" });
   const engine = join(cwd, "src/engine/test.ts");
   const web = join(cwd, "src/platforms/web/test.ts");
@@ -17,7 +17,12 @@ try {
   assert.equal(valid.status, 0, valid.stderr);
   const render = join(cwd, "src/engine/render/scene.ts");
   const renderer = join(cwd, "src/platforms/web/renderer/stage.ts");
+  const media = join(cwd,"src/engine/media/test.ts");
   const cases = [
+    [media, 'import "../persistence/gallery.ts"', /media dependency/],
+    [media, 'export * from "../render/cards.ts"', /media dependency/],
+    [media, 'import "../../platforms/web/test.ts"', /external import/],
+    [media, 'import "vue"', /external import/],
     [renderer, 'import "../runtime"', /renderer persistence/],
     [renderer, 'import "../runtime.ts"', /renderer persistence/],
     [renderer, 'import "../storage"', /renderer persistence/],
@@ -33,6 +38,7 @@ try {
   ];
   for (const [file, code, reason] of cases) {
     writeFileSync(web, "");
+    writeFileSync(media, "");
     writeFileSync(render, "");
     writeFileSync(renderer, "");
     writeFileSync(engine, "export const value = 1;");

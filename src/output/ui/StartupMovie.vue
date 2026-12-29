@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { ref, shallowRef, watchPostEffect } from "vue";
+import { ref, watchPostEffect } from "vue";
 import { trapTab } from "../../platforms/web/input/focus";
-import { audio } from "../audio/audio";
-import { movieSkipped } from "./movieSkipped";
-import { attachVideoSource } from "../video/hls";
+import { audio } from "../../platforms/web/audio/audio";
+import { useMovieSurface } from "../../views/vue/useMovieSurface";
 const props = defineProps<{
   src: string;
   automatic: boolean;
@@ -12,56 +11,38 @@ const props = defineProps<{
   notice: boolean;
   close: () => void;
 }>();
-const player = shallowRef<HTMLVideoElement>();
 const muted = ref(false),
   paused = ref(false),
   failed = ref(false),
   credit = ref(false),
   ended = ref(false);
-const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
-const handleFailure = () => {
-  if (props.autoOpened && isOffline()) props.close();
-  else failed.value = true;
-};
+const { player, command } = useMovieSurface(
+  () => ({ id: props.src, owner: "startup", key: 1, active: true }),
+  () => {
+    credit.value = true;
+    ended.value = true;
+  },
+  ({ type }) => {
+    if (type === "playing" || type === "blocked") {
+      paused.value = type === "blocked";
+      muted.value = !!player.value?.muted;
+    }
+    if (type === "failed") failed.value = true;
+    if (type === "unsupported" || (type === "failed" && props.autoOpened && navigator.onLine === false))
+      close();
+  },
+  undefined,
+  () => false,
+);
+let closed = false;
+function close() {
+  if (closed) return;
+  closed = true;
+  props.close();
+}
 watchPostEffect((cleanup) => {
   const video = player.value!;
-  let live = true,
-    resume = false,
-    frame = 0;
-  const attachment = attachVideoSource(video, props.src, () => {
-    if (live) handleFailure();
-  });
-  if (attachment.unsupported) {
-    if (!isOffline()) movieSkipped();
-    props.close();
-    return;
-  }
-  const play = async () => {
-    try {
-      if (attachment.ready) await attachment.ready;
-      if (!live || document.hidden) return;
-      await video.play();
-    } catch (e) {
-      if (!live || document.hidden) return;
-      if (e instanceof DOMException && e.name === "NotAllowedError" && !video.muted) {
-        video.muted = true;
-        muted.value = true;
-        try {
-          await video.play();
-          return;
-        } catch {
-          /* Let the user explicitly start it. */
-        }
-        if (live) paused.value = true;
-        return;
-      }
-      if (e instanceof DOMException && e.name === "AbortError") {
-        if (live) paused.value = true;
-        return;
-      }
-      if (live) handleFailure();
-    }
-  };
+  let frame = 0;
   const check = () => {
     if (video.currentTime >= 11.5) credit.value = true;
     else frame = requestAnimationFrame(check);
@@ -70,28 +51,15 @@ watchPostEffect((cleanup) => {
     if (e.key === "Escape" && !e.repeat) {
       e.preventDefault();
       e.stopPropagation();
-      props.close();
+      close();
     }
   };
-  const visibility = () => {
-    if (document.hidden) {
-      resume = !video.paused;
-      video.pause();
-    } else if (resume) void play();
-  };
   audio.setBgmDuck(true);
-  document.addEventListener("visibilitychange", visibility);
   window.addEventListener("keydown", key, true);
-  if (document.hidden) resume = true;
-  else void play();
   frame = requestAnimationFrame(check);
   cleanup(() => {
-    live = false;
-    video.pause();
-    attachment.destroy();
     cancelAnimationFrame(frame);
     audio.setBgmDuck(false);
-    document.removeEventListener("visibilitychange", visibility);
     window.removeEventListener("keydown", key, true);
   });
 });
@@ -100,19 +68,11 @@ watchPostEffect((cleanup) => {
 watchPostEffect((cleanup) => {
   if (!ended.value) return;
   const hold = Math.max(0, 15500 - (player.value?.duration ?? 15.5) * 1000);
-  const handle = setTimeout(() => props.close(), hold);
+  const handle = setTimeout(() => close(), hold);
   cleanup(() => clearTimeout(handle));
 });
 
-const playback = () => {
-  const video = player.value!;
-  if (!video.paused) video.pause();
-  else
-    void video.play().catch(() => {
-      paused.value = true;
-    });
-};
-
+const playback = () => command(player.value?.paused ? "play" : "pause");
 function toggleMute() {
   player.value!.muted = !muted.value;
   muted.value = !muted.value;
@@ -121,18 +81,7 @@ function toggleMute() {
 
 <template>
   <div class="overlay startup" role="dialog" aria-modal="true" aria-label="启动影片" @keydown="trapTab">
-    <video
-      ref="player"
-      playsinline
-      preload="auto"
-      @playing="paused = false"
-      @pause="paused = true"
-      @error="handleFailure"
-      @ended="
-        credit = true;
-        ended = true;
-      "
-    />
+    <video ref="player" playsinline preload="auto" />
     <div v-if="credit" class="startup-credits" aria-label="澄空学园 CK-GAL 中文化小组">
       <div>SUMISORA</div>
       <strong>澄空学园</strong>

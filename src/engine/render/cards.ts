@@ -1,17 +1,13 @@
 import { calendarFace, calendarPose, calendarFiles, type CalendarCard } from "../core/calendar.ts";
 import { exposureRGB } from "../core/exposure.ts";
-import { interludeAssets, interludePlan, logoPose } from "../core/interludeScript.ts";
+import { interludePlan, logoPose } from "../core/interludeScript.ts";
 import { WeatherField } from "./weatherField.ts";
 
 import { alphaAt, offset } from "./transitions.ts";
-import { bgUrl, type Manifest } from "../data/manifest.ts";
+import { cardFiles, type Manifest } from "../data/manifest.ts";
 import type { Paint, Rect, Texture, Lookup } from "../ports/stage.ts";
 const frameMs = 1000 / 60;
 const opacity = (v: number) => alphaAt(Math.min(1, Math.max(0, v))) / 255;
-
-export function cardFiles(label: number, m: Manifest, scope: string) {
-  return interludeAssets(label).map((name) => bgUrl(m, scope, name));
-}
 
 /** CATCH is a blocking subroutine. Its clock, sound, wipe buffers and
  * particle field exist only for this call and never enter a save slot. */

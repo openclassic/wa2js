@@ -3,7 +3,7 @@
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
-import {castAfterDialogue,entryPlate,entryKey} from "../src/output/video/lookahead.ts";
+import {castAfterDialogue,entryPlate,entryKey} from "../src/engine/media/lookahead.ts";
 import {Runner} from "../src/engine/core/runner.ts";
 import {newRoute} from "../src/engine/core/flow.ts";
 
@@ -36,4 +36,14 @@ export async function indexPlates(source,manifest,afterDialogue) {
     }
   }
   return index;
+}
+
+// Loose development catalogs omit the pack-time index. Derive it from the
+// verified programs for browser tests that specifically exercise indexed entry.
+export async function indexedCatalog(base) {
+  const response=await fetch(new URL("data/manifest.json",base));
+  if (!response.ok) throw new Error("Missing entry catalog");
+  const manifest=await response.json();
+  manifest.entryPlates??=await indexPlates("public",manifest);
+  return manifest;
 }

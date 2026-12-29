@@ -9,7 +9,7 @@ import {
   TitleBgmController,
   titleBgmUrls,
   type TitleBgmAudio,
-} from "../src/output/audio/titleBgm";
+} from "../src/engine/media/titleBgm";
 
 interface StubNode {
   parent: StubNode | null;

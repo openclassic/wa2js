@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { chapterPreview, configurePlates, FrameImages, getImage, interimPlate, preloadImage, preloadPreview, prepareSavedPreview, settleFrame, waitForStageArt, unavailableThumbnail, imageFailure, retryImage } from "../src/platforms/web/renderer/imageCache.ts";
 import {mock} from "node:test";
-import { entryCast,upcomingImage,plateAfterClear } from "../src/output/video/lookahead.ts";
+import { entryCast,upcomingImage,plateAfterClear } from "../src/engine/media/lookahead.ts";
 import { readFileSync } from "node:fs";
 import { Runner } from "../src/engine/core/runner.ts";
 import { newRoute } from "../src/engine/core/flow.ts";

@@ -90,7 +90,7 @@ try {
         assert(await p.evaluate(()=>window.__wa2Audio.waitingForConcert));
         await p.keyboard.press("Escape");
         await p.getByRole("button",{name:"回到标题"}).click();
-        await p.getByRole("button",{name:"新游戏"}).waitFor();
+        await p.getByRole("button",{name:"开始游戏"}).waitFor();
         leave.resolve();
         await p.evaluate(()=>window.pending);
         assert.equal(await p.evaluate(()=>window.songs.length),1,"a cancelled song restarted on the title");

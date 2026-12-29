@@ -1,12 +1,16 @@
 // Direct RIFF effect preload, cancellation and playback handoff.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { AudioManager } from "../src/output/audio/audio.ts";
+import { AudioManager } from "../src/platforms/web/audio/audio.ts";
 
 const ic="assets/audio/se/ic/se00569.ogg", root=ic.replace("/ic/","/root/");
 const other=root.replace("569","568"),third=root.replace("569","567");
-const wav=readFileSync("public/"+root);
-assert(wav.equals(readFileSync("public/"+ic)));
+assert(readFileSync("public/"+root).equals(readFileSync("public/"+ic)));
+// The distributed effect may be Opus. Exercise RIFF independently.
+const sample=readFileSync("tests/fixtures/silence-10ms.wav");
+const wav=Buffer.concat([sample,Buffer.alloc(3*sample.readUInt32LE(28))]);
+wav.writeUInt32LE(wav.length-8,4);
+wav.writeUInt32LE(wav.length-44,40);
 assert.equal(wav.toString("ascii",0,4),"RIFF");
 const calls=[],starts=[];
 let contexts=0,decodes=0;
@@ -22,7 +26,7 @@ class Device {
   async decodeAudioData(data) {
     assert(wav.equals(Buffer.from(data)));
     decodes++;
-    return {length:wav.readUInt32LE(40)/2,numberOfChannels:1,duration:wav.readUInt32LE(40)/96000};
+    return {length:wav.readUInt32LE(40)/2,numberOfChannels:1,duration:wav.readUInt32LE(40)/wav.readUInt32LE(28)};
   }
 }
 globalThis.window={setTimeout:(fn,ms)=>setTimeout(fn,ms).unref()};

@@ -36,11 +36,13 @@ try {
   });
   await button("菜单").click();
   await button("设定").click();
-  await p.locator(".voice-mixer summary").click();
+  await p.getByRole("tab",{name:"声音"}).click();
+  await button("分角色音量").click();
   await p.locator("#voice-role-3").press("Home");
   await p.waitForFunction(()=>window.__wa2.audioState.active.some(c=>c.key==="voice1" &&
     c.role===3 && c.mix===0 && Math.abs(c.level-.6)<.001));
   await button("重置角色音量").click();
+  await button("确认恢复").click();
   await p.waitForFunction(()=>window.__wa2.audioState.active.some(c=>c.mix===1));
   let release;
   const stall=new Promise(resolve=>{release=resolve});

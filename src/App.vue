@@ -4,14 +4,14 @@ import { onMounted, onUnmounted, watch, watchEffect, shallowRef, ref, onErrorCap
 import { getInputPrefs, saveInputPrefs, reloadInputPrefs } from "./platforms/web/input/input";
 import Controls from "./output/ui/Controls.vue";
 import BootScreen from "./output/ui/BootScreen.vue";
-import { selectMovieVariants } from "./output/video/hls";
+import { selectMovieVariants } from "./platforms/web/video/hls";
 import { loadManifest, movieUrl, type Manifest } from "./platforms/web/assets/manifest";
 import { installHostBridge } from "./platforms/web/storage/hostBridge";
 import { SceneLibrary } from "./platforms/web/assets/scenes";
 import { clearPendingChoice, pendingChoice, type PendingChoice } from "./platforms/web/runtime";
-import { permitsPreload, watchPreload } from "./output/video/lookahead";
-import { audio } from "./output/audio/audio";
-import { TitleBgmController } from "./output/audio/titleBgm";
+import { permitsPreload, watchPreload } from "./platforms/web/assets/network";
+import { audio } from "./platforms/web/audio/audio";
+import { createTitleBgm } from "./platforms/web/audio/titleBgm";
 import {
   loadSettings,
   readAuto,
@@ -52,7 +52,7 @@ watch(screen, (page, _, cleanup) => {
 onUnmounted(() => titleLibrary?.cancelPending());
 const overlay = ref<"gallery" | "settings" | "manual" | null>(null);
 const startupActive = ref(false);
-const titleBgm = new TitleBgmController(audio);
+const titleBgm = createTitleBgm();
 watch(
   [screen, overlay, startupActive, () => settings.value.bgm, manifest],
   () => {
@@ -151,9 +151,7 @@ watch(
 );
 watchEffect(() => {
   const { bgm, se, voice, voiceMix } = settings.value;
-  audio.volumes = { bgm, se, voice };
-  audio.configureVoices(manifest.value?.sound.voiceRoles, voiceMix);
-  audio.applyVolumes();
+  audio.mixVolumes({ bgm, se, voice }, manifest.value?.sound.voiceRoles, voiceMix);
 });
 // battery: pause the audio graph while the tab is hidden
 onMounted(() => {
@@ -207,8 +205,7 @@ function begin(
   selection?: PendingChoice,
 ) {
   titleBgm.stop();
-  audio.ensure();
-  audio.resume();
+  audio.unlock();
   if (!selection) clearPendingChoice();
   setReaderScene(scene);
   const prepared = titleLibrary;
@@ -221,8 +218,7 @@ const returnScene = ref("");
 function replay(scene: string) {
   titleBgm.stop();
   overlay.value = null;
-  audio.ensure();
-  audio.resume();
+  audio.unlock();
   start.value = { scene, idx: 0, replay: true, session: (start.value?.session ?? 0) + 1 };
   screen.value = "game";
 }

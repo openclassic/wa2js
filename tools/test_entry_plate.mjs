@@ -1,3 +1,4 @@
+import {indexedCatalog} from "./entry_plates.mjs";
 // Fresh, cache-disabled Chromium contexts. Observe wire transfers with CDP,
 // and the actual detached image drawn by Canvas. No story media is recorded.
 import assert from "node:assert/strict";
@@ -17,6 +18,8 @@ const browser=await chromium.launch({executablePath:process.env.CHROME??[
 const physical=await platePaths(base);
 const opening=physical("assets/bgs/bak/b106010.png"),crossing=physical("assets/bgs/ic_bak/b102010.png");
 const movie="assets/movies/mv010.mp4";
+const catalog=await indexedCatalog(base);
+catalog.movies.ic010=movie;
 const pair=id=>["data/scenario/"+id+".json","data/scripts/root/"+id+".txt"];
 const latency=310;
 
@@ -46,6 +49,7 @@ async function run(cross,mode) {
   // Hold the transfer open. Escape during actual playback must not replace a
   // detached video with a second request or load any real movie in this test.
   let release;
+
   const gate=new Promise(resolve=>{release=resolve;});
   await p.route(/\.mp4(\?|$)/i,async r=>{await gate;await r.abort()});
   // An indexed chapter plate must start even if neither script is ready.
@@ -101,6 +105,7 @@ async function run(cross,mode) {
   },{mode,auto,plate});
 
   try {
+    await p.route("**/data/manifest.json",r=>r.fulfill({json:catalog}));
     await p.goto(base);
     await p.waitForFunction(()=>window.probe.background && document.querySelector(".title-bg")?.complete);
     await p.waitForTimeout(750);
@@ -116,7 +121,7 @@ async function run(cross,mode) {
       assert(scripts().every(t=>t.priority==="Low"));
       for(const s of pre.scripts) assert(s.at-pre.background>=398 && s.priority==="low");
     }
-    const action=p.getByRole("button",{name:cross?"自动档":"新游戏",exact:true});
+    const action=p.getByRole("button",{name:cross?/自动档/:"开始游戏",exact:true});
     if(mobile) await action.tap();
     else await action.click();
     let advance;
@@ -132,6 +137,7 @@ async function run(cross,mode) {
       await p.waitForFunction(()=>window.__wa2.scene==="1008" && window.__wa2.idx===8 && window.__wa2.line);
     } else {
       await p.waitForFunction(()=>window.__wa2?.scene==="1001" && window.__wa2.idx===4 && !window.__wa2.movie);
+      const movieRequest=warm ? undefined : p.waitForRequest("**/mv010.mp4");
       await p.waitForTimeout(500);
       assert.equal(count(plate),warm?1:0);
       assert.equal(count(movie),warm?1:0);
@@ -140,6 +146,7 @@ async function run(cross,mode) {
       if(mobile) await p.touchscreen.tap(180,150);
       else await p.keyboard.press("Space");
       await p.locator(".videohole video").waitFor();
+      await movieRequest;
       await p.waitForFunction(()=>window.__wa2?.movie);
       await p.keyboard.press("Escape");
       await p.waitForFunction(()=>window.__wa2.scene==="1001" && window.__wa2.idx===12 && window.__wa2.line);

@@ -44,12 +44,16 @@ async function exercise(engine){
     await tap("阅读历史");
     const again=panel.getByRole("button",{name:"重选",exact:true});
     await again.waitFor();
-    const point=await center(again);
-    assert(await hit(again,point));
+    await again.tap();
+    const confirm=p.getByRole("button",{name:"确认回退"});
+    const point=await center(confirm);
+    // The lower half of the confirmation now overlaps the first choice.
+    point.y+=10;
+    assert(await hit(confirm,point));
     await p.touchscreen.tap(point.x,point.y);
     await choices.first().waitFor();
     await closed();
-    assert(await hit(choices.first(),point),"history button must overlap the new first choice");
+    assert(await hit(choices.first(),point),"history confirmation must overlap the new first choice");
     await p.touchscreen.tap(point.x,point.y);
     await settle();
     assert.equal(await choices.count(),3,"repeated history tap selected another route");
@@ -99,7 +103,8 @@ async function exercise(engine){
       assert.equal((await auto()).idx,latest.idx);
     }
     const previous=latest.history.at(-2).stop;
-    const back=await center(rewind.nth(2));
+    await rewind.nth(2).tap();
+    const back=await center(confirm);
     await p.touchscreen.tap(back.x,back.y);
     await closed();
     assert.equal((await auto()).idx,previous.idx);
@@ -112,6 +117,7 @@ async function exercise(engine){
     await tap("阅读历史");
     await rewind.nth(1).focus();
     await key("Enter");
+    await confirm.press("Enter");
     await closed();
     assert.equal((await auto()).idx,previous.idx,"keyboard rewind stopped working");
     assert.deepEqual(errors,[]);

@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { trimExtractedScripts } from "./scene_manifest.mjs";
 import { setImmediate as flush } from "node:timers/promises";
 import { newRoute } from "../src/engine/core/flow.ts";
-import { castAfterDialogue, entryPlate, frameAfterWait, indexedPlate, savedFrame, upcomingScene, voicedChapterExit } from "../src/output/video/lookahead.ts";
+import { castAfterDialogue, entryPlate, frameAfterWait, indexedPlate, savedFrame, upcomingScene, voicedChapterExit } from "../src/engine/media/lookahead.ts";
 import {indexPlates} from "./entry_plates.mjs";
 import {fileURLToPath} from "node:url";
 import { assetScope, bgUrl } from "../src/engine/data/manifest.ts";
