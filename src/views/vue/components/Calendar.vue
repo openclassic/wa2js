@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from "vue";
-import { calendarFace, digits, weekdays, type CalendarCard } from "../../engine/core/calendar";
-import "./calendar.css";
+import { calendarFace, digits, weekdays, type CalendarCard } from "../bridge/calendar";
+import "../styles/calendar.css";
 
 interface Props {
   card: CalendarCard;

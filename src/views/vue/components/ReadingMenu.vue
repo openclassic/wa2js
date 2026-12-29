@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { onExternal } from "../../platforms/web/storage";
+import { useQuickSlot, trapTab, type LibraryProps } from "../bridge/useQuickSlot";
 import { ref, computed, shallowRef, watchPostEffect, nextTick } from "vue";
-import SaveDialog from "./SaveDialog.vue";
-import type { LibraryProps } from "./saveLibraryProps";
-import { readQuick } from "../../platforms/web/runtime";
+import SaveDialog from "../../../output/ui/SaveDialog.vue";
 import ControlsButton from "./ControlsButton.vue";
-import { trapTab } from "../../platforms/web/input/focus";
-import { useInputPrefs } from "./useInputPrefs";
+import { useInputPrefs } from "../bridge/useInputPrefs";
 
-import "./reading-menu.css";
+import "../styles/reading-menu.css";
 
 const titles = { save: "存档", load: "读档", journey: "路线图" };
 type Page = keyof typeof titles;
@@ -27,7 +24,7 @@ const props = defineProps<Props>();
 const prefs = useInputPrefs();
 const keys = computed(() => prefs.value.keys);
 const page = ref<Page | null>(props.entry === "menu" ? null : props.entry);
-const hasQuick = ref(false);
+const { hasQuick, refresh } = useQuickSlot();
 const panel = shallowRef<HTMLDivElement>();
 let origin: HTMLButtonElement | null = null;
 function open(e: MouseEvent, target: Page) {
@@ -44,9 +41,6 @@ function fullscreen() {
   void (props.isFs ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(
     () => {},
   );
-}
-function refresh() {
-  hasQuick.value = !!readQuick();
 }
 const library = computed(() => ({
   scenes: props.scenes,
@@ -76,10 +70,9 @@ watchPostEffect((cleanup) => {
     panel.value?.querySelector<HTMLButtonElement>('[data-tool="' + tool + '"]')?.click();
   };
   refresh();
-  const off = onExternal(refresh);
+
   window.addEventListener("keydown", shortcut);
   cleanup(() => {
-    off();
     window.removeEventListener("keydown", shortcut);
   });
 });

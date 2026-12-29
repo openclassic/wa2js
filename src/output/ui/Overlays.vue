@@ -2,7 +2,7 @@
 import { ref, computed, nextTick } from "vue";
 import { vModal } from "./modal";
 import ReadingPreview from "./ReadingPreview.vue";
-import ControlsButton from "./ControlsButton.vue";
+import ControlsButton from "../../views/vue/components/ControlsButton.vue";
 import { defaultInputs } from "../../engine/core/inputPrefs";
 import { saveInputPrefs } from "../../platforms/web/input/input";
 import SettingRange from "./SettingRange.vue";

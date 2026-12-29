@@ -96,7 +96,7 @@ async function exercise(browser,windowStyle) {
 }
 
 try {
-  for(const engine of [chromium,firefox]) {
+  for(const engine of process.argv.includes("--chromium")?[chromium]:[chromium,firefox]) {
     const browser=await engine.launch(engine===chromium?{executablePath:chrome}:{});
     try {
       for(const style of ["modern","classic"]) await exercise(browser,style);

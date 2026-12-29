@@ -2,18 +2,19 @@
 import { ref, shallowRef, watch, computed, onMounted, onUnmounted, nextTick } from "vue";
 import { vModal } from "./modal";
 import { audio } from "../../platforms/web/audio/audio";
-import type { HistoryLine, SaveBlob, Settings } from "../../platforms/web/runtime";
+import type { Settings } from "../../platforms/web/runtime";
+import type { HistoryItem } from "../../engine/vm/play";
 import { trapTab } from "../../platforms/web/input/focus";
-import { readingStyle } from "./readingStyle";
+import { readingStyle } from "../../views/vue/bridge/readingStyle";
 import "./history.css";
 
 interface Props {
-  lines: HistoryLine[]; // Newest first, including any previously imported text-only rows.
-  points: WeakMap<HistoryLine, SaveBlob>;
-  current?: HistoryLine;
+  lines: readonly HistoryItem[]; // Newest first, including any previously imported text-only rows.
+
+  current?: HistoryItem;
   settings: Settings;
   close: () => void;
-  onRewind: (line: HistoryLine, point: SaveBlob) => void;
+  onRewind: (line: HistoryItem) => void;
 }
 
 const normalize = (text: string) => text.normalize("NFKC").toLowerCase();
@@ -114,7 +115,7 @@ function preservePosition(list: HTMLDivElement) {
 }
 
 const props = defineProps<Props>();
-const rollback = shallowRef<{ line: HistoryLine; point: SaveBlob }>();
+const rollback = shallowRef<{ line: HistoryItem; point: string }>();
 function back() {
   if (toolsOpen.value && search.value?.getClientRects().length && document.activeElement === search.value) {
     closeTools();
@@ -161,7 +162,7 @@ const rows = computed(() =>
   props.lines.map((line, id) => ({
     line,
     id,
-    point: props.points.get(line),
+    point: line.rewind,
     text: normalize((line.speaker ?? "") + " " + line.text),
     replay: !!line.voice && audio.supported,
   })),
@@ -174,7 +175,7 @@ const matches = computed(() => {
   return rows.value.filter(({ line, point, text }) => {
     if (filter.value === "voice" && !line.voice) return false;
     if (filter.value === "rewind" && !point) return false;
-    if (filter.value === "choice" && point?.cursor?.kind !== "choice") return false;
+    if (filter.value === "choice" && point !== "choice") return false;
     if (filter.value.startsWith("who:") && line.speaker !== filter.value.slice(4)) return false;
     return terms.every((t) => text.includes(t));
   });
@@ -538,7 +539,7 @@ function replayKey(e: KeyboardEvent, id: number) {
               <b v-if="line.speaker">{{ line.speaker }}：</b>{{ line.text }}
             </p>
             <button v-if="point" class="rewind" @click="rollback = { line, point }">
-              {{ point.cursor?.kind === "choice" ? "重选" : "回到此句" }}
+              {{ point === "choice" ? "重选" : "回到此句" }}
             </button>
           </div>
         </div>
@@ -551,13 +552,13 @@ function replayKey(e: KeyboardEvent, id: number) {
       aria-label="回退确认"
       @cancel.prevent="rollback = undefined"
     >
-      <h2>{{ rollback.point.cursor?.kind === "choice" ? "重新选择？" : "回到此句？" }}</h2>
+      <h2>{{ rollback.point === "choice" ? "重新选择？" : "回到此句？" }}</h2>
       <p>{{ rollback.line.text }}</p>
       <button autofocus @click="rollback = undefined">取消</button>
       <button
         @click="
           stop();
-          onRewind(rollback.line, rollback.point);
+          onRewind(rollback.line);
         "
       >
         确认回退

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watchPostEffect } from "vue";
-import { usePortrait } from "./portrait";
-import { readingStyle, type Typography } from "./readingStyle";
+import { usePortrait } from "../../views/vue/bridge/portrait";
+import { readingStyle, type Typography } from "../../views/vue/bridge/readingStyle";
 const props = defineProps<{
   settings: Typography;
   novel: boolean;

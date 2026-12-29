@@ -254,7 +254,7 @@ export class Stage {
   private renderer = new CanvasRenderer();
   private owner?: Runner;
   private runnerId = 0;
-  private waiting = new Set<string>();
+  private loads = new ImageProgress();
   get front() {
     return this.renderer.front;
   }
@@ -299,7 +299,7 @@ export class Stage {
     return this.state.weatherSnapshot(r);
   }
   dispose() {
-    this.finishLoad();
+    this.loads.finishLoad();
     this.renderer.dispose();
   }
   private readonly prioritizeAudio?: (runner: Runner, background: string) => boolean;
@@ -314,23 +314,64 @@ export class Stage {
   snapshot(r: Runner) {
     return cameraSnapshot(r.camera, r.cameraMs);
   }
+  draw(
+    ctx: CanvasRenderingContext2D,
+    r: Runner,
+    m: Manifest,
+    scope: string,
+    animated: boolean,
+    now = performance.now(),
+    card?: { paints(): Paint[] } | null,
+    restorePreview?: Lookup,
+  ) {
+    if (this.owner !== r) {
+      this.owner = r;
+      this.runnerId++;
+    }
+    this.renderer.bind(ctx, m);
+    const scene = projectScene(r, this.runnerId, scope, animated, now, document.hidden, !!restorePreview);
+    const { plan, cameraMs } = this.state.advance(
+      scene,
+      m,
+      {
+        image: lookup,
+        restorePreview,
+        interimPlate: interim,
+        chapterPreview: this.prioritizeAudio
+          ? (id) => (this.prioritizeAudio!(r, id) ? chapter(id) : undefined)
+          : undefined,
+      },
+      this.renderer.recover,
+    );
+    if (card) plan.passes.push({ op: "card", items: card.paints() });
+    r.cameraMs = cameraMs;
+    this.loads.trackImages(this.runnerId, plan.waiting);
+    const artwork = this.state.accept(plan, this.renderer.present(plan));
+    if (artwork) this.artwork?.(scope, artwork);
+    return plan.backgroundIds;
+  }
+}
+
+export class ImageProgress {
+  private waiting: string[] = [];
   private progress?: {
-    runner: Runner;
+    runner: number;
     path: string;
     paths: Set<string>;
     load: ReturnType<typeof beginLoad>;
     failed: boolean;
     done: number;
   };
-  private finishLoad() {
+  finishLoad() {
     this.progress?.load.finish();
     this.progress = undefined;
   }
   // Only count required layers which were actually pending at this cut.
   // A decoded preview is already playable. Its eventual lossless upgrade
   // and all speculative transfers stay silent.
-  private trackImages(runner: Runner) {
-    const waiting = this.waiting;
+  trackImages(runner: number, pathsWaiting: string[]) {
+    this.waiting = pathsWaiting;
+    const waiting = new Set(pathsWaiting);
     if (!waiting.size) {
       if (this.progress) this.finishLoad();
       return;
@@ -370,43 +411,5 @@ export class Stage {
       current.done = done;
       current.load.progress(done, current.paths.size);
     }
-  }
-
-  draw(
-    ctx: CanvasRenderingContext2D,
-    r: Runner,
-    m: Manifest,
-    scope: string,
-    animated: boolean,
-    now = performance.now(),
-    card?: { paints(): Paint[] } | null,
-    restorePreview?: Lookup,
-  ) {
-    if (this.owner !== r) {
-      this.owner = r;
-      this.runnerId++;
-    }
-    this.renderer.bind(ctx, m);
-    const scene = projectScene(r, this.runnerId, scope, animated, now, document.hidden, !!restorePreview);
-    const { plan, cameraMs } = this.state.advance(
-      scene,
-      m,
-      {
-        image: lookup,
-        restorePreview,
-        interimPlate: interim,
-        chapterPreview: this.prioritizeAudio
-          ? (id) => (this.prioritizeAudio!(r, id) ? chapter(id) : undefined)
-          : undefined,
-      },
-      this.renderer.recover,
-    );
-    if (card) plan.passes.push({ op: "card", items: card.paints() });
-    r.cameraMs = cameraMs;
-    this.waiting = new Set(plan.waiting);
-    this.trackImages(r);
-    const artwork = this.state.accept(plan, this.renderer.present(plan));
-    if (artwork) this.artwork?.(scope, artwork);
-    return plan.backgroundIds;
   }
 }

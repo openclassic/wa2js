@@ -30,3 +30,13 @@ export { storyFilms, videoPolicy, quietTime } from "./media/videoPolicy.ts";
 export { readerPreload } from "./media/readerPreload.ts";
 export { permits, constrainedPreload } from "./media/networkPolicy.ts";
 export { sceneLoader, SceneTimeout } from "./app/sceneLoader.ts";
+export {
+  createPlayController,
+  type PlayController,
+  type PlayHost,
+  type PlayStart,
+} from "./app/playController.ts";
+export type * from "./ports/text.ts";
+export type * from "./vm/play.ts";
+export { ReadingState } from "./reading/readingState.ts";
+export { controlsPresenter, type ControlsVM, type ControlsAction } from "./vm/controls.ts";

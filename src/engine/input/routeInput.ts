@@ -1,3 +1,5 @@
+import { gamepadAction, isDirection, supportsPad } from "./gamepadCore.ts";
+import type { Command, Direction, PadSample } from "./types.ts";
 import type { GameAction } from "../core/actions.ts";
 import type { InputPrefs } from "../core/inputPrefs.ts";
 import type { Reader } from "./types.ts";
@@ -36,4 +38,54 @@ export function routeInput(
   if (key === keys.skip) return { type: "toggleSkip" };
   if (input.key === "Escape" && !input.blockEscape)
     return reader.panel ? { type: "closePanel" } : { type: "openPanel", panel: "menu" };
+}
+
+export function releasePad(pad: PadSample | null, blocked: boolean) {
+  return (
+    !supportsPad(pad) ||
+    !pad.buttons[5]?.pressed ||
+    pad.buttons.some((b, i) => i !== 5 && b.pressed) ||
+    pad.axes.slice(0, 2).some((a) => Math.abs(a) >= 0.62) ||
+    blocked
+  );
+}
+
+export function routePad(
+  reader: Reader,
+  command: Command,
+  source: number,
+  movieControls: boolean,
+): GameAction | "toolbar" | "movieFocus" | "movieConfirm" | undefined {
+  if (reader.loading || reader.panel) return;
+  if (command === "skip") return { type: "startHeldSkip", source };
+  if (reader.movie && movieControls) {
+    if (isDirection(command)) return "movieFocus";
+    if (command === "confirm") return "movieConfirm";
+  }
+  if (command === "down" && !reader.hidden && !reader.movie && !reader.choices.length) return "toolbar";
+  return gamepadAction(reader, command);
+}
+
+export function routeDirection(reader: Reader, direction: Direction): GameAction | undefined {
+  if (
+    !reader.line ||
+    reader.loading ||
+    reader.hidden ||
+    reader.panel ||
+    reader.movie ||
+    reader.choices.length
+  )
+    return;
+  if (direction === "up") return { type: "openPanel", panel: "history" };
+  if (direction === "down") return { type: "advance" };
+}
+export function routeContext(reader: Reader, mode: InputPrefs["rightClick"]): GameAction {
+  if (reader.hidden) return { type: "advance" };
+  return reader.choices.length || mode === "menu"
+    ? { type: "openPanel", panel: "menu" }
+    : { type: "toggleHide" };
+}
+
+export function acceptRepeat<T>(repeat: boolean, scope: T | null, previous: T | null) {
+  return !repeat || (scope !== null && scope === previous);
 }

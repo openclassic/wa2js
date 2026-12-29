@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { shallowRef, onUnmounted } from "vue";
-import { currentLoads, observeLoads, type LoadFailure } from "../../platforms/web/assets/loadStatus";
-import "./load-indicator.css";
+import { currentLoads, observeLoads, type LoadFailure } from "../bridge/loads";
+import "../styles/load-indicator.css";
 
 const labels = { voice: "语音", image: "画面", script: "场景", movie: "影片" };
 const failures: Record<LoadFailure, string> = {

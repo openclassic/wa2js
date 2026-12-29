@@ -1,3 +1,4 @@
+import {parse} from "vue/compiler-sfc";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -22,7 +23,7 @@ for (const old of ["core", "input", "ui"]) {
   assert(!existsSync(join("src", old)), `Legacy directory: ${old}`);
 }
 
-function checkImports(file, source, portable) {
+function checkImports(file, source, portable, component=false) {
   const fail = reason => assert.fail(`${file}: ${reason}`);
   function visit(node) {
     let spec;
@@ -39,6 +40,16 @@ function checkImports(file, source, portable) {
       const name = spec.text;
       const target = name.startsWith("/src/") || name.startsWith("src/") ? resolve(name.replace(/^\//, "")) :
         name.startsWith("@/") ? resolve("src", name.slice(2)) : resolve(dirname(file), name);
+      if (component) {
+        const root=resolve("src/views/vue");
+        const child=name.endsWith(".vue") && [join(root,"components"),resolve("src/output/ui")].some(path=>inside(target,path));
+        const style=name.endsWith(".css") && inside(target,join(root,"styles"));
+        const vm=inside(target,join(engine,"vm")) && (node.importClause?.isTypeOnly || ts.isImportTypeNode(node));
+        if (!(name==="vue" || child || style || vm || inside(target,join(root,"bridge"))))
+          fail("component dependency " + name);
+        ts.forEachChild(node, visit);
+        return;
+      }
       if (portable && (!/^\.\.?\//.test(name) || !inside(target, engine))) fail("external import " + name);
       if (inside(resolve(file), join(engine, "media")) &&
           !["media", "core", "data", "ports"].some(dir => inside(target, join(engine, dir))))
@@ -73,6 +84,19 @@ for (const root of ["src/engine", "src/platforms", "src/output"]) {
     }
     const source = program.getSourceFile(file) ?? ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest);
     checkImports(relative(".", file), source, portable);
+  }
+}
+
+const components=resolve("src/views/vue/components");
+if(existsSync(components)) for(const name of readdirSync(components,{recursive:true})){
+  if(!name.endsWith(".vue"))continue;
+  const file=join(components,name);
+  const {descriptor,errors}=parse(readFileSync(file,"utf8"),{filename:file});
+  assert.equal(errors.length,0,String(errors));
+  for(const script of [descriptor.script,descriptor.scriptSetup]){
+    if(!script)continue;
+    assert(!script.src,"external component script");
+    checkImports(file,ts.createSourceFile(file,script.content,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS),false,true);
   }
 }
 

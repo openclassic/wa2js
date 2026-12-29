@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, shallowRef, watch, onUnmounted, nextTick } from "vue";
 import GalleryPhoto from "./GalleryPhoto.vue";
-import StoryMovie from "./StoryMovie.vue";
+import StoryMovie from "../../views/vue/components/StoryMovie.vue";
 import { extraSeries } from "../../engine/core/extras";
 import { audio } from "../../platforms/web/audio/audio";
 import { replayGroups, gallery, type Chapter } from "../../platforms/web/runtime";

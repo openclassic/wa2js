@@ -1,13 +1,21 @@
 import type { GameAction } from "../../../engine/core/actions";
 import type { ReaderLine } from "../../../engine/core/session";
 import type { Choice as ReaderChoice } from "../../../engine/core/runner";
-import { dragged, longPress, repeatedTap, swipeAction } from "../../../engine/input/gesturesCore";
+import {
+  touchRelease,
+  dragged,
+  longPress,
+  repeatedTap,
+  swipeAction,
+} from "../../../engine/input/gesturesCore";
 import { getInputPrefs } from "./input";
 
-type Dispatch = (action: GameAction) => void;
+type Dispatch = (
+  action: Extract<GameAction, { type: "advance" | "openPanel" | "toggleHide" | "highlight" }>,
+) => void;
 interface SurfaceInput {
   line: ReaderLine | null;
-  choices: ReaderChoice[];
+  choices: readonly ReaderChoice[];
   blocked: boolean;
   hidden: boolean;
   interruptible: boolean;
@@ -30,7 +38,7 @@ export function bindReadingGestures(
     moved: boolean;
     canSwipe: boolean;
     line: ReaderLine | null;
-    choices: ReaderChoice[];
+    choices: readonly ReaderChoice[];
     interrupted: boolean;
   } | null = null;
   let cancelClick = false;
@@ -211,20 +219,17 @@ export function bindReadingGestures(
     cancelClick = p.moved || dragged(dx, dy);
     // A stationary press must not commit a choice on release. Keep normal
     // mouse activation, accessible synthetic clicks and slow swipes intact.
-    if (e.pointerType === "touch" && !cancelClick && longPress(e.timeStamp - p.started)) {
+    const release = touchRelease(
+      e.pointerType === "touch",
+      !!cancelClick,
+      e.timeStamp - p.started,
+      !!(e.target as Element).closest("button"),
+      !!choices.length,
+      p.interrupted,
+    );
+    if (release !== "gesture") {
       cancelClick = true;
-      return;
-    }
-    // A browser may suppress the first synthetic click after rotating or
-    // swiping. Resolve the touch itself and consume any duplicate click.
-    if (
-      !cancelClick &&
-      e.pointerType === "touch" &&
-      !choices.length &&
-      !(e.target as Element).closest("button")
-    ) {
-      cancelClick = true;
-      if (p.interrupted) return;
+      if (release === "cancel") return;
       lastAdvance = { x: e.clientX, y: e.clientY, at: e.timeStamp };
       onAdvance();
       return;

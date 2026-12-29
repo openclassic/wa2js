@@ -1,5 +1,5 @@
 import { shallowRef, onUnmounted } from "vue";
-import { getInputPrefs, subscribeInputPrefs } from "../../platforms/web/input/input";
+import { getInputPrefs, subscribeInputPrefs } from "../../../platforms/web/input/input";
 
 export function useInputPrefs() {
   const prefs = shallowRef(getInputPrefs());

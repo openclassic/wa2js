@@ -1,9 +1,11 @@
-import { shallowRef, watch } from "vue";
-import type { Film, VideoEvent, VideoPort } from "../../engine/ports/video";
-import { videoPolicy } from "../../engine/media/videoPolicy";
-import { videoSurface } from "../../platforms/web/video/surface";
+import type { PlayController } from "../../../engine/app/playController";
+import { inject, type InjectionKey, shallowRef, watch } from "vue";
+import type { Film, VideoEvent, VideoPort } from "../../../engine/ports/video";
+import { videoPolicy } from "../../../engine/media/videoPolicy";
+import { videoSurface } from "../../../platforms/web/video/surface";
 import { movieSkipped } from "./movieSkipped";
 
+export const storyKey: InjectionKey<Pick<PlayController, "attachVideo" | "finishVideo">> = Symbol("story");
 export function useMovieSurface(
   film: () => Film,
   onFinish: () => void,
@@ -13,20 +15,32 @@ export function useMovieSurface(
 ) {
   const player = shallowRef<HTMLVideoElement>();
   const policy = videoPolicy(onFinish, buffered);
+  const story = inject(storyKey, null);
+  const finish = () => (story ? story.finishVideo(film().key) : policy.finish());
   let port: VideoPort | undefined;
   watch(
     player,
     (_, __, cleanup) => {
       if (!player.value) return;
       const surface = (port = videoSurface(player.value));
-      const dispose = surface.listen((event) => {
-        if (!policy.receive(event)) return;
+      const receive = (event: VideoEvent) => {
         if (event.type === "unsupported") {
           if (navigator.onLine !== false) movieSkipped();
           if (event.owner === "startup") status(event);
-          else policy.finish();
-        } else if (event.type === "failed" && navigator.onLine === false && skipOffline()) policy.finish();
+          else finish();
+        } else if (event.type === "failed" && navigator.onLine === false && skipOffline()) finish();
         else status(event);
+      };
+      if (story) {
+        const detach = story.attachVideo(surface, film().key, receive);
+        cleanup(() => {
+          detach();
+          port = undefined;
+        });
+        return;
+      }
+      const dispose = surface.listen((event) => {
+        if (policy.receive(event)) receive(event);
       });
       const stop = watch(
         film,
@@ -48,7 +62,7 @@ export function useMovieSurface(
   );
   return {
     player,
-    finish: policy.finish,
+    finish,
     command: (op: "play" | "pause" | "retry") => port?.command(film().key, op),
   };
 }

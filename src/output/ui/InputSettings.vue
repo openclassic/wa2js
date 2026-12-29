@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { useInputPrefs } from "./useInputPrefs";
+import { useInputPrefs } from "../../views/vue/bridge/useInputPrefs";
 import {
   directions,
   swipeActions,

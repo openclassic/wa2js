@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { inputPrefs,defaultInputs } from "../src/engine/core/inputPrefs.ts";
 import {gridMove,spatialMove} from "../src/engine/input/spatial.ts";
-import {pageStep} from "../src/output/ui/pagination.ts";
+import {pageStep} from "../src/engine/reading/pagination.ts";
 import { GameSession, gamepadAction, padSampler, supportsPad } from "../src/engine/index.ts";
 
 const pad = (pressed = [], axes = [0, 0], mapping = "standard", count = 17) => ({

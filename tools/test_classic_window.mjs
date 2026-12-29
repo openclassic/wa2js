@@ -165,6 +165,7 @@ async function enlargedAdvScaling(browser) {
     return {
       plate:{x:plate.x,y:plate.y,width:plate.width,height:plate.height},
       text:{x:text.x,y:text.y},
+      enlarged:!!dlg.closest("[data-enlarged]"),
       overflow:body.scrollHeight-body.clientHeight,
       hasMore:dlg.classList.contains("has-more"),
       scrollable:dlg.classList.contains("scrollable"),
@@ -172,7 +173,7 @@ async function enlargedAdvScaling(browser) {
       issues,
     };
   });
-  for (const textSize of [100,115,125,140,150]) {
+  for (const textSize of [100,105,110,115,120,125,130,135,140,145,150]) {
     await p.evaluate(s=>localStorage.setItem("wa2.settings",JSON.stringify(s)),{textSize,lineSpacing:100});
     await p.goto(base+"?adv-scale="+textSize);
     await p.getByRole("button",{name:/自动档/}).click();
@@ -183,6 +184,7 @@ async function enlargedAdvScaling(browser) {
       approx(m.text.x,m.plate.x+.21*m.plate.width);
       approx(m.text.y,m.plate.y+.24*208);
     }
+    assert.equal(m.enlarged,textSize>100);
     assert(m.overflow<=1,`1002#399 overflow at ${textSize}%: ${m.overflow}`);
     assert.equal(m.hasMore,false,`1002#399 has-more at ${textSize}%`);
     assert.equal(m.visualLines,3,`1002#399 visual lines at ${textSize}%: ${m.visualLines}`);

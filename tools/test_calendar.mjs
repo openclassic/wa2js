@@ -73,7 +73,7 @@ if (process.argv.includes("--browser")) {
   const { bundleComponent }=await import("./bundle_component.mjs");
   const outputFiles=await bundleComponent(`
     import { createApp, h, shallowRef } from "vue";
-    import Calendar from "./src/output/ui/Calendar.vue";
+    import Calendar from "./src/views/vue/components/Calendar.vue";
     const props=shallowRef();
     createApp({render:()=>props.value && h(Calendar,props.value)}).mount(".stage");
     window.show=(card,compact)=>{ props.value={card,compact,reduced:true}; };

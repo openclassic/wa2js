@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, watchPostEffect } from "vue";
-import { beginLoad } from "../../platforms/web/assets/loadStatus";
-import { useMovieSurface } from "../../views/vue/useMovieSurface";
+import { beginLoad } from "../bridge/loads";
+import { useMovieSurface } from "../bridge/useMovieSurface";
 
 type Status = "waiting" | "playing" | "blocked" | "failed";
 
 type MovieProps = {
   src: string;
   filmKey?: number;
-  onFinish: () => void;
+  onFinish?: () => void;
   inactive?: boolean;
   onBuffered?: (ready: boolean, remainingMs?: number) => void;
 };
@@ -62,7 +62,7 @@ const { player, finish, command } = useMovieSurface(
     owner: props.filmKey === undefined ? "gallery" : "story",
     active: !props.inactive,
   }),
-  () => props.onFinish(),
+  () => props.onFinish?.(),
   ({ type }) => {
     if (type === "playing") {
       status.value = type;

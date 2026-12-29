@@ -1,4 +1,4 @@
-export function pageStep(height: number, row: number, fragments: { top: number; bottom: number }[]) {
+export function pageStep(height: number, row: number, fragments: readonly { top: number; bottom: number }[]) {
   const step = Math.max(1, Math.floor(height / row)) * row;
   const next = fragments.filter((r) => r.bottom > height + 1).sort((a, b) => a.top - b.top)[0];
   if (!next) return step;

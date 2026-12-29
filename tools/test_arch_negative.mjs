@@ -7,18 +7,24 @@ import { join, resolve } from "node:path";
 const cwd = mkdtempSync(join(tmpdir(), "wa2-arch-"));
 try {
   copyFileSync("tsconfig.portable.json", join(cwd, "tsconfig.portable.json"));
-  for (const dir of ["engine/media","engine/render", "platforms/web/renderer"]) mkdirSync(join(cwd, "src", dir), { recursive: true });
+  for (const dir of ["views/vue/components/nested","engine/media","engine/render", "platforms/web/renderer"]) mkdirSync(join(cwd, "src", dir), { recursive: true });
   const check = () => spawnSync(process.execPath, [resolve("tools/test_arch_boundaries.mjs")], { cwd, encoding: "utf8" });
   const engine = join(cwd, "src/engine/test.ts");
   const web = join(cwd, "src/platforms/web/test.ts");
   writeFileSync(web, "export const platform = 1;");
   writeFileSync(engine, "export const value = 1;");
+  const component=join(cwd,"src/views/vue/components/nested/Test.vue");
+  const control='<script setup lang="ts">import type {PlayVM} from "@/engine/vm/play";import {usePlaySurface} from "../../bridge/usePlaySurface";</script>';
+  writeFileSync(component,control);
   const valid = check();
   assert.equal(valid.status, 0, valid.stderr);
   const render = join(cwd, "src/engine/render/scene.ts");
   const renderer = join(cwd, "src/platforms/web/renderer/stage.ts");
   const media = join(cwd,"src/engine/media/test.ts");
   const cases = [
+    ...["platforms/web/storage","platforms/web/audio/audio","platforms/web/renderer/canvasStage","engine/core/session","engine/persistence/index","engine/media/videoPolicy","engine/render/stageState"].map(path=>[component,'<script setup lang="ts">import type {T} from "../../../../'+path+'"</script>',/component dependency/]),
+    [component,'<script>import("@/platforms/web/runtime")</script>',/component dependency/],
+    [component,'<script setup>import {value} from "/src/engine/vm/play"</script>',/component dependency/],
     [media, 'import "../persistence/gallery.ts"', /media dependency/],
     [media, 'export * from "../render/cards.ts"', /media dependency/],
     [media, 'import "../../platforms/web/test.ts"', /external import/],
@@ -37,6 +43,7 @@ try {
     [web, 'import "../../output/ui/GameView.vue"', /UI import .*output/],
   ];
   for (const [file, code, reason] of cases) {
+    writeFileSync(component,control);
     writeFileSync(web, "");
     writeFileSync(media, "");
     writeFileSync(render, "");

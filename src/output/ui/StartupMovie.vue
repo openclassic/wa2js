@@ -2,7 +2,7 @@
 import { ref, watchPostEffect } from "vue";
 import { trapTab } from "../../platforms/web/input/focus";
 import { audio } from "../../platforms/web/audio/audio";
-import { useMovieSurface } from "../../views/vue/useMovieSurface";
+import { useMovieSurface } from "../../views/vue/bridge/useMovieSurface";
 const props = defineProps<{
   src: string;
   automatic: boolean;

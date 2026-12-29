@@ -7,7 +7,7 @@ import { extraSeries } from "../../engine/core/extras";
 import SaveDialog from "./SaveDialog.vue";
 import { trapTab } from "../../platforms/web/input/focus";
 import Startup from "./Startup.vue";
-import ControlsButton from "./ControlsButton.vue";
+import ControlsButton from "../../views/vue/components/ControlsButton.vue";
 import "./title.css";
 import TitleSnow from "./TitleSnow.vue";
 import "./extras.css";

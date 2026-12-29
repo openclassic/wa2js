@@ -1,16 +1,12 @@
 <script setup lang="ts">
 import { shallowRef, watchPostEffect } from "vue";
-export type SceneRequest = {
-  id: string;
-  retry?: () => void;
-  offline?: boolean;
-  timedOut?: boolean;
-  invalidSave?: boolean;
-};
+import type { SceneRequest } from "../../../engine/vm/play";
+const emit = defineEmits<{ retry: [id: string] }>();
 const props = defineProps<{ request: SceneRequest; exit: () => void }>();
 const dialog = shallowRef<HTMLDialogElement>();
 watchPostEffect((cleanup) => {
-  const { retry, offline } = props.request;
+  const { id, offline } = props.request;
+  const retry = props.request.retry ? () => emit("retry", id) : undefined;
   const el = dialog.value!;
   el.showModal();
   if (retry && offline) window.addEventListener("online", retry, { once: true });
@@ -45,7 +41,7 @@ watchPostEffect((cleanup) => {
     <p v-if="request.invalidSave">存档位置或分支记录无效，原存档已保留。</p>
     <progress v-if="!request.retry && !request.invalidSave" aria-label="场景加载中" />
     <div class="row">
-      <button v-if="request.retry" @click="request.retry()">重试载入</button
+      <button v-if="request.retry" @click="emit('retry', request.id)">重试载入</button
       ><button class="scene-exit" @click="exit()">返回标题</button>
     </div>
   </dialog>

@@ -15,7 +15,7 @@ export function swipeAction(
   dx: number,
   dy: number,
   interrupted: boolean,
-): GameAction | undefined {
+): Extract<GameAction, { type: "advance" | "openPanel" | "toggleHide" }> | undefined {
   const dir = swipeDirection(dx, dy);
   if (!prefs.enabled || !dir) return;
   switch (prefs.swipe[dir]) {
@@ -40,4 +40,38 @@ export function longPress(elapsed: number) {
 
 export function repeatedTap(dx: number, dy: number, elapsed: number) {
   return elapsed < 260 && Math.hypot(dx, dy) < 32;
+}
+
+// One wheel burst may scroll text or turn a page, never both.
+export function wheelGesture() {
+  let last = -Infinity,
+    total = 0,
+    consumed = false;
+  return (at: number, delta: number, blocked: boolean): GameAction | undefined => {
+    if (at - last > 180) {
+      total = 0;
+      consumed = false;
+    }
+    last = at;
+    if (blocked) consumed = true;
+    if (consumed) return;
+    if (delta * total < 0) total = 0;
+    total += delta;
+    if (Math.abs(total) < 48) return;
+    consumed = true;
+    return delta < 0 ? { type: "openPanel", panel: "history" } : { type: "advance" };
+  };
+}
+export function touchRelease(
+  touch: boolean,
+  moved: boolean,
+  elapsed: number,
+  button: boolean,
+  choice: boolean,
+  interrupted: boolean,
+) {
+  if (!touch || moved) return "gesture";
+  if (longPress(elapsed)) return "cancel";
+  if (choice || button) return "gesture";
+  return interrupted ? "cancel" : "advance";
 }

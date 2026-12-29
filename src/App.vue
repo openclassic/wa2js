@@ -2,7 +2,7 @@
 import { onChange } from "./platforms/web/storage";
 import { onMounted, onUnmounted, watch, watchEffect, shallowRef, ref, onErrorCaptured, nextTick } from "vue";
 import { getInputPrefs, saveInputPrefs, reloadInputPrefs } from "./platforms/web/input/input";
-import Controls from "./output/ui/Controls.vue";
+import Controls from "./views/vue/components/Controls.vue";
 import BootScreen from "./output/ui/BootScreen.vue";
 import { selectMovieVariants } from "./platforms/web/video/hls";
 import { loadManifest, movieUrl, type Manifest } from "./platforms/web/assets/manifest";
@@ -20,7 +20,7 @@ import {
   saveSettings,
   type Settings,
 } from "./platforms/web/runtime";
-import GameView from "./output/ui/GameView.vue";
+import GameView from "./views/vue/components/GameView.vue";
 import { legacyScene, readerScene, setReaderScene } from "./platforms/web/input/browserBack";
 import Title from "./output/ui/Title.vue";
 import SettingsPanel from "./output/ui/Overlays.vue";
@@ -157,6 +157,7 @@ watchEffect(() => {
 onMounted(() => {
   let parked = false;
   const onVis = () => {
+    if (game.value) return;
     if (parked || document.hidden) audio.suspend();
     else audio.resume();
   };
@@ -301,6 +302,7 @@ watch(manifest, (manifest, _, cleanup) => {
         ref="game"
         v-else-if="start"
         :key="start.session"
+        :play-id="start.session"
         :prepared="start.prepared"
         :manifest="manifest"
         :replay="start.replay"

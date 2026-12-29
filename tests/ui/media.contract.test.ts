@@ -1,46 +1,9 @@
 // @vitest-environment vue-client
-import { createRenderer, h, nextTick, ref } from "vue";
+import { h, nextTick, ref } from "vue";
 import { expect, test, vi } from "vite-plus/test";
-import StoryMovie from "../../src/output/ui/StoryMovie.vue";
+import StoryMovie from "../../src/views/vue/components/StoryMovie.vue";
 
-class ElementStub extends EventTarget {
-  parent: ElementStub | null = null;
-  children: ElementStub[] = [];
-  props: Record<string, unknown> = {};
-  tag: string;
-  constructor(tag: string) {
-    super();
-    this.tag = tag;
-  }
-  play = vi.fn(async () => {});
-  pause = vi.fn();
-  canPlayType() {
-    return "";
-  }
-  hasAttribute() {
-    return false;
-  }
-}
-const { createApp } = createRenderer<ElementStub, ElementStub>({
-  patchProp(node, key, _, value) {
-    node.props[key] = value;
-  },
-  insert(node, parent) {
-    node.parent = parent;
-    parent.children.push(node);
-  },
-  remove(node) {
-    if (node.parent) node.parent.children = node.parent.children.filter((n) => n !== node);
-  },
-  createElement: (tag) => new ElementStub(tag),
-  createText: () => new ElementStub("text"),
-  createComment: () => new ElementStub("comment"),
-  setText() {},
-  setElementText() {},
-  parentNode: (node) => node.parent,
-  nextSibling: () => null,
-});
-
+import { createApp, ElementStub } from "./renderer";
 test("StoryMovie retains its inactive decoder and completes once across ended and click", async () => {
   vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false }));
   vi.stubGlobal("window", new EventTarget());

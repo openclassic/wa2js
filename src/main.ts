@@ -1,3 +1,5 @@
+import { playHost } from "./views/vue/bridge/usePlaySurface";
+import { createWebHost } from "./platforms/web/host/createWebHost";
 import { createApp } from "vue";
 import App from "./App.vue";
 import { installBrowserBack } from "./platforms/web/input/browserBack";
@@ -38,6 +40,7 @@ async function boot() {
   }
   reloadInputPrefs();
   const app = createApp(App);
+  app.provide(playHost, createWebHost);
   // Native autofocus only runs on the first document load, not on reopened panels.
   app.directive("focus", {
     mounted(el: HTMLElement, { value }) {

@@ -1,5 +1,13 @@
+import type { ControlsAction } from "../../../engine/vm/controls";
 import {
-  gamepadAction,
+  acceptRepeat,
+  releasePad,
+  routePad,
+  routeDirection,
+  routeContext,
+} from "../../../engine/input/routeInput";
+import { wheelGesture } from "../../../engine/input/gesturesCore";
+import {
   gridMove,
   isDirection,
   padPrompt,
@@ -62,15 +70,7 @@ function listenForPad(
     const owner = player?.reader.heldSkip;
     if (typeof owner === "number") {
       const pad = pads[owner];
-      if (
-        !supportsPad(pad) ||
-        !pad.buttons[5]?.pressed ||
-        pad.buttons.some((b, i) => i !== 5 && b.pressed) ||
-        pad.axes.slice(0, 2).some((a) => Math.abs(a) >= 0.62) ||
-        player?.reader.choices.length ||
-        currentLayer()
-      )
-        release(owner);
+      if (releasePad(pad, !!player?.reader.choices.length || !!currentLayer())) release(owner);
     }
     for (const index of samplers.keys()) if (!supportsPad(pads[index])) samplers.delete(index);
     for (const pad of pads) {
@@ -338,14 +338,14 @@ function navigate(layer: HTMLElement, command: Command) {
 
 // Physical reading arrows retain their original non-selecting semantics.
 function readingDirection(direction: Direction) {
-  if (direction !== "up" && direction !== "down") return false;
-  const reader = player?.reader;
-  if (!reader?.line || reader.hidden || reader.panel || reader.movie || reader.choices.length) return false;
-  player?.dispatch(direction === "up" ? { type: "openPanel", panel: "history" } : { type: "advance" });
+  if (!player) return false;
+  const action = routeDirection(player.reader, direction);
+  if (!action) return false;
+  player.dispatch(action);
   return true;
 }
 
-export function installControls(openGuide: () => void) {
+export function installControls(openGuide: () => void, send: (action: ControlsAction) => void = () => {}) {
   function guideKey() {
     const layer = currentLayer();
     if (layer?.classList.contains("controls-guide")) {
@@ -357,57 +357,56 @@ export function installControls(openGuide: () => void) {
 
   // A direction that opens a panel or advances onto a choice is consumed.
   let repeatTarget: HTMLElement | null = null;
-  const stopPad = listenForPad(clearPad, refreshHint, (command, repeat, index) => {
-    if (command !== "skip") release();
-    showHint();
-    document.body.classList.add("using-pad");
-    const layer = currentLayer();
-    const target = layer ?? document.querySelector<HTMLElement>(".story-choices");
-    if (repeat && (!target || target !== repeatTarget)) return;
-    repeatTarget = isDirection(command) ? target : null;
-    if (command === "help") return guideKey();
-    if (layer) {
-      if (
-        layer.matches(".menu") &&
-        !isDirection(command) &&
-        !document.activeElement?.matches(".menu button, .startup-link")
-      )
-        moveFocus(layer, "down", true);
-      return navigate(layer, command);
-    }
-    if (!player) return;
-    if (command === "skip") {
-      player.dispatch({ type: "startHeldSkip", source: index });
-      return;
-    }
-    if (
-      command === "down" &&
-      !player.reader.hidden &&
-      !player.reader.movie &&
-      !player.reader.choices.length
-    ) {
-      const bar = document.querySelector<HTMLElement>(".topbar:not([hidden])");
-      bar?.querySelector<HTMLElement>("[aria-expanded=false]")?.click();
-      queueMicrotask(() => bar?.querySelector<HTMLElement>("[data-tool=menu]")?.focus());
-      return;
-    }
-    if (player.reader.movie) {
-      const actions = document.querySelector<HTMLElement>(".movie-actions");
-      if (actions && isDirection(command)) return moveFocus(actions, command, true);
-      const el = document.activeElement;
-      if (command === "confirm" && el instanceof HTMLButtonElement && actions?.contains(el))
-        return el.click();
-    }
-    if (player.reader.movie && command === "confirm") {
-      const play = document.querySelector<HTMLElement>(".movie-actions button");
-      if (play) {
-        play.click();
+  const stopPad = listenForPad(
+    () => {
+      send({ type: "connected", active: false });
+      clearPad();
+    },
+    () => {
+      send({ type: "connected", active: true });
+      refreshHint();
+    },
+    (command, repeat, index) => {
+      send({ type: "device", device: "gamepad" });
+      if (command !== "skip") release();
+      showHint();
+      document.body.classList.add("using-pad");
+      const layer = currentLayer();
+      const target = layer ?? document.querySelector<HTMLElement>(".story-choices");
+      if (!acceptRepeat(repeat, target, repeatTarget)) return;
+      repeatTarget = isDirection(command) ? target : null;
+      if (command === "help") return guideKey();
+      if (layer) {
+        if (
+          layer.matches(".menu") &&
+          !isDirection(command) &&
+          !document.activeElement?.matches(".menu button, .startup-link")
+        )
+          moveFocus(layer, "down", true);
+        return navigate(layer, command);
+      }
+      if (!player) return;
+      const actions = player.reader.movie ? document.querySelector<HTMLElement>(".movie-actions") : null;
+      const action = routePad(player.reader, command, index, !!actions);
+      if (action === "toolbar") {
+        const bar = document.querySelector<HTMLElement>(".topbar:not([hidden])");
+        bar?.querySelector<HTMLElement>("[aria-expanded=false]")?.click();
+        queueMicrotask(() => bar?.querySelector<HTMLElement>("[data-tool=menu]")?.focus());
         return;
       }
-    }
-    const action = gamepadAction(player.reader, command);
-    if (action) player.dispatch(action);
-  });
+      if (action === "movieFocus") {
+        if (actions && isDirection(command)) moveFocus(actions, command, true);
+        return;
+      }
+      if (action === "movieConfirm") {
+        const el = document.activeElement;
+        if (el instanceof HTMLButtonElement && actions?.contains(el)) el.click();
+        else actions?.querySelector<HTMLButtonElement>("button")?.click();
+        return;
+      }
+      if (action) player.dispatch(action);
+    },
+  );
 
   const hint = document.createElement("div");
   hint.className = "pad-hint";
@@ -458,6 +457,7 @@ export function installControls(openGuide: () => void) {
     });
   }
   function keyboard(event: KeyboardEvent) {
+    send({ type: "device", device: "keyboard" });
     clearPad();
     if (event.key !== "Control" || event.altKey || event.metaKey || event.shiftKey) release();
     if (
@@ -533,7 +533,11 @@ export function installControls(openGuide: () => void) {
       event.stopPropagation();
     }
   }
-  const down = () => {
+  const down = ({ pointerType }: PointerEvent) => {
+    send({
+      type: "device",
+      device: pointerType === "touch" || pointerType === "pen" ? pointerType : "mouse",
+    });
     column = undefined;
     clearPad();
     release();
@@ -557,25 +561,12 @@ export function installControls(openGuide: () => void) {
     } else if (!layer && player && event.target.closest(".reading-layer")) {
       event.preventDefault();
       release();
-      player.dispatch(
-        player.reader.hidden
-          ? { type: "advance" }
-          : player.reader.choices.length || getInputPrefs().rightClick === "menu"
-            ? { type: "openPanel", panel: "menu" }
-            : { type: "toggleHide" },
-      );
+      player.dispatch(routeContext(player.reader, getInputPrefs().rightClick));
     }
   }
-  let lastWheel = -Infinity,
-    total = 0,
-    consumed = false;
+  const gesture = wheelGesture();
   function wheel(event: WheelEvent) {
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
-    if (event.timeStamp - lastWheel > 180) {
-      total = 0;
-      consumed = false;
-    }
-    lastWheel = event.timeStamp;
     const target = event.target;
     if (
       event.ctrlKey ||
@@ -589,7 +580,7 @@ export function installControls(openGuide: () => void) {
       currentLayer() ||
       player?.reader.choices.length
     ) {
-      consumed = true;
+      gesture(event.timeStamp, delta, true);
       return;
     }
     const scroll = target.closest(".dialogue-body");
@@ -597,17 +588,15 @@ export function installControls(openGuide: () => void) {
       scroll &&
       (delta < 0 ? scroll.scrollTop > 1 : scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > 1)
     ) {
-      consumed = true;
+      gesture(event.timeStamp, delta, true);
       return;
     }
     event.preventDefault();
-    if (consumed) return;
-    if (delta * total < 0) total = 0;
-    total += delta;
-    if (Math.abs(total) < 48) return;
-    consumed = true;
-    release();
-    player?.dispatch(delta < 0 ? { type: "openPanel", panel: "history" } : { type: "advance" });
+    const action = gesture(event.timeStamp, delta, false);
+    if (action) {
+      release();
+      player?.dispatch(action);
+    }
   }
   window.addEventListener("keyup", up, true);
   window.addEventListener("pagehide", cancel);

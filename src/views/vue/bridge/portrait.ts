@@ -1,5 +1,5 @@
 import { shallowRef, computed, onUnmounted, watchPostEffect, type ShallowRef } from "vue";
-import "./portrait.css";
+import "../styles/portrait.css";
 
 // Sample the finished stage, including any transition, without loading the
 // art twice or reading pixels back into JavaScript. Never run a second clock.
