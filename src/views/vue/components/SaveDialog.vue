@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { vModal } from "./modal";
+import { vModal } from "../bridge/modal";
 import SaveLibrary from "./SaveLibrary.vue";
-import type { LibraryProps } from "./saveLibraryProps";
-defineProps<{ mode: "save" | "load" | "journey"; title: string; back: () => void; library: LibraryProps }>();
+import type { LibraryMode } from "../../../engine/vm/saveLibrary";
+defineProps<{ mode: LibraryMode; title: string; back: () => void }>();
 </script>
 
 <template>
@@ -16,7 +16,7 @@ defineProps<{ mode: "save" | "load" | "journey"; title: string; back: () => void
     @click.stop="back"
   >
     <div class="panel save-panel" @click.stop>
-      <SaveLibrary :title="title" :back="back" v-bind="library" :mode="mode" />
+      <SaveLibrary :title="title" :back="back" :mode="mode" />
     </div>
   </dialog>
 </template>

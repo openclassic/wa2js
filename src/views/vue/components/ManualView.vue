@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, shallowRef, onUnmounted } from "vue";
-import { trapTab } from "../../platforms/web/input/focus";
+import { trapTab } from "../bridge/panels";
 const pages = [
   ["first", "本作概况"],
   ["spec", "运行环境"],

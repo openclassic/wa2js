@@ -1,16 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, nextTick } from "vue";
-import { vModal } from "./modal";
+import { vModal } from "../bridge/modal";
+import { useRoot } from "../bridge/app";
+import { tabs, performers, type Settings } from "../bridge/panels";
 import ReadingPreview from "./ReadingPreview.vue";
-import ControlsButton from "../../views/vue/components/ControlsButton.vue";
-import { defaultInputs } from "../../engine/core/inputPrefs";
-import { saveInputPrefs } from "../../platforms/web/input/input";
+import ControlsButton from "./ControlsButton.vue";
 import SettingRange from "./SettingRange.vue";
-import { audio } from "../../platforms/web/audio/audio";
-import { soundUrl, voiceUrl, type Manifest } from "../../platforms/web/assets/manifest";
-import { DEFAULT_SETTINGS, type Settings } from "../../platforms/web/runtime";
 import InputSettings from "./InputSettings.vue";
-import { performers } from "../../engine/core/voiceMix";
 
 const percent = (n: number) => n + "%";
 const volume = (n: number) => percent(Math.round(n * 100));
@@ -18,35 +14,24 @@ const volume = (n: number) => percent(Math.round(n * 100));
 const props = defineProps<{
   dirty: boolean;
   inputDirty: boolean;
-  onInputResult: (ok: boolean) => void;
-  onRetry: () => void;
   snapshot?: {
     canvas?: HTMLCanvasElement | null;
     frame?: HTMLElement | null;
     novel: boolean;
     scroll: number;
   };
-  manifest: Manifest | null;
   settings: Settings;
-  onChange: (s: Settings) => void;
   onClose: () => void;
 }>();
 
-const tabs = ["阅读与显示", "文字与播放", "声音", "操作"];
-const tab = ref(0),
-  detail = ref(false),
+const { state, options } = useRoot();
+const tab = computed({ get: () => state.value.tab, set: (index: number) => options({ type: "tab", index }) });
+const detail = ref(false),
   reset = ref(false),
   full = ref(false),
   novel = ref(props.snapshot?.novel ?? false);
-const defaults = [
-  ["fontFamily", "textSize", "lineSpacing", "dialogOpacity"],
-  ["textSpeed", "autoDelay", "timedDialogue", "skipUnread"],
-  ["bgm", "voice", "se"],
-] as const;
 function restore() {
-  if (tab.value === 3) props.onInputResult(saveInputPrefs(defaultInputs));
-  else if (detail.value) set({ voiceMix: {} });
-  else set(Object.fromEntries(defaults[tab.value].map((k) => [k, DEFAULT_SETTINGS[k]])));
+  options({ type: "reset", detail: detail.value });
   reset.value = false;
 }
 function close() {
@@ -56,19 +41,9 @@ function close() {
   } else props.onClose();
 }
 const s = computed(() => props.settings);
-const set = (patch: Partial<Settings>) => {
-  const next = { ...props.settings, ...patch };
-  props.onChange(next);
-};
-
-function sampleSe() {
-  const url = props.manifest && soundUrl(props.manifest, "root", 8159);
-  if (url) void audio.playSe(url);
-}
-function sampleVoice() {
-  const url = voiceUrl(props.manifest?.sound.sample);
-  if (url) void audio.playVoice(url);
-}
+const set = (patch: Partial<Settings>) => options({ type: "change", patch });
+const sampleSe = () => options({ type: "sample", kind: "se" });
+const sampleVoice = () => options({ type: "sample", kind: "voice" });
 function changeVoice(id: (typeof performers)[number][0], e: Event) {
   const level = (e.target as HTMLInputElement).valueAsNumber;
   const voiceMix = { ...props.settings.voiceMix };
@@ -200,7 +175,7 @@ function changeVoice(id: (typeof performers)[number][0], e: Event) {
             <template v-else-if="i === 2">
               <div v-if="!detail">
                 <h3>声音</h3>
-                <p v-if="!audio.supported" role="status" class="dim">
+                <p v-if="!state.audioSupported" role="status" class="dim">
                   当前浏览器不支持 Web Audio，剧情语音、音乐与音效不可用。
                 </p>
                 <SettingRange
@@ -229,8 +204,8 @@ function changeVoice(id: (typeof performers)[number][0], e: Event) {
                 />
 
                 <div class="row">
-                  <button :disabled="!audio.supported" @click="sampleSe">试听音效</button>
-                  <button :disabled="!audio.supported" @click="sampleVoice">试听语音</button>
+                  <button :disabled="!state.audioSupported" @click="sampleSe">试听音效</button>
+                  <button :disabled="!state.audioSupported" @click="sampleVoice">试听语音</button>
                 </div>
 
                 <button id="mix" @click="detail = true">分角色音量</button>
@@ -254,14 +229,14 @@ function changeVoice(id: (typeof performers)[number][0], e: Event) {
                 </div>
               </div></template
             >
-            <InputSettings v-else :result="onInputResult" />
+            <InputSettings v-else />
           </template>
         </section>
       </div>
       <footer>
         <ControlsButton v-if="tab === 3" />
         <div v-if="dirty || inputDirty" role="alert">
-          仅本次生效，未能保存设置。<button @click="onRetry">重试</button>
+          仅本次生效，未能保存设置。<button @click="options({ type: 'retry' })">重试</button>
         </div>
         <button @click="reset = true">{{ detail ? "重置角色音量" : "恢复本页默认" }}</button>
       </footer>

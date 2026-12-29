@@ -17,10 +17,14 @@ const program = ts.createProgram(parsed.fileNames, parsed.options);
 const inside = (path, root) => path === root || path.startsWith(root + sep);
 const engine = resolve("src/engine");
 const web = resolve("src/platforms/web");
-const ui = [resolve("src/views"), resolve("src/output/ui")];
+const ui = [resolve("src/views")];
 
-for (const old of ["core", "input", "ui"]) {
+for (const old of ["core", "input", "output", "ui"]) {
   assert(!existsSync(join("src", old)), `Legacy directory: ${old}`);
+}
+
+for (const entry of readdirSync("src")) {
+  assert(["engine","platforms","views","main.ts","vite-env.d.ts"].includes(entry),"Unexpected src entry: "+entry);
 }
 
 function checkImports(file, source, portable, component=false) {
@@ -35,6 +39,7 @@ function checkImports(file, source, portable, component=false) {
       spec = node.arguments[0];
       if (!spec || !ts.isStringLiteralLike(spec)) fail("nonliteral import");
     }
+    if(component && ts.isIdentifier(node) && ["getContext","localStorage","indexedDB","AudioContext"].includes(node.text)) fail("component service " + node.text);
     if (portable && ts.isIdentifier(node) && node.text === "globalThis") fail("globalThis");
     if (spec) {
       const name = spec.text;
@@ -42,7 +47,7 @@ function checkImports(file, source, portable, component=false) {
         name.startsWith("@/") ? resolve("src", name.slice(2)) : resolve(dirname(file), name);
       if (component) {
         const root=resolve("src/views/vue");
-        const child=name.endsWith(".vue") && [join(root,"components"),resolve("src/output/ui")].some(path=>inside(target,path));
+        const child=name.endsWith(".vue") && inside(target,join(root,"components"));
         const style=name.endsWith(".css") && inside(target,join(root,"styles"));
         const vm=inside(target,join(engine,"vm")) && (node.importClause?.isTypeOnly || ts.isImportTypeNode(node));
         if (!(name==="vue" || child || style || vm || inside(target,join(root,"bridge"))))
@@ -62,7 +67,7 @@ function checkImports(file, source, portable, component=false) {
         if (path === join(web, "runtime") || inside(path, join(web, "storage")) ||
             inside(path, join(engine, "persistence"))) fail("renderer persistence " + name);
       }
-      if (ui.some(root => inside(target, root)) || /^(?:vue|@vue|react|react-dom)(?:\/|$)|\.vue$/.test(name))
+      if (inside(target,resolve("src/output")) || ui.some(root => inside(target, root)) || /^(?:vue|@vue|react|react-dom)(?:\/|$)|\.vue$/.test(name))
         fail("UI import " + name);
     }
     ts.forEachChild(node, visit);
@@ -70,12 +75,11 @@ function checkImports(file, source, portable, component=false) {
   visit(source);
 }
 
-for (const root of ["src/engine", "src/platforms", "src/output"]) {
+for (const root of ["src/engine", "src/platforms"]) {
   if (!existsSync(root)) continue;
   for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
     const file = resolve(entry.parentPath, entry.name);
-    if (ui.some(path => inside(file, path))) continue;
     const portable = inside(file, engine);
     if (portable) assert(program.getRootFileNames().includes(file), `Outside portable compilation: ${file}`);
     if (!/\.[mc]?[jt]s$/.test(file)) {
@@ -87,7 +91,7 @@ for (const root of ["src/engine", "src/platforms", "src/output"]) {
   }
 }
 
-const components=resolve("src/views/vue/components");
+const components=resolve("src/views/vue");
 if(existsSync(components)) for(const name of readdirSync(components,{recursive:true})){
   if(!name.endsWith(".vue"))continue;
   const file=join(components,name);

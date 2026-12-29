@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { ref, shallowRef, watch, computed, onMounted, onUnmounted, nextTick } from "vue";
-import { vModal } from "./modal";
-import { audio } from "../../platforms/web/audio/audio";
-import type { Settings } from "../../platforms/web/runtime";
-import type { HistoryItem } from "../../engine/vm/play";
-import { trapTab } from "../../platforms/web/input/focus";
-import { readingStyle } from "../../views/vue/bridge/readingStyle";
-import "./history.css";
+import { vModal } from "../bridge/modal";
+import { fields, useRoot } from "../bridge/app";
+import { type Settings, trapTab } from "../bridge/panels";
+import type { HistoryItem } from "../../../engine/vm/play";
+import { readingStyle } from "../bridge/readingStyle";
+import "../styles/history.css";
 
 interface Props {
   lines: readonly HistoryItem[]; // Newest first, including any previously imported text-only rows.
@@ -17,7 +16,6 @@ interface Props {
   onRewind: (line: HistoryItem) => void;
 }
 
-const normalize = (text: string) => text.normalize("NFKC").toLowerCase();
 const historyTarget = (target: EventTarget | null) =>
   target instanceof Element ? target.closest("button,.history-line p") : null;
 
@@ -126,10 +124,7 @@ function back() {
 const query = ref(""),
   filter = ref("all"),
   oldestFirst = ref(false);
-const playing = ref<number | null>(null);
-const continuous = ref(false),
-  failed = ref(false),
-  toolsOpen = ref(false),
+const toolsOpen = ref(false),
   away = ref(false),
   returning = ref(false);
 const search = shallowRef<HTMLInputElement>();
@@ -157,70 +152,25 @@ onUnmounted(() => {
   document.removeEventListener("visibilitychange", cancelTouch);
 });
 
-let session = 0;
-const rows = computed(() =>
-  props.lines.map((line, id) => ({
-    line,
-    id,
-    point: line.rewind,
-    text: normalize((line.speaker ?? "") + " " + line.text),
-    replay: !!line.voice && audio.supported,
-  })),
-);
-const speakers = computed(() =>
-  Array.from(new Set(props.lines.flatMap((l) => (l.speaker ? [l.speaker] : [])))),
-);
-const matches = computed(() => {
-  const terms = normalize(query.value).trim().split(/\s+/);
-  return rows.value.filter(({ line, point, text }) => {
-    if (filter.value === "voice" && !line.voice) return false;
-    if (filter.value === "rewind" && !point) return false;
-    if (filter.value === "choice" && point !== "choice") return false;
-    if (filter.value.startsWith("who:") && line.speaker !== filter.value.slice(4)) return false;
-    return terms.every((t) => text.includes(t));
-  });
-});
-const voiced = computed(() => matches.value.filter((r) => r.line.voice));
+const { shell, state } = useRoot();
+const history = shell.history(props.lines);
+const { field, dispatch } = fields(history);
+const playing = field("playing"),
+  continuous = field("continuous"),
+  failed = field("failed"),
+  speakers = field("speakers"),
+  matches = field("matches"),
+  voiced = field("voiced"),
+  canRewind = field("canRewind");
 const ordered = computed(() => (oldestFirst.value ? [...matches.value].reverse() : matches.value));
-const canRewind = computed(() => matches.value.filter((r) => r.point).length);
-// Cancel before leaving the dialog or changing the set of matching lines.
-// A late decoder callback must never resume the queue over the live scene.
-onUnmounted(() => {
-  session++;
-  audio.stopReplay();
-});
-function stop() {
-  session++;
-  audio.stopReplay();
-  playing.value = null;
-  continuous.value = false;
-  failed.value = false;
-}
-async function play(id?: number) {
-  const stopping = id === undefined ? continuous.value : playing.value === id;
-  stop();
-  if (stopping) return;
+onUnmounted(history.dispose);
+const stop = () => dispatch({ type: "stop" });
+watch([query, filter], ([query, filter]) => dispatch({ type: "search", query, filter }), { flush: "sync" });
+function play(id?: number) {
   returnTo = null;
   follow = true;
-  const token = session;
-  const queue = id === undefined ? [...voiced.value].reverse() : [rows.value[id]];
-  if (id === undefined) {
-    oldestFirst.value = true;
-    continuous.value = true;
-  }
-  for (const row of queue) {
-    const url = row.line.voice;
-    if (!url) continue;
-    playing.value = row.id;
-    const result = await audio.replayVoice(url);
-    if (token !== session) return;
-    if (result !== "ended") {
-      failed.value = result === "failed";
-      break;
-    }
-  }
-  playing.value = null;
-  continuous.value = false;
+  if (id === undefined) oldestFirst.value = true;
+  dispatch({ type: "play", id });
 }
 watch(
   [list, query, filter, oldestFirst],
@@ -482,7 +432,7 @@ function replayKey(e: KeyboardEvent, id: number) {
             {{ oldestFirst ? "最新在前" : "正序阅读" }}
           </button>
           <button
-            :disabled="!voiced.length || !audio.supported"
+            :disabled="!voiced.length || !state.audioSupported"
             @click="play()"
             title="按剧情顺序重听筛选出的语音"
             :aria-pressed="continuous"

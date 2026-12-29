@@ -94,7 +94,7 @@ if (process.argv.includes("--browser")) {
       return route.fulfill({path:"public/"+file,contentType:"image/png"});
     });
     await page.goto("https://calendar.test/");
-    await page.addStyleTag({path:"src/styles.css"});
+    await page.addStyleTag({path:"src/views/vue/styles/styles.css"});
     for(const file of outputFiles){
       if(file.path.endsWith(".css")) await page.addStyleTag({content:file.text});
       else await page.addScriptTag({content:file.text});

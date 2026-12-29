@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, shallowRef, onMounted, onUnmounted, watch } from "vue";
-import { trapTab } from "../../platforms/web/input/focus";
-import type { Decision } from "../../platforms/web/runtime";
+import { trapTab } from "../bridge/panels";
+import type { Decision } from "../bridge/panels";
 const column = 250,
   row = 174;
 type Point = { node: Decision; x: number; y: number; parent?: Point; via?: string; children: Point[] };

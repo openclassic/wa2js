@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { copyPreview } from "../bridge/images";
 import { ref, onMounted, onUnmounted, watchPostEffect } from "vue";
-import { usePortrait } from "../../views/vue/bridge/portrait";
-import { readingStyle, type Typography } from "../../views/vue/bridge/readingStyle";
+import { usePortrait } from "../bridge/portrait";
+import { readingStyle, type Typography } from "../bridge/readingStyle";
 const props = defineProps<{
   settings: Typography;
   novel: boolean;
@@ -34,7 +35,7 @@ onMounted(() => {
   resize.observe(stage.value!);
   const src = props.snapshot?.canvas;
   if (src) {
-    canvas.value!.getContext("2d")?.drawImage(src, 0, 0, 1280, 720);
+    copyPreview(canvas.value!, src);
     sample();
   }
 });

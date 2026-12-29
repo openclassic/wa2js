@@ -509,7 +509,7 @@ export class GameSession {
       this.io.changed?.();
       return;
     }
-    if (!r || this.loading) return;
+    if (!r || (this.loading && action.type!=="closePanel")) return;
     if (this.movie && action.type!=="movieEnded") return;
     switch (action.type) {
       case "movieEnded":

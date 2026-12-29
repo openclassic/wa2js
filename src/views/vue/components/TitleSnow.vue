@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { shallowRef, watchPostEffect } from "vue";
-import { mountSnow } from "../../platforms/web/renderer/titleSnow";
+import { useSnow } from "../bridge/images";
 
 const canvas = shallowRef<HTMLCanvasElement>();
 watchPostEffect((cleanup) => {
-  const ctx = canvas.value?.getContext("2d");
-  if (ctx) cleanup(mountSnow(ctx));
+  if (canvas.value) cleanup(useSnow(canvas.value));
 });
 </script>
 

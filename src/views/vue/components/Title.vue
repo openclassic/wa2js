@@ -1,49 +1,40 @@
 <script setup lang="ts">
-import { onExternal, onChange } from "../../platforms/web/storage";
 import { computed, ref, shallowRef, watchPostEffect, onMounted, onUnmounted } from "vue";
-import { gameFlags, readAuto, type SaveBlob } from "../../platforms/web/runtime";
-import { completion, chapterOf } from "../../engine/core/endings";
-import { extraSeries } from "../../engine/core/extras";
+
+import { useRoot } from "../bridge/app";
+import { chapterOf, extraSeries, trapTab } from "../bridge/panels";
 import SaveDialog from "./SaveDialog.vue";
-import { trapTab } from "../../platforms/web/input/focus";
 import Startup from "./Startup.vue";
-import ControlsButton from "../../views/vue/components/ControlsButton.vue";
-import "./title.css";
+import ControlsButton from "./ControlsButton.vue";
+import "../styles/title.css";
 import TitleSnow from "./TitleSnow.vue";
-import "./extras.css";
+import "../styles/extras.css";
 
 interface Props {
-  scenes: string[];
-  startup: string | null;
-  firstVisit: boolean;
   onPrepare: (scene: string) => void;
   onNew: () => void;
-  onContinue: (save: SaveBlob) => void;
   onSettings: () => void;
   onManual: () => void;
   onChapter: (scene: string) => void;
   onAuto: () => void;
   onGallery: () => void;
   onExtra: (scene: string) => void;
-  onStartupActive?: (open: boolean) => void;
 }
 
 const props = defineProps<Props>();
 const backgroundReady = ref(false);
 const title = shallowRef<HTMLDivElement>();
-const auto = shallowRef(readAuto()),
-  flags = ref(gameFlags());
-const chapters = computed(() => completion(flags.value).chapters);
-function refresh() {
-  auto.value = readAuto();
-  flags.value = gameFlags();
-}
-onUnmounted(onExternal(refresh));
-onUnmounted(onChange(refresh));
+
+const { state, send } = useRoot();
+const auto = computed(() => state.value.title?.auto);
+const chapters = computed(() => state.value.title?.chapters);
 const bank = auto.value && auto.value.scene < "2001" ? "ic" : "root";
-const stem = "assets/bgs/" + bank + "/T0000";
+const stem = state.value.title!.stem;
 type Panel = "load" | "extra" | "chapter";
-const panel = ref<Panel | null>(null);
+const panel = computed({
+  get: () => state.value.title?.panel ?? null,
+  set: (panel: Panel | null) => send({ type: "panel", panel }),
+});
 let trigger: HTMLButtonElement | null = null;
 function open(e: MouseEvent, page: Panel) {
   trigger = e.currentTarget as HTMLButtonElement;
@@ -94,7 +85,7 @@ onMounted(() => {
   <div class="title-wrap" ref="title">
     <img class="title-bg" :data-bank="bank" :src="stem + '.png'" alt="" @load="backgroundReady = true" />
     <TitleSnow />
-    <Startup :src="startup" :first-visit="firstVisit" @active="onStartupActive?.($event)" />
+    <Startup />
     <div class="menu">
       <button
         v-if="auto"
@@ -132,13 +123,7 @@ onMounted(() => {
         <ControlsButton icon />
       </div>
     </div>
-    <SaveDialog
-      v-if="panel === 'load'"
-      mode="load"
-      title="读档"
-      :library="{ scenes, load: onContinue }"
-      :back="close"
-    />
+    <SaveDialog v-if="panel === 'load'" mode="load" title="读档" :back="close" />
     <div v-else-if="panel" class="overlay" @click="close" @keydown="trapTab">
       <div
         v-if="panel === 'extra'"
@@ -176,7 +161,7 @@ onMounted(() => {
       >
         <h2>章节选择<button data-back class="close" @click="close">关闭</button></h2>
         <p v-if="auto">
-          当前进度 · {{ chapterOf(auto.scene) }} {{ auto.scene }} {{ auto.route?.preview ? "· 预览" : "" }}
+          当前进度 · {{ chapterOf(auto.scene) }} {{ auto.scene }} {{ auto.preview ? "· 预览" : "" }}
         </p>
         <div class="chapter-options">
           <button

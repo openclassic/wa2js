@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import type { Picture } from "../../platforms/web/runtime";
+import type { Picture } from "../bridge/panels";
 const props = defineProps<{ picture: Picture; onLoaded: (src: string) => void; onRetry: () => void }>();
 const state = ref<"loading" | "ready" | "failed">("loading");
 const src = ref(props.picture.image);

@@ -65,7 +65,7 @@
 
 ## 架构与测试
 
-项目使用 TypeScript、Vue 3 和 Vite+。`src/input` 将键鼠、触摸和手柄输入映射为操作，`src/core` 用纯 TypeScript 执行剧本和管理会话，不依赖 DOM 或框架。`src/output` 负责 Vue 界面、Canvas 舞台、音视频和存储。[架构检查](tools/test_arch_boundaries.mjs) 约束三层依赖方向。
+项目使用 TypeScript、Vue 3 和 Vite+。`src/engine/` 用纯 TypeScript 处理剧本、输入、存档和视图模型，可在无 DOM 的宿主运行。`src/platforms/web/` 提供浏览器存储、Canvas 和音视频适配器，`src/views/vue/` 负责界面。`src/main.ts` 组装应用。[架构检查](tools/test_arch_boundaries.mjs) 约束三层依赖方向。
 
 | 命令 | 验证范围 |
 | --- | --- |

@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, shallowRef, ref, nextTick } from "vue";
 import JourneyChart from "./JourneyChart.vue";
-import { activeJourney, journey, pathTo, type Decision } from "../../platforms/web/runtime";
-import { completion, chapterOf } from "../../engine/core/endings";
-import { gameFlags, type SaveBlob } from "../../platforms/web/runtime";
-import "./journey.css";
+import { useShell } from "../bridge/app";
+import { activeJourney, pathTo, type Decision, chapterOf, type SaveBlob } from "../bridge/panels";
+import "../styles/journey.css";
 
 function chapter(node: Decision) {
   return chapterOf(node.save.scene);
@@ -16,9 +15,8 @@ function caption(node: Decision) {
   return previous?.text.slice(0, 48) ?? "分支选择";
 }
 
-const props = defineProps<{ load: (blob: SaveBlob) => void; current?: SaveBlob | null }>();
-const { nodes, temporary } = journey();
-const collection = completion(gameFlags(), nodes);
+const props = defineProps<{ load: (id: string) => void; current?: SaveBlob | null }>();
+const { nodes, temporary, collection } = useShell().journey();
 const active = computed(() => activeJourney(nodes, props.current));
 const filter = ref("全部");
 const selected = shallowRef(active.value.focus ?? nodes[nodes.length - 1]);
@@ -89,7 +87,7 @@ const next = computed(() => nodes.filter((n) => n.save.route?.trail?.id === sele
     <div class="journey-focus" tabindex="-1" ref="detail">
       <small>{{ label(selected) }}　{{ new Date(selected.save.at).toLocaleString() }}</small>
       <p>{{ caption(selected) }}</p>
-      <button @click="load(selected.save)">回到此分支</button>
+      <button @click="load(selected.id)">回到此分支</button>
     </div>
     <ul class="journey-branches">
       <li v-if="!selected.picked.length">尚未选择</li>
@@ -128,11 +126,7 @@ const next = computed(() => nodes.filter((n) => n.save.route?.trail?.id === sele
       <div v-for="item in collection.items" :key="item.title" :class="{ reached: item.reached }">
         <small>{{ item.chapter }}</small>
         <span>{{ item.title }}</span>
-        <button
-          v-if="item.decision"
-          :aria-label="'回到分支 · ' + item.title"
-          @click="load(item.decision.save)"
-        >
+        <button v-if="item.decision" :aria-label="'回到分支 · ' + item.title" @click="load(item.decision.id)">
           分支 ↗
         </button>
       </div>

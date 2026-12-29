@@ -1,5 +1,6 @@
 import type { GameSession } from "../core/session.ts";
-import type { GameAction } from "../core/actions.ts";
+import type { AppVM } from "./appShell.ts";
+import type { GameAction, Panel } from "../core/actions.ts";
 
 export function frameFlags(game: GameSession, hidden: boolean, obscured: boolean) {
   return { paused: game.loading || hidden || !!game.panel || obscured, readingBlocked: obscured };
@@ -20,4 +21,12 @@ export function permitsAction(game: GameSession, action: GameAction, modal: bool
       "readOffset",
     ].includes(action.type);
   return !game.hidden || ["advance", "toggleHide", "readOffset"].includes(action.type);
+}
+
+export function backTarget(state: AppVM, panel: Panel | null) {
+  if (state.overlay) return state.overlay;
+  if (state.screen === "startup") return "startup";
+  if (state.title?.panel) return "titlePanel";
+  if (panel) return "playPanel";
+  return state.screen === "replay" ? "exit" : state.screen === "play" ? "menu" : null;
 }

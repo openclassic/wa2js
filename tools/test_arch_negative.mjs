@@ -21,7 +21,20 @@ try {
   const render = join(cwd, "src/engine/render/scene.ts");
   const renderer = join(cwd, "src/platforms/web/renderer/stage.ts");
   const media = join(cwd,"src/engine/media/test.ts");
+  for(const old of ["core","input","output"]){
+    const dir=join(cwd,"src",old);
+    mkdirSync(dir);
+    const result=check();
+    assert.equal(result.status,1);
+    assert.match(result.stderr,/Legacy directory/);
+    rmSync(dir,{recursive:true});
+  }
+  const root=join(cwd,"src/views/vue/App.vue");
   const cases = [
+    [root,'<script setup>import "../../platforms/web/runtime"</script>',/component dependency/],
+    [root,'<script>import type {SaveBlob} from "../../engine/core/save"</script>',/component dependency/],
+    [root,'<script setup>canvas.getContext("2d")</script>',/component service/],
+    [web,'import type {T} from "@/views/vue/bridge/app"',/UI import/],
     ...["platforms/web/storage","platforms/web/audio/audio","platforms/web/renderer/canvasStage","engine/core/session","engine/persistence/index","engine/media/videoPolicy","engine/render/stageState"].map(path=>[component,'<script setup lang="ts">import type {T} from "../../../../'+path+'"</script>',/component dependency/]),
     [component,'<script>import("@/platforms/web/runtime")</script>',/component dependency/],
     [component,'<script setup>import {value} from "/src/engine/vm/play"</script>',/component dependency/],
@@ -43,6 +56,7 @@ try {
     [web, 'import "../../output/ui/GameView.vue"', /UI import .*output/],
   ];
   for (const [file, code, reason] of cases) {
+    writeFileSync(root,control.replace("../../bridge","./bridge"));
     writeFileSync(component,control);
     writeFileSync(web, "");
     writeFileSync(media, "");
@@ -54,7 +68,7 @@ try {
     assert.equal(result.status, 1, code);
     assert.match(result.stderr, reason);
   }
-  console.log(`Architecture negative checks passed (1 control, ${cases.length} rejected)`);
+  console.log(`Architecture negative checks passed (1 control, ${cases.length+3} rejected)`);
 } finally {
   rmSync(cwd, { recursive: true, force: true });
 }

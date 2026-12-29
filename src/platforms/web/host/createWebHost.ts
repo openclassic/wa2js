@@ -1,3 +1,12 @@
+import type { PlayController, PlayHost, HostPorts, HostEvent } from "../../../engine";
+import { loadManifest } from "../assets/manifest";
+import { selectMovieVariants } from "../video/hls";
+import { installHostBridge } from "../storage/hostBridge";
+import { onChange, onExternal } from "../storage";
+import { PROFILE_REVISION } from "../runtime";
+import { readerScene, legacyScene } from "../input/browserBack";
+import { watchPreload, permitsPreload } from "../assets/network";
+
 import { createPlayController, type PlayStart } from "../../../engine/app/playController";
 import type { PlayStage } from "../../../engine/app/frameLoop";
 import { audio } from "../audio/audio";
@@ -25,15 +34,14 @@ export interface PlayProps extends PlayStart {
   onExit(): void;
   onSettings(): void;
 }
-export function createWebHost(
-  props: PlayProps,
-  surface: {
-    canvas: () => HTMLCanvasElement | null;
-    reading: () => ReadingSurface | null;
-    fullscreen: (value: boolean) => void;
-    sample: () => void;
-  },
-) {
+export interface Surface {
+  canvas: () => HTMLCanvasElement | null;
+  reading: () => ReadingSurface | null;
+  fullscreen: (value: boolean) => void;
+  sample: () => void;
+}
+function webStage(props: PlayStart & { prepared?: SceneLibrary }, exit: () => void) {
+  let surface: Surface;
   const { manifest } = props;
   const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const images = new FrameImages();
@@ -107,7 +115,7 @@ export function createWebHost(
     },
   };
   const seed = () => Math.floor(Math.random() * 2 ** 32);
-  const play = createPlayController(props, {
+  const ports: PlayHost<AbortSignal> = {
     stage,
     db: persistence,
     audio,
@@ -126,7 +134,7 @@ export function createWebHost(
     scene(id) {
       document.title = `${id < "2001" ? "IC 章" : id < "3001" ? "CC 章" : id < "5000" ? "Coda 章" : "追加小说"} · WHITE ALBUM 2 ～closing chapter～`;
     },
-    exit: props.onExit,
+    exit,
     focusChoice: (index) => surface.reading()?.focusChoice(index),
     closeMenu() {
       cancelAnimationFrame(blurFrame);
@@ -136,31 +144,129 @@ export function createWebHost(
         if (el instanceof HTMLButtonElement && !el.closest(".overlay, dialog")) el.blur();
       });
     },
-  });
-  return {
-    binding: play.binding,
-    reading: play.reading,
-    settings: play.settings,
-    attachVideo: play.attachVideo,
-    finishVideo: play.finishVideo,
-    mount() {
-      events = lifecycle(
-        play,
-        surface.canvas()!,
-        surface.reading,
-        motion,
-        surface.fullscreen,
-        props.startIdx,
-      );
-    },
-    dispose() {
-      cancelAnimationFrame(blurFrame);
-      events?.dispose();
-      play.dispose();
-    },
-    reload() {
-      setReaderScene(null);
-      location.reload();
-    },
   };
+  function connect(play: PlayController, target: Surface, startIdx?: number) {
+    surface = target;
+    return {
+      binding: play.binding,
+      reading: play.reading,
+
+      attachVideo: play.attachVideo,
+      finishVideo: play.finishVideo,
+      mount() {
+        events = lifecycle(play, surface.canvas()!, surface.reading, motion, surface.fullscreen, startIdx);
+      },
+      dispose() {
+        cancelAnimationFrame(blurFrame);
+        events?.dispose();
+        play.dispose();
+      },
+      reload() {
+        setReaderScene(null);
+        location.reload();
+      },
+    };
+  }
+
+  return { ports, connect };
+}
+export function createWebPlay(props: PlayProps, surface: Surface) {
+  const stage = webStage(props, props.onExit);
+  return stage.connect(createPlayController(props, stage.ports), surface, props.startIdx);
+}
+export function createWebHost() {
+  let library: SceneLibrary | undefined;
+  let stage: ReturnType<typeof webStage>;
+  let current: PlayController | undefined;
+  function listen(send: (e: HostEvent) => void) {
+    const events = new AbortController();
+    const { signal } = events;
+    const cancel = watchPreload(() => library?.cancelPending());
+    const change = onChange((detail) => send({ type: detail?.kind === "import" ? "import" : "refresh" }));
+    const external = onExternal((e) =>
+      send({ type: e.key === PROFILE_REVISION || e.key === null ? "import" : "refresh" }),
+    );
+    let parked = false;
+    const visible = () => {
+      if (!current) send({ type: "hidden", hidden: parked || document.hidden });
+    };
+    window.addEventListener(
+      "pagehide",
+      () => {
+        parked = true;
+        visible();
+      },
+      { signal },
+    );
+    window.addEventListener(
+      "pageshow",
+      () => {
+        parked = false;
+        visible();
+      },
+      { signal },
+    );
+    document.addEventListener("visibilitychange", visible, { signal });
+    for (const key of ["pointerup", "click", "keydown"])
+      document.addEventListener(
+        key,
+        () => {
+          if (!parked && !document.hidden) send({ type: "unlock" });
+        },
+        { signal, capture: true },
+      );
+    function navigate(e: Event) {
+      const scene = e.type === "hashchange" ? legacyScene() : (e as CustomEvent).detail;
+      if (scene === null || typeof scene === "string") send({ type: "navigate", scene });
+    }
+    window.addEventListener("hashchange", navigate, { signal });
+    window.addEventListener("wa2-traverse", navigate, { signal });
+    window.addEventListener("online", () => send({ type: "online" }), { signal });
+    return () => {
+      events.abort();
+      cancel();
+      change();
+      external();
+      library?.cancelPending();
+    };
+  }
+  return {
+    db: persistence,
+    audio,
+    loadManifest,
+    listen,
+    location: setReaderScene,
+    coarse: window.matchMedia("(pointer: coarse)").matches,
+    navigation() {
+      const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      return legacyScene() ?? (nav?.type === "reload" || nav?.type === "back_forward" ? readerScene() : null);
+    },
+    ready(m) {
+      selectMovieVariants(m.movies, document.createElement("video"));
+      installHostBridge(m);
+    },
+    prepare(m, id) {
+      if (permitsPreload()) (library ??= new SceneLibrary(m)).prepare(id);
+    },
+    play(start, exit) {
+      stage = webStage({ ...start, prepared: start.replay ? undefined : library }, exit);
+      if (!start.replay) library = undefined;
+      return stage.ports;
+    },
+    attach(play) {
+      current = play;
+    },
+    surface(props, target) {
+      if (!current || current.binding.read().playId !== props.playId) throw new Error("Expired play surface");
+      const owner = current;
+      const binding = stage.connect(owner, target, props.startIdx);
+      return {
+        ...binding,
+        dispose() {
+          if (current === owner) current = undefined;
+          binding.dispose();
+        },
+      };
+    },
+  } satisfies HostPorts<AbortSignal> & { surface: typeof createWebPlay };
 }

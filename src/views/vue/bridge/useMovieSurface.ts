@@ -1,3 +1,4 @@
+import { audio } from "../../../platforms/web/audio/audio";
 import type { PlayController } from "../../../engine/app/playController";
 import { inject, type InjectionKey, shallowRef, watch } from "vue";
 import type { Film, VideoEvent, VideoPort } from "../../../engine/ports/video";
@@ -66,3 +67,4 @@ export function useMovieSurface(
     command: (op: "play" | "pause" | "retry") => port?.command(film().key, op),
   };
 }
+export const duckMovie = (active: boolean) => audio.setBgmDuck(active);

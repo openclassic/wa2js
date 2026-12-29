@@ -1,34 +1,32 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { useInputPrefs } from "../../views/vue/bridge/useInputPrefs";
+import { useInputPrefs } from "../bridge/useInputPrefs";
 import {
   directions,
   swipeActions,
   shortcuts,
   type InputPrefs,
   type Shortcut,
-} from "../../engine/core/inputPrefs";
-import { actionNames, gestureNames } from "../../engine/input/prompts";
-import { saveInputPrefs } from "../../platforms/web/input/input";
-import "./input.css";
-
+  actionNames,
+  gestureNames,
+  bindKey,
+} from "../bridge/panels";
+import { useRoot } from "../bridge/app";
+import "../styles/input.css";
 const alphabet = Array.from("abcdefghijklmnopqrstuvwxyz");
 
-const props = defineProps<{ result: (ok: boolean) => void }>();
+const { options } = useRoot();
 const prefs = useInputPrefs();
 const notice = ref("");
 const save = (next: InputPrefs, message = "") => {
-  const ok = saveInputPrefs(next);
-  props.result(ok);
+  options({ type: "input", prefs: next });
   notice.value = message;
 };
 const changeKey = (action: Shortcut, key: string) => {
-  const conflict = shortcuts.find((other) => other !== action && prefs.value.keys[other] === key);
-  const keys = { ...prefs.value.keys, [action]: key };
-  if (conflict) keys[conflict] = prefs.value.keys[action];
+  const { next, conflict } = bindKey(prefs.value, action, key);
   save(
-    { ...prefs.value, keys },
-    conflict ? actionNames[conflict] + " 已换为 " + keys[conflict].toUpperCase() + " 键。" : "",
+    next,
+    conflict ? actionNames[conflict] + " 已换为 " + next.keys[conflict].toUpperCase() + " 键。" : "",
   );
 };
 </script>

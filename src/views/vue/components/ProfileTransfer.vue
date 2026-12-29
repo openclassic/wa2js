@@ -1,21 +1,17 @@
 <script setup lang="ts">
-import { ref, shallowRef, computed } from "vue";
-import {
-  backupProfile,
-  previousProfile,
-  previewProfile,
-  PROFILE_LIMIT,
-  type Preview,
-} from "../../platforms/web/runtime";
-import "./profile.css";
+import { ref, shallowRef, computed, onBeforeUnmount } from "vue";
+import { useShell } from "../bridge/app";
+import { PROFILE_LIMIT, downloadFile, replaceProfile } from "../bridge/transfer";
+import "../styles/profile.css";
+const profile = useShell().profile();
+onBeforeUnmount(profile.dispose);
 
-const props = defineProps<{ scenes: string[] }>();
 const input = shallowRef<HTMLInputElement>();
 const busy = ref(false),
   open = ref(false),
   status = ref("");
-const preview = shallowRef<Preview | null>(null);
-const canUndo = !!previousProfile();
+const preview = shallowRef<Awaited<ReturnType<typeof profile.preview>> | null>(null);
+const canUndo = !!profile.previous();
 const c = computed(() => preview.value?.counts);
 function selected() {
   const file = input.value?.files?.[0];
@@ -29,21 +25,17 @@ async function prepare(action: "download" | "restore" | "undo", file?: File) {
   status.value = "正在校验备份…";
   try {
     if (action === "download") {
-      const data = await backupProfile(props.scenes);
-      const anchor = document.createElement("a");
-      anchor.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
-      anchor.download = "WA2-progress-" + new Date().toISOString().slice(0, 10) + ".json";
-      anchor.click();
-      setTimeout(() => URL.revokeObjectURL(anchor.href), 30000);
+      const data = await profile.backup();
+      downloadFile("WA2-progress-" + new Date().toISOString().slice(0, 10) + ".json", data);
       status.value = "备份已生成，请妥善保存。";
     } else {
       if (file && file.size > PROFILE_LIMIT) {
         status.value = "文件超过 8 MB，请选择本游戏导出的整包备份。";
         return;
       }
-      const raw = action === "undo" ? previousProfile() : await file?.text();
+      const raw = action === "undo" ? profile.previous() : await file?.text();
       if (!raw) throw new Error();
-      preview.value = await previewProfile(raw, props.scenes);
+      preview.value = await profile.preview(raw);
       status.value = "";
     }
   } catch {
@@ -56,8 +48,8 @@ async function prepare(action: "download" | "restore" | "undo", file?: File) {
 function apply() {
   if (!preview.value) return;
   try {
-    preview.value.restore();
-    window.location.replace(window.location.pathname);
+    profile.apply(preview.value.id);
+    replaceProfile();
   } catch {
     preview.value = null;
     status.value = "恢复失败，请检查剩余存储空间，或重新载入备份。";

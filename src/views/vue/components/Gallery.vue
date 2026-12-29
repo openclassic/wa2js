@@ -1,25 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, shallowRef, watch, onUnmounted, nextTick } from "vue";
 import GalleryPhoto from "./GalleryPhoto.vue";
-import StoryMovie from "../../views/vue/components/StoryMovie.vue";
-import { extraSeries } from "../../engine/core/extras";
-import { audio } from "../../platforms/web/audio/audio";
-import { replayGroups, gallery, type Chapter } from "../../platforms/web/runtime";
-import { assetScope, movieUrl, type Manifest } from "../../platforms/web/assets/manifest";
-import { readAuto } from "../../platforms/web/runtime";
-import { trapTab } from "../../platforms/web/input/focus";
-import "./gallery.css";
-
-const categories = [
-  ["cg", "CG"],
-  ["scenes", "背景鉴赏"],
-  ["music", "音乐"],
-  ["movies", "影片"],
-  ["extras", "追加"],
-  ["replay", "场景回放"],
-] as const;
-type Category = (typeof categories)[number][0];
-
+import StoryMovie from "./StoryMovie.vue";
+import { useShell, fields } from "../bridge/app";
+import { categories, trapTab } from "../bridge/panels";
+import "../styles/gallery.css";
 // Scene previews are full-sized. Native lazy loading can fetch many screens
 // at once, especially while search results are being reordered.
 function watchGrid(grid: HTMLDivElement, selected: number | null) {
@@ -99,24 +84,25 @@ function watchGrid(grid: HTMLDivElement, selected: number | null) {
 }
 
 const props = defineProps<{
-  manifest: Manifest;
   returnScene?: string;
   onReplay: (scene: string) => void;
   onClose: () => void;
   onExtra: (scene: string) => void;
 }>();
-const saved = readAuto();
 const chapters = ["ic", "root"] as const;
-const chapter = ref<Chapter>(saved && assetScope(props.manifest, saved.scene) === "root" ? "root" : "ic");
-const category = ref<Category>(props.returnScene ? "replay" : "cg");
-const query = ref("");
-const zoom = ref<number | null>(null);
-// Only the two public openings, not unreached story films or endings.
-const movies = [
-  { name: "启动影片", src: movieUrl(props.manifest, 0) },
-  { name: "游戏开场", src: movieUrl(props.manifest, 10) },
-].filter((movie) => movie.src);
-const film = ref<string | null>(null);
+const { field, dispatch } = fields(useShell().gallery!);
+const category = field("category", (id) => ({ type: "category", id })),
+  chapter = field("chapter", (id) => ({ type: "chapter", id })),
+  query = field("query", (text) => ({ type: "search", text })),
+  zoom = field("zoom", (index) => ({ type: "view", index })),
+  film = field("film", (src) => ({ type: "movie", src }));
+const movies = field("movies"),
+  groups = field("groups"),
+  pictures = field("pictures"),
+  term = field("term"),
+  music = field("music"),
+  extras = field("extras"),
+  total = field("total");
 let filmTrigger: HTMLElement | null = null;
 function playFilm(event: MouseEvent, src: string | null) {
   filmTrigger = event.currentTarget as HTMLElement;
@@ -126,26 +112,11 @@ function closeFilm() {
   film.value = null;
   nextTick(() => filmTrigger?.focus());
 }
-watch(film, (src, _, cleanup) => {
-  if (!src) return;
-  audio.setBgmDuck(true);
-  cleanup(() => audio.setBgmDuck(false));
-});
-const groups = computed(() => replayGroups(props.manifest));
 const grid = shallowRef<HTMLDivElement>();
 const back = shallowRef<HTMLButtonElement>();
 let selected: number | null = null;
 let start: [number, number] | null = null;
-const shelf = computed(() => gallery(props.manifest, chapter.value));
-const term = computed(() => query.value.trim().toLowerCase());
-const pictures = computed(() =>
-  (category.value === "cg" ? shelf.value.cg : shelf.value.scenes).filter((p) =>
-    (p.name + " " + p.id).toLowerCase().includes(term.value),
-  ),
-);
-const music = computed(() => shelf.value.music.filter((t) => t.name.includes(term.value)));
 const active = computed(() => (zoom.value === null ? undefined : pictures.value[zoom.value]));
-const extras = computed(() => extraSeries[chapter.value === "ic" ? 0 : 1]);
 const current = computed(() => (category.value === "music" ? music.value.length : pictures.value.length));
 watch(
   [grid, pictures, () => !!active.value],
@@ -182,13 +153,12 @@ function key(e: KeyboardEvent) {
 }
 window.addEventListener("keydown", key, true);
 onUnmounted(() => window.removeEventListener("keydown", key, true));
-type Track = (typeof music.value)[number];
-const track = shallowRef<Track>();
 const toggleButton = shallowRef<HTMLButtonElement>();
-const clock = shallowRef<ReturnType<typeof audio.bgmClock>>();
-const paused = ref(false);
+const track = field("track"),
+  paused = field("paused"),
+  clock = field("clock"),
+  number = field("number");
 const currentTrack = computed(() => track.value ?? music.value[0]);
-const number = computed(() => shelf.value.music.indexOf(currentTrack.value) + 1);
 function clockText(seconds: number) {
   if (!Number.isFinite(seconds) || seconds <= 0) return "00:00";
   return (
@@ -197,41 +167,14 @@ function clockText(seconds: number) {
     String(Math.floor(seconds % 60)).padStart(2, "0")
   );
 }
-function stop() {
-  audio.stopBgmNow();
-  track.value = undefined;
-  clock.value = undefined;
-  paused.value = false;
-}
-function play(t: Track, resume = false) {
-  const offset = resume ? clock.value?.position : undefined;
-  track.value = t;
-  paused.value = false;
-  void audio.playBgm(t.url, 0, t.tail, true, 1, offset);
-  clock.value = audio.bgmClock();
-}
-function toggle() {
-  if (!track.value || paused.value) return play(currentTrack.value, paused.value);
-  clock.value = audio.bgmClock();
-  audio.stopBgmNow();
-  paused.value = true;
-}
-function change(delta: number) {
-  const list = music.value;
-  const i = list.indexOf(currentTrack.value);
-  play(list[i < 0 ? (delta > 0 ? 0 : list.length - 1) : (i + delta + list.length) % list.length]);
-}
-watch([category, chapter], ([value], _, cleanup) => {
-  if (value !== "music") return;
-  const timer = setInterval(() => {
-    if (!track.value || paused.value) return;
-    clock.value = audio.bgmClock();
-    if (!clock.value) track.value = undefined;
-  }, 200);
-  cleanup(() => {
-    clearInterval(timer);
-    stop();
-  });
+const stop = () => dispatch({ type: "stop" });
+const play = (t: { id: number }) => dispatch({ type: "music", id: t.id });
+const toggle = () => dispatch({ type: "toggle" });
+const change = (delta: number) => dispatch({ type: "next", delta });
+watch([track, paused], ([active, held], _, cleanup) => {
+  if (!active || held) return;
+  const timer = setInterval(() => dispatch({ type: "tick" }), 200);
+  cleanup(() => clearInterval(timer));
 });
 function edge(e: KeyboardEvent) {
   if (e.key !== "Home" && e.key !== "End") return;
@@ -395,7 +338,7 @@ function loaded(src: string) {
         <template v-else-if="category === 'music'">
           <div class="transport" v-if="currentTrack" role="group" aria-label="播放控制">
             <div>
-              <strong>{{ currentTrack.name }}</strong> <small>{{ number }} / {{ shelf.music.length }}</small>
+              <strong>{{ currentTrack.name }}</strong> <small>{{ number }} / {{ total }}</small>
               <span v-if="!track">选择曲目试听</span>
               <span v-else class="track-time"
                 >{{ track.tail ? (clock?.position.part ? "循环" : "前奏") : "单曲" }}　{{

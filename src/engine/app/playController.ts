@@ -330,6 +330,9 @@ export function createPlayController<S extends HintSignal>(props: PlayStart, hos
     dispatch,
     session,
     toast,
+    closePanel() {
+      if (!disposed && session.panel) session.dispatch({ type: "closePanel" });
+    },
     start() {
       if (!disposed) {
         loop.reset(io.now());

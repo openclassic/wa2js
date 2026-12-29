@@ -170,6 +170,20 @@ test("movie handoff, panel and modal pause, hidden suspend and resume without ca
   expect(audio.resume).toHaveBeenCalledOnce();
   play.dispose();
 });
+test("system panel cleanup publishes once even when loading blocks user input", async () => {
+  const { play, send } = await open();
+  send({ type: "openPanel", panel: "save" });
+  play.session.cancel();
+  const changed = vi.fn();
+  play.binding.subscribe(changed);
+  send({ type: "closePanel" });
+  expect(play.binding.read().panel).toBe("save");
+  play.closePanel();
+  expect(play.binding.read().panel).toBeNull();
+  expect(changed).toHaveBeenCalledOnce();
+  play.dispose();
+});
+
 test("stale layout cannot advance and a matching retry only pages", async () => {
   const { play, text, send } = await open();
   const stale = play.reading.key;

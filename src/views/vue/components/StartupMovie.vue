@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, watchPostEffect } from "vue";
-import { trapTab } from "../../platforms/web/input/focus";
-import { audio } from "../../platforms/web/audio/audio";
-import { useMovieSurface } from "../../views/vue/bridge/useMovieSurface";
+import { trapTab } from "../bridge/panels";
+import { duckMovie } from "../bridge/useMovieSurface";
+import { useMovieSurface } from "../bridge/useMovieSurface";
 const props = defineProps<{
   src: string;
   automatic: boolean;
@@ -54,12 +54,12 @@ watchPostEffect((cleanup) => {
       close();
     }
   };
-  audio.setBgmDuck(true);
+  duckMovie(true);
   window.addEventListener("keydown", key, true);
   frame = requestAnimationFrame(check);
   cleanup(() => {
     cancelAnimationFrame(frame);
-    audio.setBgmDuck(false);
+    duckMovie(false);
     window.removeEventListener("keydown", key, true);
   });
 });

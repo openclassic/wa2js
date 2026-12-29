@@ -5,7 +5,7 @@ import { useInputPrefs } from "../bridge/useInputPrefs";
 import ReadingMenu from "./ReadingMenu.vue";
 import ReadingToolbar from "./ReadingToolbar.vue";
 import ReadingLayer from "./ReadingLayer.vue";
-import HistoryPanel from "../../../output/ui/HistoryPanel.vue";
+import HistoryPanel from "./HistoryPanel.vue";
 import Calendar from "./Calendar.vue";
 import SceneStatus from "./SceneStatus.vue";
 import StoryMovie from "./StoryMovie.vue";
@@ -184,10 +184,6 @@ defineExpose({
       v-if="menuEntry"
       :entry="menuEntry"
       :close="closeMenu"
-      :scenes="manifest.scripts.root"
-      :current="state.currentStop"
-      :save="(slot) => dispatch({ type: 'save', slot }) === true"
-      :load="(blob) => dispatch({ type: 'restoreSave', blob })"
       :quick="quick"
       :settings="onSettings"
       :exit="onExit"
@@ -197,7 +193,6 @@ defineExpose({
     <HistoryPanel
       v-if="state.backlog"
       :lines="state.backlog"
-      :current="state.line ? state.backlog[0] : undefined"
       :settings="state.settings"
       :close="closeMenu"
       @rewind="(line) => dispatch({ type: 'rewind', index: line.index })"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useQuickSlot, trapTab, type LibraryProps } from "../bridge/useQuickSlot";
+import { useQuickSlot, trapTab } from "../bridge/useQuickSlot";
 import { ref, computed, shallowRef, watchPostEffect, nextTick } from "vue";
-import SaveDialog from "../../../output/ui/SaveDialog.vue";
+import SaveDialog from "./SaveDialog.vue";
 import ControlsButton from "./ControlsButton.vue";
 import { useInputPrefs } from "../bridge/useInputPrefs";
 
@@ -10,7 +10,7 @@ import "../styles/reading-menu.css";
 const titles = { save: "存档", load: "读档", journey: "路线图" };
 type Page = keyof typeof titles;
 type MenuEntry = "menu" | Page;
-interface Props extends LibraryProps {
+interface Props {
   entry: MenuEntry;
   close: () => void;
   quick: (action: "save" | "load") => void;
@@ -42,12 +42,6 @@ function fullscreen() {
     () => {},
   );
 }
-const library = computed(() => ({
-  scenes: props.scenes,
-  save: props.save,
-  current: props.current,
-  load: props.load,
-}));
 watchPostEffect((cleanup) => {
   if (page.value) return;
   // The reader's global bindings are suspended while dialogs are open.
@@ -124,7 +118,7 @@ watchPostEffect((cleanup) => {
         <button @click="exit">回到标题</button>
       </div>
     </div>
-    <SaveDialog v-if="page" :mode="page" :title="titles[page]" :back="back" :library="library" />
+    <SaveDialog v-if="page" :mode="page" :title="titles[page]" :back="back" />
   </div>
-  <SaveDialog v-else-if="page" :mode="page" :title="titles[page]" :back="back" :library="library" />
+  <SaveDialog v-else-if="page" :mode="page" :title="titles[page]" :back="back" />
 </template>

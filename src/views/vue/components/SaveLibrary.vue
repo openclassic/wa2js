@@ -1,62 +1,22 @@
 <script setup lang="ts">
-import { onExternal } from "../../platforms/web/storage";
-import { computed, ref, shallowRef, watch, onMounted, onUnmounted, nextTick } from "vue";
-import type { LibraryProps } from "./saveLibraryProps";
-import { vModal } from "./modal";
-import SaveSummary from "./SaveSummary.vue";
-import SaveScenery from "./SaveScenery.vue";
 import {
-  DELETED_KEY,
-  DELETED_LIMIT,
-  MANUAL_KEYS,
-  NOTE_LENGTH,
+  watchSlots,
+  download,
   PAGE_COUNT,
   PAGE_SIZE,
-  checkpoints,
-  exportSave,
-  importSave,
-  readAuto,
-  readQuick,
-  readSave,
+  NOTE_LENGTH,
+  DELETED_LIMIT,
   type SaveBlob,
-} from "../../platforms/web/runtime";
-import {
-  deleteSave,
-  deletedSaves,
-  matchesSlot,
-  renameSave,
-  restoreDeleted,
-  storageMessage,
-  type DeletedSave,
-} from "../../platforms/web/runtime";
-import { loadManifest, type Manifest } from "../../platforms/web/assets/manifest";
-
-import "./saves.css";
+} from "../bridge/transfer";
+import { fields, useShell } from "../bridge/app";
+import { computed, ref, shallowRef, watch, onMounted, onUnmounted, nextTick } from "vue";
+import type { LibraryMode } from "../../../engine/vm/saveLibrary";
+import { vModal } from "../bridge/modal";
+import SaveSummary from "./SaveSummary.vue";
+import SaveScenery from "./SaveScenery.vue";
+import "../styles/saves.css";
 import JourneyMap from "./JourneyMap.vue";
 import ProfileTransfer from "./ProfileTransfer.vue";
-
-type Tab = "manual" | "quick" | "auto" | "journey" | "deleted";
-type Edit = { slot: number; target: SaveBlob; action: "note" | "remove" | "overwrite" | "more" | "load" };
-
-function download(blob: SaveBlob) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([exportSave(blob)], { type: "application/json" }));
-  link.download = `WA2-${blob.scene}-${blob.idx}.json`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-}
-
-function pages() {
-  const counts = Array<number>(PAGE_COUNT).fill(0);
-  let recent: { slot: number; blob: SaveBlob } | undefined;
-  for (let slot = 0; slot < MANUAL_KEYS.length; slot++) {
-    const blob = readSave(slot);
-    if (!blob) continue;
-    counts[Math.floor(slot / PAGE_SIZE)]++;
-    if (!recent || (Date.parse(blob.at) || 0) > (Date.parse(recent.blob.at) || 0)) recent = { slot, blob };
-  }
-  return { counts, recent };
-}
 
 // A portrait row can be twice the landscape height. Keep the first
 // browsed slot (or the control being edited) rather than a pixel offset.
@@ -107,31 +67,35 @@ function followSlot(list: HTMLElement) {
   };
 }
 
-const props = defineProps<LibraryProps & { title: string; back: () => void }>();
+const props = defineProps<{ mode: LibraryMode; title: string; back: () => void }>();
 const input = shallowRef<HTMLInputElement>();
 const pager = shallowRef<HTMLSelectElement>();
 const list = shallowRef<HTMLElement>();
 const scroll = shallowRef<HTMLElement>();
-const manifest = shallowRef<Manifest>();
-const preview = shallowRef<SaveBlob | null>(null);
-const error = ref(""),
-  notice = ref(""),
-  checking = ref(false);
-const tab = ref<Tab>(props.mode === "journey" ? "journey" : "manual");
-const page = ref(0);
-const transfer = ref(false);
-const edit = shallowRef<Edit | null>(null);
-const note = ref("");
-const index = shallowRef(pages());
-const removed = shallowRef(deletedSaves());
-const quickSlot = shallowRef(readQuick());
+const shell = useShell();
+const manifest = shell.root.read().manifest!;
+const library = shell.library(props.mode);
+const { current } = library;
+onUnmounted(library.dispose);
+const { field, dispatch } = fields(library);
+const tab = field("tab"),
+  page = field("page"),
+  edit = field("edit"),
+  index = field("index"),
+  rows = field("rows"),
+  removed = field("removed"),
+  canWrite = field("canWrite"),
+  notice = field("notice");
+type Tab = typeof tab.value;
+type Edit = NonNullable<typeof edit.value>;
 const recent = computed(() => index.value.recent);
-function refresh() {
-  index.value = pages();
-  removed.value = deletedSaves();
-  quickSlot.value = readQuick();
-}
-const canWrite = computed(() => tab.value === "manual" && !!props.save && props.mode !== "load");
+const preview = shallowRef<SaveBlob | null>(null),
+  checking = ref(false),
+  transfer = ref(false),
+  note = ref(""),
+  fileError = ref("");
+const writeError = field("error");
+const error = computed(() => fileError.value || writeError.value);
 const tabs = {
   manual: "手动存档",
   quick: "快速",
@@ -139,7 +103,6 @@ const tabs = {
   deleted: "最近删除",
   journey: "路线图",
 };
-if (!canWrite.value && recent.value) page.value = Math.floor(recent.value.slot / PAGE_SIZE);
 onMounted(() =>
   nextTick(() => {
     const cards = list.value?.querySelectorAll<HTMLButtonElement>(".primary:enabled");
@@ -149,31 +112,6 @@ onMounted(() =>
     (first ?? cards?.[0] ?? list.value?.querySelector<HTMLButtonElement>("[aria-pressed=true]"))?.focus();
   }),
 );
-const slots = computed(() => {
-  const first = page.value * PAGE_SIZE;
-  // refresh() rebuilds the index after local writes and cross-tab changes.
-  void index.value;
-  if (tab.value === "manual") return Array.from({ length: PAGE_SIZE }, (_, i) => readSave(first + i));
-  if (tab.value === "quick") return [quickSlot.value];
-  if (tab.value === "auto") return [readAuto(), ...checkpoints()];
-  return removed.value.map((row) => row.save);
-});
-const rows = computed(() =>
-  slots.value.map((blob, i) => {
-    const slot = page.value * PAGE_SIZE + i;
-    const title =
-      tab.value === "quick"
-        ? "快速存档"
-        : tab.value === "manual"
-          ? "存档 " + String(slot + 1).padStart(2, "0")
-          : tab.value === "deleted"
-            ? "原存档 " + (removed.value[i].slot + 1)
-            : i === 0
-              ? "自动档"
-              : "备份 " + i;
-    return { slot, blob, title };
-  }),
-);
 watch(
   [scroll, tab, page, index, edit],
   (_, __, cleanup) => {
@@ -181,18 +119,20 @@ watch(
   },
   { flush: "post" },
 );
+let ticket = 0;
 function reset() {
-  edit.value = null;
-  notice.value = "";
-  error.value = "";
+  ticket++;
+  checking.value = false;
+  fileError.value = "";
+  dispatch({ type: "cancel" });
 }
-function selectTab(next: Tab) {
+function selectTab(tab: Tab) {
   reset();
-  tab.value = next;
+  dispatch({ type: "tab", tab });
 }
 function go(n: number) {
   reset();
-  page.value = Math.min(PAGE_COUNT - 1, Math.max(0, n));
+  dispatch({ type: "page", page: n });
   const old = document.activeElement?.closest<HTMLElement>("[data-slot]")?.dataset.slot;
   if (page.value === 0 || page.value === PAGE_COUNT - 1) {
     const button = document.activeElement;
@@ -207,21 +147,14 @@ watch(
   },
   { flush: "post" },
 );
-void loadManifest()
-  .then((m) => {
-    manifest.value = m;
-  })
-  .catch(() => {});
-function changed() {
-  edit.value = null;
-  notice.value = "其他标签页已更新存档。";
-  refresh();
-}
-function storage(e: StorageEvent) {
-  if (e.key === null || e.key.startsWith("wa2.save.") || e.key === DELETED_KEY || e.key === "wa2.checkpoints")
-    changed();
-}
-onUnmounted(onExternal(storage));
+onUnmounted(
+  watchSlots(() => {
+    reset();
+    preview.value = null;
+    dispatch({ type: "external" });
+  }),
+);
+onUnmounted(() => ticket++);
 function selected() {
   const file = input.value?.files?.[0];
   if (!file) return;
@@ -232,13 +165,15 @@ async function selectFile(file: File) {
   reset();
   preview.value = null;
   checking.value = true;
+  const id = ticket;
   try {
     if (file.size > 1024 * 1024) throw new Error("存档文件过大");
-    preview.value = await importSave(await file.text(), props.scenes);
+    const save = await library.preview(await file.text());
+    if (id === ticket) preview.value = save;
   } catch {
-    error.value = "无法导入。请确认是本游戏导出的单个存档，且剧本版本兼容。";
+    if (id === ticket) fileError.value = "无法导入。请确认是本游戏导出的单个存档，且剧本版本兼容。";
   } finally {
-    checking.value = false;
+    if (id === ticket) checking.value = false;
   }
 }
 
@@ -258,44 +193,24 @@ function focusSlot(slot: number) {
     )?.focus();
   });
 }
-function run(action: () => void) {
-  notice.value = "";
-  error.value = "";
-  try {
-    action();
-    edit.value = null;
-  } catch (e) {
-    error.value = storageMessage(e);
-  }
-  refresh();
-}
-function saveHere(slot: number, target: SaveBlob | null) {
-  run(() => {
-    if (!matchesSlot(slot, target)) throw new Error("存档已变更，请重新选择。");
-    if (!props.save?.(slot)) throw new Error("存档失败，请检查存储空间或权限。");
-    notice.value = "已存档 " + (slot + 1);
-    if (target) focusSlot(slot);
-  });
-}
 function begin(slot: number, target: SaveBlob, action: Edit["action"]) {
-  reset();
   note.value = target.note ?? "";
-  edit.value = { slot, target, action };
+  dispatch({ type: "edit", slot, action });
 }
 function cancel(slot: number) {
   focusSlot(slot);
   reset();
 }
-function undo(item: DeletedSave) {
-  run(() => {
-    const slot = restoreDeleted(item);
-    tab.value = "manual";
-    page.value = Math.floor(slot / PAGE_SIZE);
-    notice.value = "已恢复到存档 " + (slot + 1) + "。";
-    focusSlot(slot);
-  });
+function undo(i: number) {
+  const slot = removed.value[i];
+  if (dispatch({ type: "undo", index: i })) focusSlot(slot);
 }
-
+function confirm(edit: Edit) {
+  if (!dispatch({ type: "confirm", id: edit.id, note: note.value })) return;
+  if (edit.action === "remove")
+    nextTick(() => list.value?.querySelector<HTMLButtonElement>(".save-notice button")?.focus());
+  else focusSlot(edit.slot);
+}
 function keyboard(e: KeyboardEvent) {
   if (e.isComposing || transfer.value) return;
   if (
@@ -308,26 +223,6 @@ function keyboard(e: KeyboardEvent) {
     e.preventDefault();
     go(page.value + (e.key === "PageUp" ? -1 : 1));
   }
-}
-function rename({ slot, target }: Edit) {
-  run(() => {
-    renameSave(slot, target, note.value);
-    notice.value = note.value.trim() ? "备注已保存。" : "备注已清除。";
-    focusSlot(slot);
-  });
-}
-function remove({ slot, target }: Edit, title: string) {
-  run(() => {
-    deleteSave(slot, target);
-    notice.value = "已删除" + title + "。";
-    nextTick(() => list.value?.querySelector<HTMLButtonElement>(".save-notice button")?.focus());
-  });
-}
-
-function loadSlot(slot: number, target: SaveBlob, confirm = false) {
-  if (tab.value === "manual" && !matchesSlot(slot, target)) return changed();
-  if (props.save && !confirm) return begin(slot, target, "load");
-  props.load(target);
 }
 function closeTransfer() {
   transfer.value = false;
@@ -365,7 +260,7 @@ function closeTransfer() {
       </button>
     </nav>
     <div class="save-scroll" ref="scroll">
-      <JourneyMap v-if="tab === 'journey'" :load="load" :current="current" />
+      <JourneyMap v-if="tab === 'journey'" :load="library.decision" :current="current" />
       <div v-else class="save-grid" data-grid>
         <article
           v-for="({ slot, blob, title: label }, i) in rows"
@@ -382,10 +277,10 @@ function closeTransfer() {
               canWrite
                 ? blob
                   ? begin(slot, blob, 'overwrite')
-                  : saveHere(slot, null)
+                  : dispatch({ type: 'save', slot })
                 : tab === 'deleted'
-                  ? undo(removed[i])
-                  : blob && loadSlot(slot, blob)
+                  ? undo(i)
+                  : blob && dispatch({ type: 'load', slot })
             "
           >
             <b>{{ label }} <em v-if="tab === 'manual' && recent?.slot === slot">最近</em></b>
@@ -416,9 +311,7 @@ function closeTransfer() {
     <footer>
       <span v-if="notice" role="status" class="save-notice"
         >{{ notice }}
-        <button v-if="removed.length && notice.startsWith('已删除')" @click="undo(removed[0])">
-          撤销删除
-        </button></span
+        <button v-if="removed.length && notice.startsWith('已删除')" @click="undo(0)">撤销删除</button></span
       >
       <span v-else-if="error && !edit && !transfer" role="alert">{{ error }}</span>
       <span v-else>{{
@@ -444,9 +337,10 @@ function closeTransfer() {
       <div v-if="preview" class="save-preview">
         <b>导入预览</b><SaveSummary :blob="preview" />
         <p>载入后将更新自动档，保留手动存档。</p>
-        <button @click="preview = null">取消</button><button @click="load(preview)">确认载入</button>
+        <button @click="preview = null">取消</button
+        ><button @click="library.accept(preview)">确认载入</button>
       </div>
-      <ProfileTransfer v-if="!save" :scenes="scenes" />
+      <ProfileTransfer v-if="library.atTitle" />
       <p v-if="error" role="alert">{{ error }}</p>
     </dialog>
     <dialog
@@ -460,7 +354,7 @@ function closeTransfer() {
       <h2>{{ tab === "manual" ? "存档 " + (edit.slot + 1) : tabs[tab] }}</h2>
       <div v-if="edit.action === 'overwrite'" class="save-caption">原存档</div>
       <SaveSummary :blob="edit.target" />
-      <form v-if="edit.action === 'note'" class="save-edit" @submit.prevent="rename(edit)">
+      <form v-if="edit.action === 'note'" class="save-edit" @submit.prevent="confirm(edit)">
         <input
           autofocus
           type="text"
@@ -474,7 +368,7 @@ function closeTransfer() {
       </form>
       <div v-else-if="edit.action === 'more'">
         <button autofocus @click="cancel(edit.slot)">返回</button>
-        <button v-if="canWrite" @click="loadSlot(edit.slot, edit.target)">读档</button>
+        <button v-if="canWrite" @click="dispatch({ type: 'load', slot: edit.slot })">读档</button>
         <button v-if="tab === 'manual'" @click="begin(edit.slot, edit.target, 'note')">备注</button>
         <button @click="download(edit.target)">导出</button>
         <button v-if="tab === 'manual'" class="save-danger" @click="begin(edit.slot, edit.target, 'remove')">
@@ -492,13 +386,9 @@ function closeTransfer() {
           <p>覆盖存档？保留备注，旧进度移至备份。</p>
         </template>
         <button autofocus @click="cancel(edit.slot)">取消</button>
-        <button v-if="edit.action === 'remove'" @click="remove(edit, '存档 ' + (edit.slot + 1))">
-          确认删除
-        </button>
-        <button v-else-if="edit.action === 'load'" @click="loadSlot(edit.slot, edit.target, true)">
-          确认载入
-        </button>
-        <button v-else @click="saveHere(edit.slot, edit.target)">确认覆盖</button>
+        <button v-if="edit.action === 'remove'" @click="confirm(edit)">确认删除</button>
+        <button v-else-if="edit.action === 'load'" @click="confirm(edit)">确认载入</button>
+        <button v-else @click="confirm(edit)">确认覆盖</button>
       </div>
       <p v-if="error" role="alert">{{ error }}</p>
     </dialog>

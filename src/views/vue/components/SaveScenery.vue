@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { loadThumbnail } from "../../platforms/web/runtime";
 import { computed, ref, watchEffect } from "vue";
-import type { SaveBlob } from "../../platforms/web/runtime";
-import { sceneryPreview, type Manifest } from "../../platforms/web/assets/manifest";
-import { unavailableThumbnail } from "../../platforms/web/renderer/imageCache";
+import {
+  loadThumbnail,
+  sceneryPreview,
+  unavailableThumbnail,
+  type SaveBlob,
+  type Manifest,
+} from "../bridge/images";
 const { blob, manifest, slot } = defineProps<{ blob: SaveBlob; manifest?: Manifest; slot?: number }>();
 const thumbnail = ref("");
 watchEffect((cleanup) => {

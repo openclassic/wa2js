@@ -4,7 +4,7 @@ import { h, nextTick } from "vue";
 import { getEventListeners } from "node:events";
 import GameView from "../../src/views/vue/components/GameView.vue";
 import { playHost } from "../../src/views/vue/bridge/usePlaySurface";
-import { createWebHost } from "../../src/platforms/web/host/createWebHost";
+import { createWebPlay } from "../../src/platforms/web/host/createWebHost";
 import { SceneLibrary } from "../../src/platforms/web/assets/scenes";
 import { audio } from "../../src/platforms/web/audio/audio";
 import { DEFAULT_SETTINGS } from "../../src/engine/persistence/settings";
@@ -50,7 +50,7 @@ test("keyed GameView releases global listeners, pending scenes and real diagnost
         onSettings: vi.fn(),
       }),
     );
-    app.provide(playHost, createWebHost);
+    app.provide(playHost, createWebPlay);
     try {
       app.mount(root);
       await nextTick();
@@ -77,7 +77,7 @@ test.each([false, true])("pagehide after a hidden profile replacement (replay=%s
   const prepared = new SceneLibrary(manifest);
   prepared.commit({ id: scene, txt: ",first,second", program });
   const canvas = document.createElement("canvas");
-  const host = createWebHost(
+  const host = createWebPlay(
     {
       manifest,
       prepared,

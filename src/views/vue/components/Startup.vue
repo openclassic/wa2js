@@ -1,25 +1,20 @@
 <script setup lang="ts">
-import { onUnmounted, ref, shallowRef, watch, watchPostEffect } from "vue";
+import { ref, computed, shallowRef, watchPostEffect } from "vue";
 import StartupMovie from "./StartupMovie.vue";
-import { loadStartup, saveStartup } from "../../platforms/web/runtime";
-import "./startup.css";
-const props = defineProps<{ src: string | null; firstVisit: boolean }>();
-const emit = defineEmits<{ active: [open: boolean] }>();
-const automatic = ref(loadStartup());
-const open = ref(props.firstVisit && automatic.value && !!props.src);
-watch(open, (value) => emit("active", value), { immediate: true, flush: "sync" });
-onUnmounted(() => emit("active", false));
+import { useRoot } from "../bridge/app";
+import "../styles/startup.css";
+const { state, send } = useRoot();
+const src = computed(() => state.value.title?.startup);
+const automatic = computed(() => !!state.value.title?.automatic);
+const open = computed({
+  get: () => state.value.screen === "startup",
+  set: (open: boolean) => send({ type: "startup", open }),
+});
 const manual = ref(false);
 const notice = ref(false);
 const trigger = shallowRef<HTMLButtonElement>();
 function toggle() {
-  try {
-    saveStartup(!automatic.value);
-    automatic.value = !automatic.value;
-    notice.value = false;
-  } catch {
-    notice.value = true;
-  }
+  notice.value = send({ type: "automatic" }) === false;
 }
 watchPostEffect(() => {
   if (!open.value && manual.value) trigger.value?.focus({ preventScroll: true });

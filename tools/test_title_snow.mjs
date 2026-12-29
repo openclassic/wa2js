@@ -6,7 +6,7 @@ import { chromium } from "playwright-core";
 
 const [bundle] = await bundleComponent(`
   import {createApp} from "vue";
-  import TitleSnow from "./src/output/ui/TitleSnow.vue";
+  import TitleSnow from "./src/views/vue/components/TitleSnow.vue";
   const app=createApp(TitleSnow);
   app.mount("main");
   window.unmount=()=>app.unmount();

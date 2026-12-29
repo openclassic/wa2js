@@ -158,7 +158,7 @@ interface PackIndex {
 ```
 
 #### Path Normalization & Request Serving Semantics
-1. **Canonical path lookup**: Record whether the query contains `wa2-retry` before normalization. Strip the mount scope prefix, query string (`?...`, e.g. `?wa2-retry=1`), and fragment (`#...`), then `decodeURIComponent(rel)` (required for non-ASCII paths such as `assets/bgs/root/雨640x360.png`). Reference implementation: `normalizePackPath` in `src/output/io/packReader.ts`.
+1. **Canonical path lookup**: Record whether the query contains `wa2-retry` before normalization. Strip the mount scope prefix, query string (`?...`, e.g. `?wa2-retry=1`), and fragment (`#...`), then `decodeURIComponent(rel)` (required for non-ASCII paths such as `assets/bgs/root/雨640x360.png`). Reference implementation: `normalizePackPath` in `src/platforms/web/assets/packReader.ts`.
 2. **Raw entries (`enc` omitted or `0`)**:
    - Support `GET`, `HEAD`, and RFC 9110 single `Range: bytes=start-end` (`206 Partial Content` with `Content-Range`, `Accept-Ranges: bytes`, `416` on invalid range).
    - Set `Cache-Control: public, max-age=31536000, immutable`.
@@ -167,7 +167,7 @@ interface PackIndex {
    - **Critical Service Worker rule**: Per the Fetch Standard, browsers do **not** run HTTP content-decoding on synthetic Service Worker `new Response(...)` bodies. A Service Worker serving an `enc === 1` slice **must** pipe the chunk slice through `new DecompressionStream("gzip")` for non-`HEAD` requests and **omit** `Content-Encoding`, compressed `Content-Length`, and `Vary` — returning only `Content-Type: mime` and `Cache-Control: public, max-age=31536000, immutable`. Omitting those wire-encoding headers ensures Safari/WebKit, Chromium, HTML navigations (`manual/*.htm`), and Fetch Subresource Integrity (`fetch(url, { integrity })` against `data/manifest.json`) all handle the decoded stream cleanly without length mismatch or double-decode issues.
    - For `HEAD` in a Service Worker: return `200 OK` with `null` body, `Content-Type: mime`, and `Cache-Control` (no misleading compressed `Content-Length`).
    - For `Range` requests on `enc === 1`: never slice mid-gzip stream; ignore `Range` and return the full `200 OK` decoded response (RFC 9110 compliant).
-   - *(Note: `sliceChunkRange` in `src/output/io/packReader.ts` is for raw HTTP wire responses from a Node/edge server, where the server sends raw gzipped bytes with `Content-Encoding: gzip` + `Content-Length` + `Vary: Accept-Encoding`.)*
+   - *(Note: `sliceChunkRange` in `src/platforms/web/assets/packReader.ts` is for raw HTTP wire responses from a Node/edge server, where the server sends raw gzipped bytes with `Content-Encoding: gzip` + `Content-Length` + `Vary: Accept-Encoding`.)*
 4. **HLS movies (`assets/movies/**`)**: Never look up or cache in pack chunks; always pass straight through to HTTP network fetch.
    - **Offline / unreachable movie behavior**: Movies attempt load normally first (so cached or local playback still works). When a load fails while offline (`navigator.onLine === false`), `attachVideoSource` skips the extra HLS network retry and both gameplay movies (`StoryMovie`) and auto-opened startup playback (`StartupMovie` when `autoOpened === true`) auto-skip cleanly. Transient online failures retain retry/skip controls (`StoryMovie`) or an explicit error notice with return button (`StartupMovie`).
 
@@ -316,8 +316,8 @@ Typical total persisted size per player is **< 2 MiB** (hard profile schema cap:
 | --- | --- | --- |
 | `wa2.resume` | `sessionStorage` | Current tab reload/back-forward resume snapshot. |
 | `wa2.pending-choice.v1` | `sessionStorage` | Pending choice replay during reload. |
-| `wa2.preload.slowUntil` | `sessionStorage` | Transient slow-network preload backoff timestamp (`src/output/io/network.ts`). |
-| `wa2.quick-scenery.v1` | `sessionStorage` | Ephemeral quick-load scenery preview bitmap (`src/output/video/quickScenery.ts`). |
+| `wa2.preload.slowUntil` | `sessionStorage` | Transient slow-network preload backoff timestamp (`src/platforms/web/assets/network.ts`). |
+| `wa2.quick-scenery.v1` | `sessionStorage` | Ephemeral quick-load scenery preview bitmap (`src/platforms/web/quickScenery.ts`). |
 | `wa2.restore.v1` | `localStorage` | Local one-step undo snapshot staged before profile import. |
 | `wa2.profile-revision` | `localStorage` | Local cross-tab transaction revision token. |
 
@@ -330,7 +330,7 @@ Three generic hooks connect the game to an external host without coupling `white
 2. **`window.addEventListener("wa2:storage-change", handler)`**
    Dispatched as `CustomEvent<{ kind: "manual" | "auto" | "settings" | "progress" | "import"; key: string | null; timestamp: number }>` only on actual persistent writes/deletes.
 3. **`window.__WA2_PROFILE__`** (`{ exportAll(): string; importAll(raw: string): Promise<void>; keys(): string[] }`)
-   Reuses the engine's canonical `wa2-web-profile` v1 serializer and strict atomic schema validator (`src/output/io/profile.ts`). Calling `importAll(raw)` validates every entry, commits atomically, clears stale pending-choice state, refreshes in-memory input/settings state, and dispatches `wa2:storage-change` (`kind: "import"`).
+   Reuses the engine's canonical `wa2-web-profile` v1 serializer and strict atomic schema validator (`src/engine/persistence/profile.ts`). Calling `importAll(raw)` validates every entry, commits atomically, clears stale pending-choice state, refreshes in-memory input/settings state, and dispatches `wa2:storage-change` (`kind: "import"`).
 
 #### Example Host Bootstrap Script (injected before the app module)
 

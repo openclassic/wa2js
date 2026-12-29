@@ -24,7 +24,16 @@ import type { Film } from "../ports/video.ts";
 export type PlayAction =
   | Exclude<
       GameAction,
-      { type: "readOffset" | "reducedMotion" | "movieEnded" | "startHeldSkip" | "stopHeldSkip" }
+      {
+        type:
+          | "save"
+          | "restoreSave"
+          | "readOffset"
+          | "reducedMotion"
+          | "movieEnded"
+          | "startHeldSkip"
+          | "stopHeldSkip";
+      }
     >
   | { type: "readOffset"; lineId: number; offset: number }
   | { type: "retry"; id: string }
