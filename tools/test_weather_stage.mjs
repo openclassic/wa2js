@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Runner } from "../src/engine/core/runner.ts";
-import { Stage } from "../src/output/video/stage.ts";
-import { WeatherParticles } from "../src/output/video/weatherParticles.ts";
+import { Stage } from "../src/platforms/web/renderer/canvasStage.ts";
+import { WeatherParticles } from "../src/platforms/web/renderer/weatherParticles.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 
 // Record the composited order, including writes to offscreen backing plates.

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Runner } from "../src/engine/core/runner.ts";
-import { Stage } from "../src/output/video/stage.ts";
+import { Stage } from "../src/platforms/web/renderer/canvasStage.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 import { cursorAt, exportSave, importSave, isSave } from "../src/platforms/web/runtime.ts";
 

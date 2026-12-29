@@ -1,8 +1,9 @@
+import {build} from "esbuild";
 /** Check the sole type-17 transition against a CPU reference, without loading
  * any game art. The native reference here is the normal windowed COPY path. */
 import assert from "node:assert/strict";
 import { existsSync,readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+
 import { chromium } from "playwright-core";
 
 const script=JSON.parse(readFileSync("public/data/scenario/1004.json"));
@@ -26,7 +27,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME??[
   "/usr/bin/google-chrome","/usr/bin/chromium"].find(existsSync)});
 try {
   const page=await browser.newPage();
-  const source=stripTypeScriptTypes(readFileSync("src/output/video/builtinWipe.ts","utf8"));
+  const source=(await build({entryPoints:["src/platforms/web/renderer/builtinWipe.ts"],bundle:true,write:false,format:"esm"})).outputFiles[0].text;
   const runs=await page.evaluate(async ({source,transition,fade,samples})=>{
     const {makeBuiltinWipe}=await import("data:text/javascript,"+encodeURIComponent(source));
     function layer() {

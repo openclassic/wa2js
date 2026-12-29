@@ -2,10 +2,11 @@ import { calendarFiles } from "../../engine/core/calendar";
 import type { Runner } from "../../engine/core/runner";
 import type { GameSession, SceneWait } from "../../engine/core/session";
 import type { SceneLibrary } from "../../platforms/web/assets/scenes";
-import { assetScope, movieUrl, type Manifest } from "../../platforms/web/assets/manifest";
+import { assetScope, soundUrl, movieUrl, type Manifest } from "../../platforms/web/assets/manifest";
 import { audio } from "../audio/audio";
-import { preloadImage } from "./imageCache";
-import { InterludeLayer } from "./interlude";
+import { preloadImage, preparedImages } from "../../platforms/web/renderer/imageCache";
+import { cardFiles } from "../../engine/render/cards.ts";
+import { interludePlan } from "../../engine/core/interludeScript.ts";
 import { ChapterHandoff } from "./chapterHandoff";
 import { MovieHandoff } from "./movieHandoff";
 import { castAfterDialogue, frameAfterWait, nextCalendar, nextWipe, permitsPreload, permitsConstrainedPreload,
@@ -114,7 +115,7 @@ export function readerPreload(manifest:Manifest,library:SceneLibrary,setBufferin
           (permitsPreload() || (permitsConstrainedPreload() && (!chapterPause || visibleMs>=500)))) {
         if (!logoHint || logoHint.signal.aborted) {
           logoHint=new AbortController();
-          void InterludeLayer.prepareCard(cardLabel,manifest,assetScope(manifest,runner.scene),logoHint.signal);
+          void prepareCard(cardLabel,manifest,assetScope(manifest,runner.scene),logoHint.signal);
         }
         cardLabel=undefined;
       }
@@ -184,7 +185,7 @@ export function readerPreload(manifest:Manifest,library:SceneLibrary,setBufferin
       if (logoHint && !logoHint.signal.aborted) return;
       const controller=new AbortController();
       logoHint=timedSkyHint=controller;
-      void InterludeLayer.prepareCard(label,manifest,assetScope(manifest,r.scene),controller.signal);
+      void prepareCard(label,manifest,assetScope(manifest,r.scene),controller.signal);
     };
     frame=requestAnimationFrame(settle);
     return ()=>{
@@ -246,4 +247,22 @@ export function readerPreload(manifest:Manifest,library:SceneLibrary,setBufferin
 
   return {chapter,movieHandoff,enter,cancel,watchNetwork,buffered,duringWait,calendar,reading,
     releaseLogo:()=>logoHint?.abort()};
+}
+
+// The preceding Wait can be tapped away without ever entering CATCH.
+// Register a cancellable hint, not an untracked reader. The constructor
+// adopts these transfers before the caller releases the hint.
+async function prepareCard(label:number,manifest:Manifest,scope:string,signal:AbortSignal) {
+  if (signal.aborted || ![0,1,100,101,102].includes(label)) return;
+  const files:string[]=[];
+  for (const url of cardFiles(label,manifest,scope)) {
+    if (!url) return;
+    files.push(url);
+    preloadImage(url,signal,"chapter");
+  }
+  // The first visual is the blocking operation. Only after it is
+  // available give spare time to the compressed, still silent cue.
+  const sound=soundUrl(manifest,scope,interludePlan(label).sound);
+  if (sound && await preparedImages(files,signal) && !signal.aborted)
+    await audio.preloadEffect(sound,signal);
 }

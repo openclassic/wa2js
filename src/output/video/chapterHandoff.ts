@@ -1,4 +1,4 @@
-import {preloadImage,preloadPreview} from "./imageCache.ts";
+import {preloadImage,preloadPreview} from "../../platforms/web/renderer/imageCache.ts";
 import {entryCast,entryPlate,indexedPlate,permitsPreload,permitsConstrainedPreload,type Destination} from "./lookahead.ts";
 import type {Manifest} from "../../platforms/web/assets/manifest.ts";
 import type {SceneLibrary} from "../../platforms/web/assets/scenes.ts";

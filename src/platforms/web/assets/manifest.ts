@@ -1,5 +1,5 @@
 /** Manifest lookup helpers: scope + file resolution for web assets. */
-import { configurePlates } from "../../../output/video/imageCache.ts";
+import { configurePlates } from "../renderer/imageCache.ts";
 import { observeStartup } from "./network.ts";
 import type { Manifest } from "../../../engine/core/media.ts";
 export * from "../../../engine/data/manifest.ts";
@@ -47,4 +47,4 @@ export async function loadManifest(): Promise<Manifest> {
   return cached;
 }
 
-export { getImage } from "../../../output/video/imageCache.ts";
+export { getImage } from "../renderer/imageCache.ts";

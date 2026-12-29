@@ -1,3 +1,4 @@
+import {atlasSize} from "./atlas_size.mjs";
 /** Calendar cards use the four existing system sheets. No story art is opened. */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -62,8 +63,7 @@ const sheets=new Map([
 ]);
 for(const [file,expected] of sheets){
   const png=readFileSync("public/"+file);
-  assert.equal(png.toString("ascii",1,4),"PNG");
-  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],expected);
+  assert.deepEqual(atlasSize(png),expected);
   assert(manifest.bgs.root.includes(file.split("/").at(-1).split(".")[0]));
 }
 console.log("Calendar events, chapter artwork, explicit weekdays and story dates passed",cards.length);

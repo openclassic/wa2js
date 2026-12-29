@@ -1,6 +1,7 @@
+import {atlasSize} from "./atlas_size.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { WeatherParticles } from "../src/output/video/weatherParticles.ts";
+import { WeatherParticles } from "../src/platforms/web/renderer/weatherParticles.ts";
 import { titleSnow } from "../src/engine/core/weather.ts";
 import { bgUrl } from "../src/engine/data/manifest.ts";
 
@@ -9,8 +10,7 @@ globalThis.Image=class {
   set src(url) {
     const data=readFileSync("public/"+url);
     this.name=url.split("/").pop().slice(0,-4);
-    this.naturalWidth=data.readUInt32BE(16);
-    this.naturalHeight=data.readUInt32BE(20);
+    [this.naturalWidth,this.naturalHeight]=atlasSize(data);
     this.complete=true;
   }
 };

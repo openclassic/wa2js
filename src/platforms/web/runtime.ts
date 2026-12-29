@@ -1,7 +1,7 @@
 import { createPersistence } from "../../engine/persistence/index.ts";
 import { openValidation } from "./assets/validation.ts";
 import { webStorage } from "./storage/index.ts";
-import { blob } from "./storage/thumbnails.ts";
+import { blob } from "./encodedImage.ts";
 export const persistence = createPersistence(webStorage, openValidation);
 export const {
   loadSettings,

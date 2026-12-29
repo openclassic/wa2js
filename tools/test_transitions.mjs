@@ -1,9 +1,10 @@
+import {build} from "esbuild";
 /** Script audit plus optional browser compositing test using synthetic colours only. */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { bgUrl } from "../src/engine/data/manifest.ts";
 import { maskName } from "../src/engine/core/mask.ts";
-import { maskAlpha } from "../src/output/video/transitions.ts";
+import { maskAlpha } from "../src/platforms/web/renderer/transitions.ts";
 import { Runner } from "../src/engine/core/runner.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 
@@ -77,8 +78,8 @@ assert.deepEqual(runner.transition,{code:128,frames:120});
 
 if(process.argv.includes("--browser")){
   const { chromium }=await import("playwright-core");
-  const { stripTypeScriptTypes }=await import("node:module");
-  const js=stripTypeScriptTypes(readFileSync("src/output/video/transitions.ts","utf8"));
+
+  const js=(await build({entryPoints:["src/platforms/web/renderer/transitions.ts"],bundle:true,write:false,format:"esm"})).outputFiles[0].text;
   const executablePath=process.env.CHROME || [
     "C:/Program Files/Google/Chrome/Application/chrome.exe",
     "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"

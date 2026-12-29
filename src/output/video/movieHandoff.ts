@@ -1,5 +1,5 @@
 import {audio} from "../audio/audio.ts";
-import {preloadImage,preparedImages} from "./imageCache.ts";
+import {preloadImage,preparedImages} from "../../platforms/web/renderer/imageCache.ts";
 import {startupTransfer} from "../../platforms/web/assets/network.ts";
 import {permitsPreload,permitsConstrainedPreload,postMovieSong,postMovieWipe} from "./lookahead.ts";
 import type {Manifest} from "../../platforms/web/assets/manifest.ts";

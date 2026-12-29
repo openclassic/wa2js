@@ -4,7 +4,7 @@ import { chromium } from "playwright-core";
 import { spriteUrl, bgUrl, assetScope } from "../src/engine/data/manifest.ts";
 import { Runner } from "../src/engine/core/runner.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
-import { grade, characterCenter } from "../src/output/video/stage.ts";
+import { grade, characterCenter } from "../src/platforms/web/renderer/canvasStage.ts";
 import { sampleCamera, cameraSnapshot, cameraRect } from "../src/engine/core/camera.ts";
 
 const data = name => JSON.parse(readFileSync("public/data/"+name+".json"));

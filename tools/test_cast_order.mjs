@@ -25,7 +25,7 @@ reused.spriteStyle={tak:{slot:2},chi:{slot:4},ioo:{slot:0}};
 const legacy=new Runner();
 restoreCast(legacy,scenario,324,{sprites:r.sprites,positions:r.positions});
 
-const source=await build({entryPoints:["src/output/video/stage.ts"],bundle:true,write:false,format:"iife",
+const source=await build({entryPoints:["src/platforms/web/renderer/canvasStage.ts"],bundle:true,write:false,format:"iife",
   platform:"browser",globalName:"OrderTest"});
 const browser=await chromium.launch({executablePath:process.env.CHROME??[
   "C:/Program Files/Google/Chrome/Application/chrome.exe",

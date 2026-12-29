@@ -15,6 +15,7 @@ const parsed = ts.parseJsonConfigFileContent(json, ts.sys, process.cwd());
 const program = ts.createProgram(parsed.fileNames, parsed.options);
 const inside = (path, root) => path === root || path.startsWith(root + sep);
 const engine = resolve("src/engine");
+const web = resolve("src/platforms/web");
 const ui = [resolve("src/views"), resolve("src/output/ui")];
 
 for (const old of ["core", "input", "ui"]) {
@@ -39,6 +40,14 @@ function checkImports(file, source, portable) {
       const target = name.startsWith("/src/") || name.startsWith("src/") ? resolve(name.replace(/^\//, "")) :
         name.startsWith("@/") ? resolve("src", name.slice(2)) : resolve(dirname(file), name);
       if (portable && (!/^\.\.?\//.test(name) || !inside(target, engine))) fail("external import " + name);
+      if (inside(resolve(file), join(engine, "render")) &&
+          !["render", "core", "data", "ports"].some(dir => inside(target, join(engine, dir))))
+        fail("render dependency " + name);
+      if (inside(resolve(file), join(web, "renderer"))) {
+        const path = target.replace(/\.[mc]?[jt]s$/, "");
+        if (path === join(web, "runtime") || inside(path, join(web, "storage")) ||
+            inside(path, join(engine, "persistence"))) fail("renderer persistence " + name);
+      }
       if (ui.some(root => inside(target, root)) || /^(?:vue|@vue|react|react-dom)(?:\/|$)|\.vue$/.test(name))
         fail("UI import " + name);
     }

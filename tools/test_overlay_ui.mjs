@@ -174,6 +174,7 @@ try {
   assert.notDeepEqual((await samples()).smoke.args,paused.smoke.args);
   await menu.getByRole("button",{name:"读档",exact:true}).click();
   await menu.locator('[data-action="load"]').first().click();
+  await menu.getByRole("button",{name:"确认载入",exact:true}).click();
   await menu.waitFor({state:"hidden"});
   await p.waitForFunction(t=>window.__wa2?.layerMs<t+250,paused.ms);
   const restored=await samples();

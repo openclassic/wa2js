@@ -1,4 +1,5 @@
-import type { ThumbnailStorePort, EncodedImage } from "../../../engine/ports/storage.ts";
+import type { ThumbnailStorePort } from "../../../engine/ports/storage.ts";
+import { blob, bytes } from "../encodedImage.ts";
 const table = "manual";
 type Thumbnail = { revision: string | null; at: string; image: Blob };
 
@@ -23,18 +24,6 @@ function transact<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => I
   });
 }
 
-function encode(canvas: HTMLCanvasElement, type: string) {
-  return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.78));
-}
-
-async function bytes(image: Blob): Promise<EncodedImage | undefined> {
-  const mime = image.type;
-  if (mime === "image/webp" || mime === "image/jpeg")
-    return { mime, bytes: new Uint8Array(await image.arrayBuffer()) };
-}
-export function blob(image: EncodedImage) {
-  return new Blob([image.bytes], { type: image.mime });
-}
 export const thumbnails: ThumbnailStorePort = {
   async get(slot) {
     const row: Thumbnail | undefined = await transact("readonly", (store) => store.get(slot));
@@ -49,15 +38,3 @@ export const thumbnails: ThumbnailStorePort = {
     await transact("readwrite", (store) => (slot === undefined ? store.clear() : store.delete(slot)));
   },
 };
-export async function capture(stage: HTMLCanvasElement) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 320;
-  canvas.height = 180;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  ctx.drawImage(stage, 0, 0, 320, 180);
-
-  const webp = await encode(canvas, "image/webp").catch(() => null);
-  const image = webp?.type === "image/webp" ? webp : await encode(canvas, "image/jpeg");
-  return image ? bytes(image) : undefined;
-}

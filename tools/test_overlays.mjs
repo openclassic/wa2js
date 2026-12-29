@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { assetScope, bgUrl } from "../src/engine/data/manifest.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
-import { drawOverlays, prepareOverlays } from "../src/output/video/drawOverlays.ts";
+import { drawOverlays, prepareOverlays } from "../src/platforms/web/renderer/drawOverlays.ts";
 import { applyOverlay, finishOverlays, restoreLayers, layerTimes } from "../src/engine/core/overlays.ts";
 import { Runner } from "../src/engine/core/runner.ts";
 

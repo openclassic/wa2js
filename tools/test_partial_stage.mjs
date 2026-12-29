@@ -25,7 +25,7 @@ async function check(browser,mode) {
   await page.route("**/*",async route=>{
     const {pathname}=new URL(route.request().url());
     if(pathname==="/") return route.fulfill({contentType:"text/html",body:'<!doctype html><canvas width="1280" height="720"></canvas>'});
-    if(/^\/(?:engine\/(?:core|persistence|render|data|ports)|platforms\/web(?:\/(?:storage|assets|input))?|output\/(?:audio|video))\/\w+(\.ts)?$/.test(pathname)) {
+    if(/^\/(?:engine\/(?:core|persistence|render|data|ports)|platforms\/web(?:\/(?:storage|assets|input|renderer))?|output\/(?:audio|video))\/\w+(\.ts)?$/.test(pathname)) {
       const path="src"+pathname+(pathname.endsWith(".ts")?"":".ts");
       if(!modules.has(path)) modules.set(path,transform(readFileSync(path,"utf8"),{loader:"ts",format:"esm"}));
       return route.fulfill({contentType:"text/javascript",body:(await modules.get(path)).code});
@@ -46,9 +46,9 @@ async function check(browser,mode) {
   try {
     await page.goto(origin);
     await page.evaluate(async ({layer,face,swap,fresh,baseOnly})=>{
-      const {Stage}=await import("./output/video/stage.ts");
+      const {Stage}=await import("./platforms/web/renderer/canvasStage.ts");
       const {Runner}=await import("./engine/core/runner.ts");
-      const {FrameImages,getImage}=await import("./output/video/imageCache.ts");
+      const {FrameImages,getImage}=await import("./platforms/web/renderer/imageCache.ts");
       const {applyOverlay}=await import("./engine/core/overlays.ts");
       const {currentLoads}=await import("./platforms/web/assets/loadStatus.ts");
       const stage=new Stage(),frames=new FrameImages();

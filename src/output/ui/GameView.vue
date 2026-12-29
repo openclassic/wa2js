@@ -6,7 +6,7 @@ import { setReaderScene } from "../../platforms/web/input/browserBack";
 import ReadingLayer from "./ReadingLayer.vue";
 import HistoryPanel from "./HistoryPanel.vue";
 import Calendar from "./Calendar.vue";
-import { CalendarLayer } from "../video/calendarLayer";
+import { CalendarLayer } from "../../platforms/web/renderer/calendarLayer";
 import { usePortrait } from "./portrait";
 import { useInputPrefs } from "./useInputPrefs";
 import { bindController } from "../../platforms/web/input/controller";
@@ -34,21 +34,17 @@ import { readerPreload } from "../video/readerPreload";
 import {
   FrameImages,
   cachedImage,
-  getImage,
-  interimPlate,
   preloadImage,
   prepareSavedFrame,
   prepareSavedPreview,
-} from "../video/imageCache";
-import { quickScenery, rememberQuickScenery } from "../video/quickScenery";
-import { Stage } from "../video/stage";
-import { paintExposure } from "../video/paintExposure";
-import { InterludeLayer } from "../video/interlude";
+} from "../../platforms/web/renderer/imageCache";
+import { RestorePreview, rememberQuickScenery } from "../../platforms/web/quickScenery";
+import { Stage } from "../../platforms/web/renderer/canvasStage";
+import { InterludeLayer } from "../../platforms/web/renderer/interlude";
 import { captureSound, prepareRestore, restoreSound } from "../audio/sound";
 import type { Manifest } from "../../platforms/web/assets/manifest";
 
 import { persistence, type Settings, type SaveBlob, type PendingChoice } from "../../platforms/web/runtime";
-import { capture } from "../../platforms/web/storage/thumbnails";
 import { sessionProgress, staleMessage } from "../../engine/app/sessionProgress";
 
 interface Props {
@@ -80,7 +76,7 @@ const readingRef = shallowRef<InstanceType<typeof ReadingLayer> | null>(null);
 const buffering = ref<string | null>(null);
 let renderer: Stage | null = null;
 const frameImages = new FrameImages();
-let firstRestore: { runner: Runner; local?: ReturnType<typeof quickScenery> | null } | undefined;
+let firstRestore: { runner: Runner; preview: RestorePreview } | undefined;
 let redraw = true;
 const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 const errors = ref<string[]>([]);
@@ -93,7 +89,7 @@ const progress = sessionProgress(persistence, manifest, {
   scene: setReaderScene,
   capture: async () =>
     renderer?.frameReady && !renderer.loadingLayers && !renderer.loadingPlate && canvasRef.value
-      ? capture(canvasRef.value)
+      ? renderer.capture()
       : undefined,
   scenery: (point) => rememberQuickScenery(manifest, point),
 });
@@ -237,7 +233,7 @@ function createSession(): GameSession {
         pending = null;
         interlude?.dispose();
         interlude = null;
-        firstRestore = blob?.route ? { runner } : undefined;
+        firstRestore = blob?.route ? { runner, preview: new RestorePreview() } : undefined;
         library.commit(data);
         if (!blob && !first && canWarm())
           chapter.entry(id, entryPlate(manifest, { scene: id, idx: runner.idx }, program, game.reduced));
@@ -324,6 +320,7 @@ function draw() {
   const ascp = assetScope(manifest, runner.scene);
   const stage = (renderer ??= new Stage(undefined, progress.artwork));
   const bgUrls = frameImages.draw(() => {
+    const restore = firstRestore?.runner === runner ? firstRestore.preview : undefined;
     const bgUrls = stage.draw(
       ctx,
       runner,
@@ -331,35 +328,19 @@ function draw() {
       ascp,
       !session.reduced && !session.skip,
       session.stageTime,
+      interlude,
+      restore
+        ? (id) =>
+            restore.resolve(
+              manifest,
+              runner.scene,
+              runner.bg ?? runner.bgStems?.[0] ?? "",
+              id,
+              permitsPreload() || permitsConstrainedPreload(),
+            )
+        : undefined,
     );
-    if (firstRestore?.runner === runner) {
-      if (stage.frameReady) firstRestore = undefined;
-      else {
-        // During a normal transition keep the outgoing frame. A slot load
-        // can come from a completely different route: never leave those
-        // characters behind the new dialogue when one transfer stalls.
-        ctx.clearRect(0, 0, W, H);
-        const preview = sceneryPreview(manifest, runner.scene, runner.bg ?? runner.bgStems?.[0] ?? "");
-        if (preview && preview.original === bgUrls[0]) {
-          const restore = firstRestore;
-          const ready =
-            cachedImage(preview.original) ||
-            cachedImage(preview.url) ||
-            (preview.url !== preview.original &&
-              (permitsPreload() || permitsConstrainedPreload()) &&
-              (manifest.losslessPlates?.includes(preview.original)
-                ? interimPlate(preview.original)
-                : getImage(preview.url)));
-          if (!ready && restore.local === undefined) restore.local = quickScenery(preview.original) ?? null;
-          const plate = ready || (restore.local?.original === preview.original && restore.local.canvas);
-          if (plate) {
-            ctx.drawImage(plate, 0, 0, W, H);
-            paintExposure(ctx, runner.light(!session.reduced && !session.skip));
-          }
-        }
-      }
-    }
-    interlude?.draw(ctx);
+    if (restore && stage.frameReady) firstRestore = undefined;
     return bgUrls;
   });
   const [dx, dy] = stage.messageOffset;

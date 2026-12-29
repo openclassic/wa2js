@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync,readFileSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium } from "playwright-core";
-import { grade } from "../src/output/video/stage.ts";
+import { grade } from "../src/platforms/web/renderer/canvasStage.ts";
 import { Runner } from "../src/engine/core/runner.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 import { restoreCast } from "../src/engine/core/cast.ts";
@@ -71,7 +71,7 @@ const cases=[
   {name:"1005 PC985",state:{...replacement,filter:"sepia"},rgb:[170,139,96],bg:[68,47,26]},
 ];
 
-const code=await build({entryPoints:["src/output/video/stage.ts"],bundle:true,write:false,format:"iife",
+const code=await build({entryPoints:["src/platforms/web/renderer/canvasStage.ts"],bundle:true,write:false,format:"iife",
   platform:"browser",globalName:"ToneTest"});
 const browser=await chromium.launch({executablePath:process.env.CHROME??[
   "C:/Program Files/Google/Chrome/Application/chrome.exe",

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { bgUrl } from "../src/engine/data/manifest.ts";
-import { drawRain } from "../src/output/video/drawOverlays.ts";
-import { shakeOffset } from "../src/output/video/stage.ts";
+import { drawRain } from "../src/platforms/web/renderer/drawOverlays.ts";
+import { shakeOffset } from "../src/platforms/web/renderer/canvasStage.ts";
 import { Runner } from "../src/engine/core/runner.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 

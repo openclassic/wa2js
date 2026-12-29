@@ -71,7 +71,7 @@ console.log("Native F/FB timing and colors",counts,updates,"updates plus two 360
 if (process.argv.includes("--browser")) {
   const { chromium } = await import("playwright-core");
   const { stripTypeScriptTypes } = await import("node:module");
-  const js = stripTypeScriptTypes(readFileSync("src/output/video/paintExposure.ts","utf8"));
+  const js = stripTypeScriptTypes(readFileSync("src/platforms/web/renderer/paintExposure.ts","utf8"));
   const browser = await chromium.launch({executablePath:process.env.CHROME??[
     "C:/Program Files/Google/Chrome/Application/chrome.exe","C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
     "/usr/bin/chromium","/usr/bin/google-chrome"].find(existsSync)});

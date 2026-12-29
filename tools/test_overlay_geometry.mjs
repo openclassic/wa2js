@@ -2,7 +2,7 @@
 // against their arithmetic, without fetching or displaying artwork.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { drawOverlays } from "../src/output/video/drawOverlays.ts";
+import { drawOverlays } from "../src/platforms/web/renderer/drawOverlays.ts";
 import { applyOverlay, finishOverlays, restoreLayers } from "../src/engine/core/overlays.ts";
 
 const f = Math.fround;

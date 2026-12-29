@@ -16,3 +16,8 @@ export type * from "./ports/assets.ts";
 export { createPersistence, type Persistence } from "./persistence/index.ts";
 export { sessionProgress } from "./app/sessionProgress.ts";
 export { SceneLibrary } from "./data/sceneLibrary.ts";
+export type * from "./ports/stage.ts";
+export { projectScene, type RenderScene } from "./render/scene.ts";
+export { RenderState } from "./render/stageState.ts";
+export { CalendarPlan, InterludePlan } from "./render/cards.ts";
+export { TitleSnow } from "./render/titleSnow.ts";

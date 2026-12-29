@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import ts from "typescript";
-import { drawBlended } from "../src/output/video/blend.ts";
+import { drawBlended } from "../src/platforms/web/renderer/blend.ts";
 import { bgUrl } from "../src/engine/data/manifest.ts";
 
 // Separate factor pairs in the supplied renderers' 0x43df80 jump table.
@@ -67,7 +67,7 @@ if (process.argv.includes("--browser")) {
     const uri="data:image/png;base64,"+readFileSync(path).toString("base64");
     textures.push({name,mode,uri,frames:m.animations[name]?.frames??[[0,0,1280,720]]});
   }
-  const source=ts.transpileModule(readFileSync("src/output/video/blend.ts","utf8"),{
+  const source=ts.transpileModule(readFileSync("src/platforms/web/renderer/blend.ts","utf8"),{
     compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2020}
   }).outputText;
   const browser=await chromium.launch({executablePath:process.env.CHROME??[

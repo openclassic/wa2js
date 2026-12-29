@@ -3,7 +3,7 @@ import { loadThumbnail } from "../../platforms/web/runtime";
 import { computed, ref, watchEffect } from "vue";
 import type { SaveBlob } from "../../platforms/web/runtime";
 import { sceneryPreview, type Manifest } from "../../platforms/web/assets/manifest";
-import { unavailableThumbnail } from "../video/imageCache";
+import { unavailableThumbnail } from "../../platforms/web/renderer/imageCache";
 const { blob, manifest, slot } = defineProps<{ blob: SaveBlob; manifest?: Manifest; slot?: number }>();
 const thumbnail = ref("");
 watchEffect((cleanup) => {

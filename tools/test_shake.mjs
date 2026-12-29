@@ -1,7 +1,7 @@
 /** Compare the presentation function with the native fixed-point update rules. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { shakeOffset } from "../src/output/video/shake.ts";
+import { shakeOffset } from "../src/engine/render/shake.ts";
 import { Runner } from "../src/engine/core/runner.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 

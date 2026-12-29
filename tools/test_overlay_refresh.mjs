@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { newRoute } from "../src/engine/core/flow.ts";
-import { drawOverlays } from "../src/output/video/drawOverlays.ts";
+import { drawOverlays } from "../src/platforms/web/renderer/drawOverlays.ts";
 import { applyOverlay, finishOverlays, layerTimes, restoreLayers } from "../src/engine/core/overlays.ts";
 import { Runner } from "../src/engine/core/runner.ts";
-import { Stage } from "../src/output/video/stage.ts";
+import { Stage } from "../src/platforms/web/renderer/canvasStage.ts";
 
 const read=name=>readFileSync("public/data/"+name,"utf8");
 const data=name=>JSON.parse(read(name+".json"));

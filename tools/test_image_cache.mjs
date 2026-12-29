@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chapterPreview, configurePlates, FrameImages, getImage, interimPlate, preloadImage, preloadPreview, prepareSavedPreview, settleFrame, waitForStageArt, unavailableThumbnail, imageFailure, retryImage } from "../src/output/video/imageCache.ts";
+import { chapterPreview, configurePlates, FrameImages, getImage, interimPlate, preloadImage, preloadPreview, prepareSavedPreview, settleFrame, waitForStageArt, unavailableThumbnail, imageFailure, retryImage } from "../src/platforms/web/renderer/imageCache.ts";
 import {mock} from "node:test";
 import { entryCast,upcomingImage,plateAfterClear } from "../src/output/video/lookahead.ts";
 import { readFileSync } from "node:fs";

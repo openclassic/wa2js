@@ -1,3 +1,4 @@
+import {atlasSize} from "./atlas_size.mjs";
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {Runner} from "../src/engine/core/runner.ts";
@@ -47,7 +48,7 @@ for(const scene of manifest.scripts.root){
         const url=bgUrl(manifest,scope,name);
         assert(url);
         const png=readFileSync("public/"+url);
-        if(name.startsWith("catch_") && name.length>7) assert.equal(png.readUInt32BE(16),512);
+        if(name.startsWith("catch_") && name.length>7) assert.equal(atlasSize(png)[0],512);
       }
       cards++;
     } else {

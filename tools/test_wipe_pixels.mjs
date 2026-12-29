@@ -1,8 +1,9 @@
+import {build} from "esbuild";
 /** Full-grid shader comparison, including mobile settings.
  * No story pictures, screenshots, server, or real client execution. */
 import assert from "node:assert/strict";
 import {existsSync,readFileSync} from "node:fs";
-import {stripTypeScriptTypes} from "node:module";
+
 import {chromium} from "playwright-core";
 import { maskName } from "../src/engine/core/mask.ts";
 import {interludePlan} from "../src/engine/core/interludeScript.ts";
@@ -39,7 +40,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME??[
   "/usr/bin/google-chrome","/usr/bin/chromium"].find(existsSync)});
 try {
   const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844},deviceScaleFactor:2});
-  const script=stripTypeScriptTypes(readFileSync("src/output/video/transitions.ts","utf8"));
+  const script=(await build({entryPoints:["src/platforms/web/renderer/transitions.ts"],bundle:true,write:false,format:"esm"})).outputFiles[0].text;
   const fixtures=[...masks].map(([name,code])=>({
     name,code,src:"data:image/png;base64,"+readFileSync("public/assets/bgs/root/"+name+".png").toString("base64"),
   }));
