@@ -137,10 +137,16 @@ test("all chapter entries, choice branches, repeat gates, extras and assets", as
   for (const flag of [0, 1, 3, 4, 5, 10, 11, 20, 21, 22, 23, 24, 25, 30, 31, 32, 33])
     expect(out.flags).toContain(flag);
   expect(snapshots).toEqual(milestones);
-  expect(out.movies.get("1001/4")).toBe("assets/movies/mv010.mp4");
-  expect(out.movies.get("1013/915")).toBe("assets/movies/MV090.mp4");
-  expect(out.movies.get("2033/280")).toBe("assets/movies/mv200.mp4");
-  expect(out.movies.get("3110/561")).toBe("assets/movies/mv220.mp4");
+  const movieIds = new Map<string, string>();
+  for (const [pc, url] of out.movies) {
+    const match = /^assets\/movies\/((?:mv|MV)\d{3})(?:\.mp4|\/index\.m3u8)$/.exec(url);
+    if (!match) throw new Error(`${pc}: invalid movie URL ${url}`);
+    movieIds.set(pc, match[1]);
+  }
+  expect(movieIds.get("1001/4")).toBe("mv010");
+  expect(movieIds.get("1013/915")).toBe("MV090");
+  expect(movieIds.get("2033/280")).toBe("mv200");
+  expect(movieIds.get("3110/561")).toBe("mv220");
   expect(out.movies.size).toBe(15);
 
   // The sole SCall to 1012_030_2 enters label 10 and returns before label 0.
@@ -163,7 +169,11 @@ test("all chapter entries, choice branches, repeat gates, extras and assets", as
     for (const [idx, op] of ops.entries()) {
       const pc = `${id}/${idx}`;
       if (op.t === "line" && !out.lines.has(pc)) missing.push(pc);
-      if (op.t === "movie" && !out.movies.has(pc)) missing.push(pc);
+      if (op.t === "movie") {
+        const key = String(op.id * 10).padStart(3, "0");
+        expect(movieIds.get(pc)?.slice(2), pc).toBe(key);
+        expect(out.movies.get(pc), pc).toBe(manifest.movies[key] ?? manifest.movies["ic" + key]);
+      }
       if (op.t !== "choice") continue;
       expect(choices.has(pc), pc).toBe(true);
       op.options.forEach(({ flag, lock }, i) => {

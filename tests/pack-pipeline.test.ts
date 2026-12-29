@@ -33,26 +33,28 @@ function pngChunk(type: string, data: Uint8Array): Uint8Array {
   return out;
 }
 
-function makeSyntheticRgbaPng(width: number, height: number, alphaByte: number): Uint8Array {
+function makePng(width: number, height: number, alphaByte?: number): Uint8Array {
   const sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
   const ihdr = new Uint8Array(13);
   const view = new DataView(ihdr.buffer);
   view.setUint32(0, width);
   view.setUint32(4, height);
   ihdr[8] = 8; // depth
-  ihdr[9] = 6; // RGBA
-  const rowSize = 1 + width * 4;
+  ihdr[9] = alphaByte === undefined ? 2 : 6;
+  const channels = alphaByte === undefined ? 3 : 4;
+  const rowSize = 1 + width * channels;
   const raw = new Uint8Array(rowSize * height);
   for (let y = 0; y < height; y++) {
     raw[y * rowSize] = 0; // filter None
     for (let x = 0; x < width; x++) {
-      const p = y * rowSize + 1 + x * 4;
+      const p = y * rowSize + 1 + x * channels;
       raw[p] = 100;
       raw[p + 1] = 150;
       raw[p + 2] = 200;
-      raw[p + 3] = x === 0 && y === 0 ? alphaByte : 255;
+      if (alphaByte !== undefined) raw[p + 3] = 255;
     }
   }
+  if (alphaByte !== undefined) raw[raw.length - 1] = alphaByte;
   const idat = deflateSync(raw);
   return Buffer.concat([
     sig,
@@ -64,37 +66,32 @@ function makeSyntheticRgbaPng(width: number, height: number, alphaByte: number):
 
 describe("PNG alpha & audio duration probes", () => {
   test("routes opaque RGBA/RGB PNGs to AVIF and alpha or tiny/odd PNGs to WebP fallback", () => {
-    const opaqueRgba = makeSyntheticRgbaPng(64, 64, 255);
+    const opaqueRgba = makePng(64, 64, 255);
     const opaqueInfo = inspectPng(opaqueRgba);
     expect(opaqueInfo).toMatchObject({ width: 64, height: 64, colorType: 6, hasAlpha: false });
     expect(canEncodeAvifSafely(opaqueInfo)).toBe(true);
 
-    const transparentRgba = makeSyntheticRgbaPng(64, 64, 128);
+    const transparentRgba = makePng(64, 64, 128);
     const alphaInfo = inspectPng(transparentRgba);
     expect(alphaInfo).toMatchObject({ width: 64, height: 64, colorType: 6, hasAlpha: true });
     expect(canEncodeAvifSafely(alphaInfo)).toBe(false);
 
-    // Real WA2 assets: opaque BG -> AVIF, alpha title logo -> WebP, 1280x1 catch_H -> WebP.
-    const realBg = inspectPng(readFileSync("public/assets/bgs/ic_bak/b100101.png"));
-    expect(realBg.hasAlpha).toBe(false);
-    expect(canEncodeAvifSafely(realBg)).toBe(true);
+    const bg = inspectPng(makePng(1280, 720));
+    expect(bg).toMatchObject({ colorType: 2, hasAlpha: false });
+    expect(canEncodeAvifSafely(bg)).toBe(true);
 
-    const realLogo = inspectPng(readFileSync("public/assets/bgs/root/T0010.png"));
-    expect(realLogo.hasAlpha).toBe(true);
-    expect(canEncodeAvifSafely(realLogo)).toBe(false);
+    const logo = inspectPng(makePng(128, 64, 0));
+    expect(logo.hasAlpha).toBe(true);
+    expect(canEncodeAvifSafely(logo)).toBe(false);
 
-    const realStrip = inspectPng(readFileSync("public/assets/bgs/root/catch_H.png"));
-    expect(canEncodeAvifSafely(realStrip)).toBe(false);
+    expect(canEncodeAvifSafely(inspectPng(makePng(1280, 1)))).toBe(false);
+    expect(canEncodeAvifSafely(inspectPng(makePng(64, 62)))).toBe(false);
+    expect(canEncodeAvifSafely(inspectPng(makePng(65, 64)))).toBe(false);
   });
 
   test("probes durations for real RIFF and Ogg Vorbis audio files", () => {
-    const riffDur = probeAudioDuration(readFileSync("public/assets/audio/se/root/se00001.ogg"));
-    expect(riffDur).not.toBeNull();
-    expect(riffDur!).toBeGreaterThan(0);
-
-    const oggDur = probeAudioDuration(readFileSync("public/assets/audio/voice/root/v00727.ogg"));
-    expect(oggDur).not.toBeNull();
-    expect(oggDur!).toBeGreaterThan(0.5);
+    expect(probeAudioDuration(readFileSync("tests/fixtures/silence-10ms.wav"))).toBe(0.01);
+    expect(probeAudioDuration(readFileSync("tests/fixtures/silence-750ms.ogg"))).toBe(0.75);
   });
 });
 
@@ -294,7 +291,7 @@ describe("chunker, compact pack-index, dedup, slicing & cache isolation", () => 
     ) as PackProfile;
     expect(profile.chunkSizeMiB).toBe(20);
     expect(profile.audio.voice).toEqual({
-      bitrate: "14k",
+      bitrate: "20k",
       application: "audio",
       channels: 1,
       compressionLevel: 10,
@@ -401,6 +398,9 @@ describe("chunker, compact pack-index, dedup, slicing & cache isolation", () => 
 describe("reachability pruner UI, Gallery & legacy IC backup coverage", () => {
   test("pruner keeps UI, Gallery, Calendar, Manual, Manifest, and legacy IC Gallery art", () => {
     const reach = collectReachableAssets(resolve("."), resolve("public"), manifest, { drop480p: true });
+    const opening = manifest.movies["000"];
+    expect(opening).toBeOneOf(["assets/movies/mv000.mp4", "assets/movies/mv000/index.m3u8"]);
+    expect(reach.reachable).toContain(opening);
 
     // Critical UI / Title / Calendar / Gallery / Manual / Manifest assets must never be pruned.
     for (const required of [
@@ -427,7 +427,6 @@ describe("reachability pruner UI, Gallery & legacy IC backup coverage", () => {
       "data/manifest.json",
       "manual/index.htm",
       "manual/thanks.htm",
-      "assets/movies/mv000.mp4",
     ]) {
       expect(reach.reachable.has(required), `Missing required asset: ${required}`).toBe(true);
     }
