@@ -11,3 +11,8 @@ export { gridMove, spatialMove } from "./input/spatial.ts";
 export { padPrompt, promptMode, glyphs } from "./input/prompts.ts";
 export { swipeAction, swipeDirection } from "./input/gesturesCore.ts";
 export { routeInput } from "./input/routeInput.ts";
+export * from "./ports/storage.ts";
+export type * from "./ports/assets.ts";
+export { createPersistence, type Persistence } from "./persistence/index.ts";
+export { sessionProgress } from "./app/sessionProgress.ts";
+export { SceneLibrary } from "./data/sceneLibrary.ts";

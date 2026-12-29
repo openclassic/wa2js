@@ -1,5 +1,5 @@
 import type { BnrRec } from "../../engine/core/types";
-import { type Manifest } from "../io/manifest.ts";
+import { type Manifest } from "../../platforms/web/assets/manifest.ts";
 import { audio, type RestorePlan, type SoundPart } from "./audio.ts";
 import { concert, playEvents as applyEvents, validSoundState, type SoundState } from "../../engine/core/sound.ts";
 import type { SaveBlob } from "../../engine/core/save.ts";

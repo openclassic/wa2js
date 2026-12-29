@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { ref, shallowRef, computed } from "vue";
-import { backupProfile, previousProfile, previewProfile, PROFILE_LIMIT, type Preview } from "../io/profile";
+import {
+  backupProfile,
+  previousProfile,
+  previewProfile,
+  PROFILE_LIMIT,
+  type Preview,
+} from "../../platforms/web/runtime";
 import "./profile.css";
 
 const props = defineProps<{ scenes: string[] }>();

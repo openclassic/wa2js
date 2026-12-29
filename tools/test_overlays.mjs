@@ -1,7 +1,7 @@
 /** Read-only story and layer timing audit. No artwork is decoded or displayed. */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { assetScope, bgUrl } from "../src/output/io/manifest.ts";
+import { assetScope, bgUrl } from "../src/engine/data/manifest.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 import { drawOverlays, prepareOverlays } from "../src/output/video/drawOverlays.ts";
 import { applyOverlay, finishOverlays, restoreLayers, layerTimes } from "../src/engine/core/overlays.ts";

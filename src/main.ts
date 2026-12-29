@@ -2,8 +2,8 @@ import { createApp } from "vue";
 import App from "./App.vue";
 import { installBrowserBack } from "./platforms/web/input/browserBack";
 import { reloadInputPrefs } from "./platforms/web/input/input";
-import { installHostBridge } from "./output/io/hostBridge";
-import { ensurePackServiceWorker } from "./output/io/packReader";
+import { installHostBridge } from "./platforms/web/storage/hostBridge";
+import { ensurePackServiceWorker } from "./platforms/web/assets/packReader";
 import "./styles.css";
 import "./output/ui/system.css";
 
@@ -35,8 +35,8 @@ async function boot() {
     } catch (err) {
       console.error("Pre-boot hook failed:", err);
     }
-    reloadInputPrefs();
   }
+  reloadInputPrefs();
   const app = createApp(App);
   // Native autofocus only runs on the first document load, not on reopened panels.
   app.directive("focus", {

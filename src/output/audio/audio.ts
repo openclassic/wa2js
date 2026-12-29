@@ -2,7 +2,7 @@ import type { MusicPosition, SoundPart } from "../../engine/core/sound.ts";
 import { decodeClip } from "./codec.ts";
 import { permitsPreload } from "../video/lookahead.ts";
 import { voiceDuration, VoiceIntegrityError, voiceFailure } from "../../engine/core/voiceDelivery.ts";
-import { beginLoad } from "../io/loadStatus.ts";
+import { beginLoad } from "../../platforms/web/assets/loadStatus.ts";
 import { voiceIndex } from "./voiceIndex.ts";
 import type { VoiceMix } from "../../engine/core/voiceMix.ts";
 

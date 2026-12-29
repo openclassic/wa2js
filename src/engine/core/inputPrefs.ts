@@ -41,7 +41,8 @@ export function isInputPrefs(value: unknown): value is InputPrefs {
 // when both are taken, and allocate the new actions from unused letters.
 export function inputPrefs(value:unknown):InputPrefs|null {
   if (isInputPrefs(value)) return value;
-  if (!exact(value,["enabled","swipe","keys"])) return null;
+  const fields=["enabled","swipe","keys"];
+  if (!exact(value,fields) && !exact(value,[...fields,"rightClick","prompts"])) return null;
   const migrated={...defaultInputs,...value};
   if(isInputPrefs(migrated)) return migrated;
   if(!exact(value.keys,originalKeys))return null;

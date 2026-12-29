@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync,existsSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { previewFast } from "./preview_fast.mjs";
-import { cursorAt } from "../src/output/io/store.ts";
+import { cursorAt } from "../src/platforms/web/runtime.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 
 const server=process.env.BASE?null:await previewFast(0);
@@ -81,7 +81,8 @@ try {
     assert(Math.abs(frozen-await alpha())<.03,"WR changed while the menu was open");
     await page.getByRole("button",{name:"读档",exact:true}).tap();
     await page.getByRole("button",{name:"自动与备份"}).tap();
-    await page.getByRole("group",{name:"自动档",exact:true}).getByRole("button",{name:"读",exact:true}).tap();
+    await page.locator(".save-row .primary").first().tap();
+    await page.getByRole("button",{name:"确认载入"}).tap();
     await pc(idx);
     await ready();
     assert.equal(await alpha(),1);

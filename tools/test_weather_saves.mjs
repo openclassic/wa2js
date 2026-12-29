@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {existsSync,readFileSync} from "node:fs";
 import {chromium} from "playwright-core";
 import {newRoute} from "../src/engine/core/flow.ts";
-import {cursorAt,isSave,exportSave,importSave} from "../src/output/io/store.ts";
+import {cursorAt,isSave,exportSave,importSave} from "../src/platforms/web/runtime.ts";
 import {rainSheet,rainTicks,updateWeather} from "../src/engine/core/weather.ts";
 import {WeatherField} from "../src/output/video/weatherField.ts";
 import {packHistory} from "../src/engine/core/rewind.ts";

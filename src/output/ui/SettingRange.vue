@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { Settings } from "../io/store";
+import type { Settings } from "../../platforms/web/runtime";
 type RangeKey =
   | "textSize"
   | "lineSpacing"

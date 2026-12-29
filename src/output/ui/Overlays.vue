@@ -7,8 +7,8 @@ import { defaultInputs } from "../../engine/core/inputPrefs";
 import { saveInputPrefs } from "../../platforms/web/input/input";
 import SettingRange from "./SettingRange.vue";
 import { audio } from "../audio/audio";
-import { soundUrl, voiceUrl, type Manifest } from "../io/manifest";
-import { DEFAULT_SETTINGS, type Settings } from "../io/store";
+import { soundUrl, voiceUrl, type Manifest } from "../../platforms/web/assets/manifest";
+import { DEFAULT_SETTINGS, type Settings } from "../../platforms/web/runtime";
 import InputSettings from "./InputSettings.vue";
 import { performers } from "../../engine/core/voiceMix";
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {effectiveType,observeStartup,slowStartup} from "../src/output/io/network.ts";
+import {effectiveType,observeStartup,slowStartup} from "../src/platforms/web/assets/network.ts";
 import {permitsPreload,permitsConstrainedPreload} from "../src/output/video/lookahead.ts";
 
 const origin="https://example.invalid";

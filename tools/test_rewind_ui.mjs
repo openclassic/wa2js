@@ -44,6 +44,7 @@ try {
   await p.keyboard.press("b");
   assert.equal(await rewind(p).count(),7);
   await rewind(p).nth(2).click();
+  await click(p,"确认回退");
   const previous=original.history[4].stop;
   await p.waitForFunction(i=>window.__wa2?.idx===i,previous.idx);
   const back=await read(p);
@@ -59,7 +60,7 @@ try {
   assert(stops.every(h=>!("history" in h.stop)));
   await click(p,"菜单");
   await click(p,"存档");
-  await click(p,"存");
+  await p.locator(".save-row .primary").first().click();
   await p.evaluate(()=>{
     const set=Storage.prototype.setItem;
     Storage.prototype.setItem=function(k,v) {
@@ -67,7 +68,7 @@ try {
       return set.call(this,k,v);
     };
   });
-  await click(p,"存",1);
+  await p.locator(".save-row .primary").nth(1).click();
   const compact=await read(p,1);
   assert.equal(compact.idx,current.idx);
   assert.equal(compact.history.length,current.history.length);
@@ -77,7 +78,8 @@ try {
   await advance(p,2);
   await click(p,"菜单");
   await click(p,"读档");
-  await click(p,"读");
+  await p.locator(".save-row .primary").first().click();
+  await click(p,"确认载入");
   await p.waitForFunction(i=>window.__wa2?.idx===i,current.idx);
   await p.keyboard.press("b");
   assert.equal(await rewind(p).count(),MAX_LINES+1);
@@ -104,18 +106,21 @@ try {
   assert.equal(fork.history.filter(h=>h.stop?.cursor.kind==="choice").length,1);
   await click(branch,"菜单");
   await click(branch,"存档");
-  await click(branch,"存");
+  await branch.locator(".save-row .primary").first().click();
+  await branch.locator(".save-more").first().click();
   const wait=branch.waitForEvent("download");
   await click(branch,"导出");
   const content=readFileSync(await (await wait).path());
   const phone=await page(true);
   await phone.goto(base);
   await click(phone,"读档");
+  await click(phone,"导入与备份");
   await phone.locator('input[type="file"]').first().setInputFiles({name:"save.json",mimeType:"application/json",buffer:content});
   await click(phone,"确认载入");
   await phone.waitForFunction(()=>window.__wa2?.choices===2);
   await phone.keyboard.press("b");
   await click(phone,"重选");
+  await click(phone,"确认回退");
   await phone.waitForFunction(()=>window.__wa2?.choices===3);
   assert.deepEqual(await phone.evaluate(()=>window.__wa2.options),options);
   await phone.locator(".story-choices button").first().tap();
@@ -145,6 +150,7 @@ try {
   await line(novel);
   await novel.keyboard.press("b");
   await rewind(novel).nth(2).click();
+  await click(novel,"确认回退");
   await novel.waitForFunction(()=>window.__wa2?.paragraph===2);
   assert.equal((await read(novel)).idx,paragraph.idx);
   assert.equal(await novel.evaluate(()=>window.__wa2.line),text);

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { shallowRef, watchPostEffect } from "vue";
-import { bgUrl, getImage, loadManifest } from "../io/manifest";
+import { bgUrl, getImage, loadManifest } from "../../platforms/web/assets/manifest";
 import { titleSnow } from "../../engine/core/weather";
 import { WeatherParticles } from "../video/weatherParticles";
 

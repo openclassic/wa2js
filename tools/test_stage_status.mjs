@@ -3,7 +3,7 @@ import {mock} from "node:test";
 import {Stage} from "../src/output/video/stage.ts";
 import {Runner} from "../src/engine/core/runner.ts";
 import {configurePlates,FrameImages} from "../src/output/video/imageCache.ts";
-import {currentLoads,recentFailures} from "../src/output/io/loadStatus.ts";
+import {currentLoads,recentFailures} from "../src/platforms/web/assets/loadStatus.ts";
 import {applyOverlay} from "../src/engine/core/overlays.ts";
 
 let now=100,online=true;

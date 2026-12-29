@@ -11,6 +11,7 @@
 .save-library header h2 {margin-right:auto}
 .save-library header button,.save-tabs button,.save-pages button {padding:4px 12px}
 .save-tabs,.save-pages {display:flex;align-items:center;gap:6px;overflow-x:auto;padding:6px;white-space:nowrap;scroll-padding:6px}
+.save-tabs button,.save-pages > * {flex-shrink:0}
 .save-pages select {font:inherit;height:44px;padding:0 6px}
 .save-scroll {overflow:auto;scroll-padding:6px;padding:6px;overscroll-behavior:contain}
 .save-library footer {display:flex;align-items:center;justify-content:center;min-height:44px;color:var(--dim);font-size:14px}

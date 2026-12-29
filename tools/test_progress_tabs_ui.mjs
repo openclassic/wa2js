@@ -8,8 +8,8 @@ import {chromium} from "playwright-core";
 
 const server=createServer((req,res)=>{
   if(req.url==="/") return res.writeHead(200,{"Content-Type":"text/html"}).end(
-    '<script type="module">import * as s from "./output/io/store.ts";import * as p from "./output/io/profile.ts";import * as r from "./output/io/reading.ts";Object.assign(window,{s,p,r})</script>');
-  if(!/^\/(?:engine\/core|platforms\/web\/input|output\/(?:audio|io|video))\/[\w.]+\.ts$/.test(req.url)) return res.writeHead(404).end();
+    '<script type="module">import * as s from "./platforms/web/runtime.ts";import * as p from "./platforms/web/runtime.ts";import * as r from "./platforms/web/runtime.ts";Object.assign(window,{s,p,r})</script>');
+  if(!/^\/(?:engine\/(?:core|persistence|render|data|ports)|platforms\/web(?:\/(?:storage|assets|input))?|output\/(?:audio|video))\/[\w.]+\.ts$/.test(req.url)) return res.writeHead(404).end();
   try {
     const file=new URL("../src"+req.url,import.meta.url);
     res.writeHead(200,{"Content-Type":"text/javascript"}).end(stripTypeScriptTypes(readFileSync(file,"utf8")));

@@ -1,4 +1,4 @@
-import type { SaveBlob } from "../io/store";
+import type { SaveBlob } from "../../platforms/web/runtime";
 export interface LibraryProps {
   scenes: string[];
   current?: SaveBlob | null;

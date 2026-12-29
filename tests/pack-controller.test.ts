@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { ensurePackServiceWorker } from "../src/output/io/packReader";
+import { ensurePackServiceWorker } from "../src/platforms/web/assets/packReader";
 
 const scope = "https://example.test/g/wa2/";
 const scriptURL = scope + "pack-sw.js";

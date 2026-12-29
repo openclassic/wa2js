@@ -3,7 +3,7 @@ import {chromium,firefox,webkit} from "playwright-core";
 import assert from "node:assert/strict";
 import {existsSync,readFileSync} from "node:fs";
 import {newRoute} from "../src/engine/core/flow.ts";
-import {cursorAt} from "../src/output/io/store.ts";
+import {cursorAt} from "../src/platforms/web/runtime.ts";
 
 const base=process.env.BASE??"http://localhost:4174/";
 const chrome=process.env.CHROME??["C:/Program Files/Google/Chrome/Application/chrome.exe",

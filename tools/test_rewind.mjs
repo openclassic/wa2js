@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { cursorAt,exportSave,importSave,isSave } from "../src/output/io/store.ts";
+import { cursorAt,exportSave,importSave,isSave } from "../src/platforms/web/runtime.ts";
 import { defaultInputs,INPUT_KEY } from "../src/engine/core/inputPrefs.ts";
-import { backupProfile,previewProfile } from "../src/output/io/profile.ts";
+import { backupProfile,previewProfile } from "../src/platforms/web/runtime.ts";
 import { cleanText } from "../src/engine/core/text.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 import { MAX_LINES,MAX_UNITS,packHistory,unpackHistory } from "../src/engine/core/rewind.ts";

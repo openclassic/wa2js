@@ -13,9 +13,9 @@ import { newRoute } from "../src/engine/core/flow.ts";
 import { castAfterDialogue, entryPlate, frameAfterWait, indexedPlate, savedFrame, upcomingScene, voicedChapterExit } from "../src/output/video/lookahead.ts";
 import {indexPlates} from "./entry_plates.mjs";
 import {fileURLToPath} from "node:url";
-import { assetScope, bgUrl } from "../src/output/io/manifest.ts";
+import { assetScope, bgUrl } from "../src/engine/data/manifest.ts";
 import { Runner } from "../src/engine/core/runner.ts";
-import { SceneLibrary } from "../src/output/io/scenes.ts";
+import { SceneLibrary } from "../src/platforms/web/assets/scenes.ts";
 
 const digest=body=>"sha256-"+createHash("sha256").update(body).digest("base64");
 const script=id=>"scripts/root/"+id+".txt";

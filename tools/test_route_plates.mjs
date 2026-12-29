@@ -6,8 +6,8 @@ import {chromium} from "playwright-core";
 import {restoredPlate} from "../src/engine/core/cast.ts";
 import {newRoute} from "../src/engine/core/flow.ts";
 import {correctedStems,savedFrame} from "../src/output/video/lookahead.ts";
-import {bgUrl} from "../src/output/io/manifest.ts";
-import {cursorAt,isSave} from "../src/output/io/store.ts";
+import {bgUrl} from "../src/engine/data/manifest.ts";
+import {cursorAt,isSave} from "../src/platforms/web/runtime.ts";
 import {previewFast} from "./preview_fast.mjs";
 
 const data=file=>JSON.parse(readFileSync("public/data/"+file+".json"));
@@ -59,7 +59,7 @@ if(process.argv.includes("--browser")) {
           '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="100%" height="100%" fill="'+color+'"/></svg>'});
       });
       await page.goto(base);
-      await page.getByRole("button",{name:"自动档",exact:true}).click();
+      await page.getByRole("button",{name:/自动档/}).click();
       await page.waitForFunction(()=>{
         const ctx=document.querySelector(".stage canvas")?.getContext("2d");
         return ctx && ctx.getImageData(16,16,1,1).data[1]>245;

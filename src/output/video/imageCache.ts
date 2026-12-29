@@ -1,5 +1,5 @@
-import type {LoadFailure} from "../io/loadStatus.ts";
-import {effectiveType,network} from "../io/network.ts";
+import type {LoadFailure} from "../../platforms/web/assets/loadStatus.ts";
+import {effectiveType,network} from "../../platforms/web/assets/network.ts";
 
 // A detached Image shares both the eventual draw source and its in-flight
 // transfer with the stage. Archive names stay stable across WebP fallback.

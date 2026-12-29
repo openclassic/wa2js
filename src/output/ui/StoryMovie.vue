@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, shallowRef, watchPostEffect } from "vue";
-import { beginLoad } from "../io/loadStatus";
+import { beginLoad } from "../../platforms/web/assets/loadStatus";
 import { movieSkipped } from "./movieSkipped";
 import { attachVideoSource, type AttachedVideo } from "../video/hls";
 

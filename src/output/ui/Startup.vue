@@ -1,20 +1,11 @@
 <script setup lang="ts">
 import { onUnmounted, ref, shallowRef, watch, watchPostEffect } from "vue";
 import StartupMovie from "./StartupMovie.vue";
-import { notifyStorageChange } from "../io/storageEvents";
+import { loadStartup, saveStartup } from "../../platforms/web/runtime";
 import "./startup.css";
-const KEY = "wa2.startup";
-function readPreference() {
-  try {
-    return localStorage.getItem(KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
 const props = defineProps<{ src: string | null; firstVisit: boolean }>();
 const emit = defineEmits<{ active: [open: boolean] }>();
-const automatic = ref(readPreference());
+const automatic = ref(loadStartup());
 const open = ref(props.firstVisit && automatic.value && !!props.src);
 watch(open, (value) => emit("active", value), { immediate: true, flush: "sync" });
 onUnmounted(() => emit("active", false));
@@ -23,8 +14,7 @@ const notice = ref(false);
 const trigger = shallowRef<HTMLButtonElement>();
 function toggle() {
   try {
-    localStorage.setItem(KEY, automatic.value ? "0" : "1");
-    notifyStorageChange("settings", KEY);
+    saveStartup(!automatic.value);
     automatic.value = !automatic.value;
     notice.value = false;
   } catch {

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import ts from "typescript";
 import { drawBlended } from "../src/output/video/blend.ts";
-import { bgUrl } from "../src/output/io/manifest.ts";
+import { bgUrl } from "../src/engine/data/manifest.ts";
 
 // Separate factor pairs in the supplied renderers' 0x43df80 jump table.
 // D3DBLEND_ZERO=1, ONE=2, SRCCOLOR=3, INVSRCCOLOR=4,

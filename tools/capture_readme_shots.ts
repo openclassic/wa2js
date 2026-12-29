@@ -7,7 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Page } from "playwright-core";
 import type { Manifest } from "../src/engine/core/media.ts";
-import { bgUrl } from "../src/output/io/manifest.ts";
+import { bgUrl } from "../src/engine/data/manifest.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = join(REPO_ROOT, "docs/screenshots");

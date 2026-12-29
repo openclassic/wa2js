@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {newRoute} from "../src/engine/core/flow.ts";
 import {Runner} from "../src/engine/core/runner.ts";
-import {cursorAt,exportSave,importSave,resumeIndex,resumeSpeaker,validateReturnStack} from "../src/output/io/store.ts";
+import {cursorAt,exportSave,importSave,resumeIndex,resumeSpeaker,validateReturnStack} from "../src/platforms/web/runtime.ts";
 import {returnSites} from "./return_sites.mjs";
 import {cleanText} from "../src/engine/core/text.ts";
 

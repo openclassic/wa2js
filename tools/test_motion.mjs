@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { newRoute } from "../src/engine/core/flow.ts";
 import { cleanText } from "../src/engine/core/text.ts";
-import { exportSave, importSave } from "../src/output/io/store.ts";
+import { exportSave, importSave } from "../src/platforms/web/runtime.ts";
 import { previewFast } from "./preview_fast.mjs";
 
 const server = process.env.BASE ? null : await previewFast(0);

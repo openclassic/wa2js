@@ -1,12 +1,11 @@
-import { bgUrl, getImage, spriteUrl, type Manifest } from "../io/manifest.ts";
+import { bgUrl, getImage, spriteUrl, type Manifest } from "../../platforms/web/assets/manifest.ts";
 import { chapterPreview, imageFailure, interimPlate, retryImage } from "./imageCache.ts";
-import { beginLoad } from "../io/loadStatus.ts";
+import { beginLoad } from "../../platforms/web/assets/loadStatus.ts";
 import type { Runner } from "../../engine/core/runner.ts";
 import type { Chroma } from "../../engine/core/types.ts";
 import { shakeOffset } from "./shake.ts";
 import { WeatherField } from "./weatherField.ts";
 import { weatherSheets } from "../../engine/core/weather.ts";
-import { rememberArtwork } from "../io/gallery.ts";
 import { drawOverlays, prepareOverlays } from "./drawOverlays.ts";
 import { VISUAL_EPSILON_MS } from "../../engine/core/overlays.ts";
 import { paintExposure } from "./paintExposure.ts";
@@ -104,7 +103,8 @@ export { shakeOffset } from "./shake.ts";
 
 export class Stage {
   private readonly prioritizeAudio?:(runner:Runner,background:string)=>boolean;
-  constructor(prioritizeAudio?:(runner:Runner,background:string)=>boolean) { this.prioritizeAudio=prioritizeAudio; }
+  private artwork?:(chapter:string,image:string)=>void;
+  constructor(prioritizeAudio?:(runner:Runner,background:string)=>boolean,artwork?:(chapter:string,image:string)=>void) { this.artwork=artwork; this.prioritizeAudio=prioritizeAudio; }
   // Detached canvases can be discarded independently of the viewport.
   // Keep the drawing inputs instead of reading back full frames.
   private recover=false;
@@ -573,7 +573,7 @@ export class Stage {
       front:()=>field.above(ctx,ticks,field.behindActors),
     } : undefined);
     if (this.pendingArtwork && !document.hidden && (!this.fading || now > this.started)) {
-      rememberArtwork(scope, this.pendingArtwork);
+      this.artwork?.(scope, this.pendingArtwork);
       this.pendingArtwork = undefined;
     }
     this.outgoingRain?.above(ctx,dt,false);

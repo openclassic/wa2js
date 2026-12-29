@@ -13,9 +13,20 @@ function snapshot(base: string) {
 // Only the current history entry identifies the last resumable scene.
 // Never publish a player's position in the address bar or the share URL.
 const field = "__wa2Scene";
-let current: string | null = history.state?.[field] ?? null;
+let current: string | null = typeof history === "undefined" ? null : (history.state?.[field] ?? null);
 export const readerScene = () => current;
 export const legacyScene = () => /^#scene=([1235]\d{3}(?:_\d+)*)$/.exec(location.hash)?.[1];
+
+export function setChoiceNonce(value: string | null) {
+  const state = { ...history.state };
+  if (value === null) {
+    if (!state.__wa2Choice) return;
+    delete state.__wa2Choice;
+  } else state.__wa2Choice = value;
+  history.replaceState(Object.keys(state).length ? state : null, "");
+  // Closing a failed-load dialog can already have queued Back during reload.
+  if (retiring) retiring = snapshot(retiring.base);
+}
 
 export function setReaderScene(scene: string | null) {
   current = scene;

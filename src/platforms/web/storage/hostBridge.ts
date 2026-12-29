@@ -1,7 +1,7 @@
-import { loadManifest, type Manifest } from "./manifest.ts";
-import { exportProfileSnapshot, persistentProfileKeys, previewProfile } from "./profile.ts";
+import { loadManifest, type Manifest } from "../assets/manifest.ts";
+import { exportProfileSnapshot, persistentProfileKeys, previewProfile } from "../runtime.ts";
 
-export { notifyStorageChange, type StorageChangeDetail, type StorageChangeKind } from "./storageEvents.ts";
+export { notifyStorageChange, type StorageChangeDetail, type StorageChangeKind } from "./index.ts";
 
 let boundManifest: Manifest | null = null;
 

@@ -1,8 +1,8 @@
 import { calendarFiles } from "../../engine/core/calendar";
 import type { Runner } from "../../engine/core/runner";
 import type { GameSession, SceneWait } from "../../engine/core/session";
-import type { SceneLibrary } from "../io/scenes";
-import { assetScope, movieUrl, type Manifest } from "../io/manifest";
+import type { SceneLibrary } from "../../platforms/web/assets/scenes";
+import { assetScope, movieUrl, type Manifest } from "../../platforms/web/assets/manifest";
 import { audio } from "../audio/audio";
 import { preloadImage } from "./imageCache";
 import { InterludeLayer } from "./interlude";

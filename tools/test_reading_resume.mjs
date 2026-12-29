@@ -26,7 +26,7 @@ async function exercise(browser) {
   const errors=[];
   p.on("pageerror",error=>errors.push(error.message));
   const tap=(name,inPanel=p)=>inPanel.getByRole("button",{name,exact:true}).last().tap();
-  const body=p.locator(".novel-page .dialogue.revealed .dialogue-body");
+  const body=p.locator(".stage:not(.replica) .novel-page .dialogue.revealed .dialogue-body");
   const save=(slot="auto")=>p.evaluate(k=>JSON.parse(localStorage.getItem("wa2.save."+k)),slot);
   const settle=()=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
   const inspect=async()=>{
@@ -51,9 +51,10 @@ async function exercise(browser) {
     });
   };
   const menu=async(slot,action)=>{
-    await tap("菜单");
+    await p.keyboard.press("Escape");
     await tap(action+"档");
-    await tap(action,p.locator('[data-slot="'+slot+'"]'));
+    await p.locator('[data-slot="'+slot+'"] .primary').tap();
+    if(action==="读")await tap("确认载入");
     if(action==="存") { await tap("关闭"); await tap("继续"); }
     await p.locator(".menu-overlay").waitFor({state:"detached"});
     await p.waitForFunction(()=>!history.state?.__wa2Back);
@@ -108,7 +109,7 @@ async function exercise(browser) {
   const end=await checkEnd();
   await tap("菜单");
   await tap("设定");
-  const settings=p.getByRole("dialog",{name:"设定"});
+  const settings=p.getByRole("dialog",{name:"系统设置"});
   const size=settings.getByRole("slider",{name:"阅读字号"});
   await size.press("Home");
   await checkEnd();
@@ -129,6 +130,7 @@ async function exercise(browser) {
   await body.waitFor();
   await tap("阅读历史");
   await p.locator(".history-panel .rewind").nth(1).tap();
+  await tap("确认回退");
   await p.waitForFunction(()=>window.__wa2.paragraph===0);
   assert.deepEqual(await checkEnd(),end);
 
@@ -175,7 +177,7 @@ async function exercise(browser) {
   console.log(browser.browserType().name(),"novel mid-page, bottom, slots, auto, reload, rewind and reflow passed");
 }
 try {
-  for(const engine of [chromium,firefox]){
+  for(const engine of process.argv.includes("--chromium")?[chromium]:[chromium,firefox]){
     const browser=await engine.launch(engine===chromium?{executablePath:chrome}:{});
     try{await exercise(browser);} finally {await browser.close();}
   }

@@ -81,8 +81,10 @@ try {
   await choose(failed,3);
   await landed(failed,"2019");
   oneSelection(await read(failed),3);
+  await button(failed,"菜单").click();
   await button(failed,"读档").click();
-  await button(failed,"读").click();
+  await failed.locator('[data-slot="0"] .primary').click();
+  await button(failed,"确认载入").click();
   await choices(failed);
   assert.deepEqual(await marker(failed),[false,false,42]);
   await failed.context().close();
@@ -181,8 +183,10 @@ try {
     save.history=Array.from({length:200},(_,i)=>({speaker:null,text:i+"："+save.label.repeat(200)}));
     localStorage.setItem("wa2.save.0",JSON.stringify(save));
   });
+  await button(heavy,"菜单").click();
   await button(heavy,"读档").click();
-  await button(heavy,"读").click();
+  await heavy.locator('[data-slot="0"] .primary').click();
+  await button(heavy,"确认载入").click();
   await heavy.waitForFunction(()=>!history.state?.__wa2Back && window.__wa2.choices===3 &&
     JSON.parse(localStorage.getItem("wa2.save.auto")).history.length===200);
   await heavy.evaluate(()=>document.activeElement.blur());
@@ -246,7 +250,7 @@ try {
     if (mode==="mismatch") await p.evaluate(()=>history.replaceState({__wa2Scene:"2019",unrelated:42},""));
     await p.reload();
     await choices(p);
-    assert.deepEqual(await marker(p),[false,false,42]);
+    assert.deepEqual(await marker(p),[false,false,42],mode);
     assert.equal((await read(p)).route.trail,undefined);
     await p.context().close();
   }

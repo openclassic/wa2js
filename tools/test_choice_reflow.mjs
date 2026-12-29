@@ -5,7 +5,7 @@ import {readFileSync,existsSync} from "node:fs";
 import {chromium,firefox,webkit} from "playwright-core";
 import {createServer} from "vite-plus";
 import {newRoute} from "../src/engine/core/flow.ts";
-import {cursorAt} from "../src/output/io/store.ts";
+import {cursorAt} from "../src/platforms/web/runtime.ts";
 
 const server=process.env.BASE ? null : await createServer({
   logLevel:"error",server:{host:"127.0.0.1",port:0,hmr:false,watch:null}

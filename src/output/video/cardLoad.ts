@@ -1,5 +1,5 @@
 import {imageFailure,retryImage} from "./imageCache.ts";
-import {beginLoad} from "../io/loadStatus.ts";
+import {beginLoad} from "../../platforms/web/assets/loadStatus.ts";
 
 // The date and chapter cards share the frame cache. A slow sheet can be
 // retried while this particular card is visible, never after it is skipped.

@@ -4,9 +4,9 @@ import GalleryPhoto from "./GalleryPhoto.vue";
 import StoryMovie from "./StoryMovie.vue";
 import { extraSeries } from "../../engine/core/extras";
 import { audio } from "../audio/audio";
-import { replayGroups, gallery, type Chapter } from "../io/gallery";
-import { assetScope, movieUrl, type Manifest } from "../io/manifest";
-import { readAuto } from "../io/store";
+import { replayGroups, gallery, type Chapter } from "../../platforms/web/runtime";
+import { assetScope, movieUrl, type Manifest } from "../../platforms/web/assets/manifest";
+import { readAuto } from "../../platforms/web/runtime";
 import { trapTab } from "../../platforms/web/input/focus";
 import "./gallery.css";
 

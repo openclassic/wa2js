@@ -1,4 +1,4 @@
-import {bgUrl,getImage,soundUrl,type Manifest} from "../io/manifest.ts";
+import {bgUrl,getImage,soundUrl,type Manifest} from "../../platforms/web/assets/manifest.ts";
 import {preloadImage,preparedImages} from "./imageCache.ts";
 import {CardLoad} from "./cardLoad.ts";
 import {audio} from "../audio/audio.ts";

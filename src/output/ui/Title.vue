@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { onExternal, onChange } from "../../platforms/web/storage";
 import { computed, ref, shallowRef, watchPostEffect, onMounted, onUnmounted } from "vue";
-import { gameFlags, readAuto, type SaveBlob } from "../io/store";
+import { gameFlags, readAuto, type SaveBlob } from "../../platforms/web/runtime";
 import { completion, chapterOf } from "../../engine/core/endings";
 import { extraSeries } from "../../engine/core/extras";
 import SaveDialog from "./SaveDialog.vue";
@@ -37,14 +38,8 @@ function refresh() {
   auto.value = readAuto();
   flags.value = gameFlags();
 }
-onMounted(() => {
-  window.addEventListener("storage", refresh);
-  window.addEventListener("wa2:storage-change", refresh);
-});
-onUnmounted(() => {
-  window.removeEventListener("storage", refresh);
-  window.removeEventListener("wa2:storage-change", refresh);
-});
+onUnmounted(onExternal(refresh));
+onUnmounted(onChange(refresh));
 const bank = auto.value && auto.value.scene < "2001" ? "ic" : "root";
 const stem = "assets/bgs/" + bank + "/T0000";
 type Panel = "load" | "extra" | "chapter";

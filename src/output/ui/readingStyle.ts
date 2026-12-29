@@ -1,4 +1,4 @@
-import type { Settings } from "../io/store";
+import type { Settings } from "../../platforms/web/runtime";
 export type Typography = Pick<Settings, "textSize" | "fontFamily" | "lineSpacing" | "dialogOpacity">;
 
 export function readingStyle(s: Typography) {

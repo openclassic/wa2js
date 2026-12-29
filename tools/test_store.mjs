@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { newRoute } from "../src/engine/core/flow.ts";
-import { checkpoints, cursorAt, exportSave, importSave, readAuto, readSave, resumeIndex, writeAuto, writeSave } from "../src/output/io/store.ts";
+import { checkpoints, cursorAt, exportSave, importSave, readAuto, readSave, resumeIndex, writeAuto, writeSave } from "../src/platforms/web/runtime.ts";
 
 const data = new Map();
 let blocked;

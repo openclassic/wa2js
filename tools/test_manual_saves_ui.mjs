@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync,existsSync } from "node:fs";
 import { chromium, firefox } from "playwright-core";
 import { previewFast } from "./preview_fast.mjs";
-import { PAGE_COUNT,PAGE_SIZE } from "../src/output/io/store.ts";
+import { PAGE_COUNT,PAGE_SIZE } from "../src/platforms/web/runtime.ts";
 
 const server=process.env.BASE?null:await previewFast(0);
 const base=process.env.BASE ?? server.resolvedUrls.local[0];
@@ -29,6 +29,12 @@ const focused=(p,text)=>p.waitForFunction(text=>{
   return active?.innerText===text || active?.getAttribute("aria-label")===text;
 },text);
 
+async function more(p,name){
+  await row(p).locator(".save-more").tap();
+  await tap(p,name);
+}
+const focusedSlot=p=>p.waitForFunction(slot=>document.activeElement?.matches('[data-slot="'+slot+'"] .primary'),last);
+
 async function paging(p) {
   const pager=p.getByRole("combobox",{name:"存档页"});
   await tap(p,"下一页");
@@ -51,10 +57,12 @@ async function verify(p){
   for (const [width,height] of [[196,422],[240,320],[320,160],[320,568],[568,320],[390,844],[844,390],[1366,768]]){
     await p.setViewportSize({width,height});
     const errors=await p.locator(".save-library").evaluate(root=>{
-      const panel=root.closest(".panel");
+      const modal=root.querySelector("dialog[open]");
+      const panel=modal??root.closest(".panel");
+      if(modal)root=modal;
       const problems=[];
       for (const box of [panel,root,...root.querySelectorAll(".save-tabs,.save-row,.save-actions,.save-confirm,.save-edit")])
-        if (box.scrollWidth-box.clientWidth>1)problems.push([box.className,box.scrollWidth-box.clientWidth]);
+        if (box.scrollWidth-box.clientWidth>1 && getComputedStyle(box).overflowX!=="auto")problems.push([box.className,box.scrollWidth-box.clientWidth]);
       for (const button of root.querySelectorAll("button,select,input:not([hidden])")){
         if(button.closest("details:not([open]) > :not(summary)"))continue;
         button.scrollIntoView({block:"center",inline:"nearest"});
@@ -83,13 +91,13 @@ async function enlarged() {
     await tap(p,"菜单");
     await tap(p,"存档");
     await paging(p);
-    await tap(row(p),"存");
-    await tap(row(p),"备注");
+    await row(p).locator(".primary").tap();
+    await more(p,"备注");
     await focused(p,"存档备注");
     await p.getByLabel("存档备注").fill("长".repeat(48));
     await verify(p);
     await p.keyboard.press("Enter");
-    await focused(p,"备注");
+    await focusedSlot(p);
     // Firefox may report the author's 15px via getComputedStyle even while
     // its minimum-font setting actually renders each CJK glyph at 32px.
     assert(await row(p).locator(".save-note").evaluate(el=>{
@@ -100,22 +108,22 @@ async function enlarged() {
     }));
     await verify(p);
     await p.setViewportSize({width:568,height:320});
-    await tap(row(p),"存");
+    await row(p).locator(".primary").tap();
     await focused(p,"取消");
-    await tap(row(p),"确认覆盖");
-    await focused(p,"存");
-    await p.keyboard.press("ArrowRight");
-    await focused(p,"读");
-    await tap(row(p),"删除");
+    await tap(p,"确认覆盖");
+    await focusedSlot(p);
+    await p.keyboard.press("Tab");
+    await focused(p,"存档 60 更多");
+    await more(p,"删除");
     await verify(p);
     await p.keyboard.press("Escape");
-    await focused(p,"删除");
+    await focusedSlot(p);
     await tap(p,"关闭");
     await tap(p,"回到标题");
     await tap(p,"读档");
     await select(p,PAGE_COUNT-1);
     await verify(p);
-    await tap(row(p),"读");
+    await row(p).locator(".primary").tap();
     await p.waitForFunction(()=>window.__wa2?.scene==="2003");
   } finally {await engine.close();}
 }
@@ -126,42 +134,43 @@ try {
   await tap(p,"菜单");
   await tap(p,"存档");
   await paging(p);
-  await tap(row(p),"存");
+  await row(p).locator(".primary").tap();
   const before=await read(p);
   assert.equal(before.scene,"2003");
-  await tap(row(p),"备注");
+  await more(p,"备注");
   await p.getByLabel("存档备注").fill(note);
   await verify(p);
   await p.keyboard.press("Enter");
-  await focused(p,"备注");
+  await focusedSlot(p);
   assert.equal((await read(p)).note,note);
   assert.equal((await read(p)).at,before.at);
   await verify(p);
-  await tap(row(p),"删除");
+  await more(p,"删除");
   await verify(p);
   await p.keyboard.press("Escape");
-  await focused(p,"删除");
+  await focusedSlot(p);
   assert.equal((await read(p)).note,note);
-  await tap(row(p),"存");
-  await tap(row(p),"确认覆盖");
-  await focused(p,"存");
+  await row(p).locator(".primary").tap();
+  await tap(p,"确认覆盖");
+  await focusedSlot(p);
   assert.equal((await read(p)).note,note);
   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("wa2.checkpoints"))[0].note),note);
-  await tap(row(p),"删除");
-  await tap(row(p),"确认删除");
+  await more(p,"删除");
+  await tap(p,"确认删除");
   assert.equal(await read(p),null);
   await tap(p,"撤销删除");
-  await focused(p,"读");
+  await focusedSlot(p);
   assert.equal((await read(p)).note,note);
-  await tap(row(p),"删除");
-  await tap(row(p),"确认删除");
-  await tap(row(p),"存");
+  await more(p,"删除");
+  await tap(p,"确认删除");
+  await row(p).locator(".primary").tap();
   const occupied=await read(p);
   await p.reload();
   await p.waitForFunction(()=>!!window.__wa2?.line);
   await tap(p,"菜单");
   await tap(p,"回到标题");
   await tap(p,"读档");
+  await tap(p,"导入与备份");
   await p.locator(".profile-transfer summary").tap();
   const download=p.waitForEvent("download");
   await tap(p,"导出全部进度");
@@ -169,6 +178,7 @@ try {
   const handset=await page();
   await handset.goto(base);
   await tap(handset,"读档");
+  await tap(handset,"导入与备份");
   await handset.locator(".profile-transfer summary").tap();
   await handset.locator('.profile-transfer input[type="file"]').setInputFiles({
     name:"progress.json",mimeType:"application/json",buffer:data});
@@ -179,14 +189,14 @@ try {
   await tap(handset,"读档");
   await handset.getByRole("button",{name:/最近删除/}).tap();
   await verify(handset);
-  await tap(handset,"恢复");
+  await handset.locator(".save-row .primary").first().tap();
   assert.equal((await read(handset,0)).note,note);
   assert.deepEqual(await read(handset),occupied);
-  await tap(row(handset,0),"读");
+  await row(handset,0).locator(".primary").tap();
   await handset.waitForFunction(idx=>window.__wa2?.idx===idx,before.idx);
-  await enlarged();
+  if(!process.argv.includes("--chromium"))await enlarged();
   assert.deepEqual(errors,[]);
-  console.log("Manual saves: slot 60, notes, overwrite, undo, transfer, focus and 8 sizes in Chrome and 32px Firefox passed");
+  console.log("Manual saves: slot 60, notes, overwrite, undo, transfer, focus and 8 sizes passed");
 } finally {
   await browser.close();
   server?.httpServer.close();

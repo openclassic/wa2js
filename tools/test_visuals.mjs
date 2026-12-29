@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
-import { spriteUrl, bgUrl, assetScope } from "../src/output/io/manifest.ts";
+import { spriteUrl, bgUrl, assetScope } from "../src/engine/data/manifest.ts";
 import { Runner } from "../src/engine/core/runner.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 import { grade, characterCenter } from "../src/output/video/stage.ts";

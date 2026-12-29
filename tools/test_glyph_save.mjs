@@ -2,12 +2,12 @@
 // Exercise single-slot imports and the same profile validator used by sync.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {cursorAt,exportSave,importSave,isSave} from "../src/output/io/store.ts";
+import {cursorAt,exportSave,importSave,isSave} from "../src/platforms/web/runtime.ts";
 import {newRoute} from "../src/engine/core/flow.ts";
 import {cleanText} from "../src/engine/core/text.ts";
 import {Runner} from "../src/engine/core/runner.ts";
 import {packHistory,unpackHistory} from "../src/engine/core/rewind.ts";
-import {previewProfile} from "../src/output/io/profile.ts";
+import {previewProfile} from "../src/platforms/web/runtime.ts";
 
 const read=path=>readFileSync(new URL("../public/"+path,import.meta.url),"utf8");
 const scene="3103",scenes=[scene];

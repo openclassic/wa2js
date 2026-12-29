@@ -1,7 +1,7 @@
 /** Script audit plus optional browser compositing test using synthetic colours only. */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { bgUrl } from "../src/output/io/manifest.ts";
+import { bgUrl } from "../src/engine/data/manifest.ts";
 import { maskName } from "../src/engine/core/mask.ts";
 import { maskAlpha } from "../src/output/video/transitions.ts";
 import { Runner } from "../src/engine/core/runner.ts";

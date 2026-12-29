@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { extname } from "node:path";
 import { gzipSync } from "node:zlib";
-import type { PackEncoding, PackFileTuple, PackIndex } from "../../src/output/io/packReader.ts";
+import type { PackEncoding, PackFileTuple, PackIndex } from "../../src/platforms/web/assets/packReader.ts";
 import type { ChunkGroup, ChunkSummary } from "./types.ts";
 
 const COMPRESSIBLE_EXTENSIONS = new Set([

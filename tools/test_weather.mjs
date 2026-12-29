@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { bgUrl } from "../src/output/io/manifest.ts";
+import { bgUrl } from "../src/engine/data/manifest.ts";
 import { drawRain } from "../src/output/video/drawOverlays.ts";
 import { shakeOffset } from "../src/output/video/stage.ts";
 import { Runner } from "../src/engine/core/runner.ts";

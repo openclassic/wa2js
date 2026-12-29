@@ -1,13 +1,14 @@
 <script setup lang="ts">
+import { onChange } from "./platforms/web/storage";
 import { onMounted, onUnmounted, watch, watchEffect, shallowRef, ref, onErrorCaptured, nextTick } from "vue";
-import { getInputPrefs, saveInputPrefs } from "./platforms/web/input/input";
+import { getInputPrefs, saveInputPrefs, reloadInputPrefs } from "./platforms/web/input/input";
 import Controls from "./output/ui/Controls.vue";
 import BootScreen from "./output/ui/BootScreen.vue";
 import { selectMovieVariants } from "./output/video/hls";
-import { loadManifest, movieUrl, type Manifest } from "./output/io/manifest";
-import { installHostBridge } from "./output/io/hostBridge";
-import { SceneLibrary } from "./output/io/scenes";
-import { clearPendingChoice, pendingChoice, type PendingChoice } from "./output/io/pendingChoice";
+import { loadManifest, movieUrl, type Manifest } from "./platforms/web/assets/manifest";
+import { installHostBridge } from "./platforms/web/storage/hostBridge";
+import { SceneLibrary } from "./platforms/web/assets/scenes";
+import { clearPendingChoice, pendingChoice, type PendingChoice } from "./platforms/web/runtime";
 import { permitsPreload, watchPreload } from "./output/video/lookahead";
 import { audio } from "./output/audio/audio";
 import { TitleBgmController } from "./output/audio/titleBgm";
@@ -18,7 +19,7 @@ import {
   resumeTab,
   saveSettings,
   type Settings,
-} from "./output/io/store";
+} from "./platforms/web/runtime";
 import GameView from "./output/ui/GameView.vue";
 import { legacyScene, readerScene, setReaderScene } from "./platforms/web/input/browserBack";
 import Title from "./output/ui/Title.vue";
@@ -36,7 +37,7 @@ const start = shallowRef<{
   session: number;
   scene: string;
   idx: number;
-  blob?: import("./output/io/store").SaveBlob | null;
+  blob?: import("./platforms/web/runtime").SaveBlob | null;
 } | null>(null);
 
 let titleLibrary: SceneLibrary | undefined;
@@ -169,16 +170,16 @@ onMounted(() => {
     parked = false;
     onVis();
   };
-  const onStorageChange = (event: Event) => {
-    const detail = (event as CustomEvent<{ kind?: string }>).detail;
+  const offChange = onChange((detail) => {
     if (detail?.kind === "import") {
+      reloadInputPrefs();
       settings.value = loadSettings();
       dirty.value = inputDirty.value = false;
     }
-  };
+  });
   window.addEventListener("pagehide", hide);
   window.addEventListener("pageshow", show);
-  window.addEventListener("wa2:storage-change", onStorageChange);
+
   document.addEventListener("visibilitychange", onVis);
   // A restored tab or cold Title load may have been opened without a user gesture.
   const unlock = () => {
@@ -192,7 +193,7 @@ onMounted(() => {
     document.removeEventListener("visibilitychange", onVis);
     window.removeEventListener("pagehide", hide);
     window.removeEventListener("pageshow", show);
-    window.removeEventListener("wa2:storage-change", onStorageChange);
+    offChange();
     document.removeEventListener("pointerup", unlock, true);
     document.removeEventListener("keydown", unlock, true);
     document.removeEventListener("click", unlock, true);
@@ -202,7 +203,7 @@ onMounted(() => {
 function begin(
   scene: string,
   idx = 0,
-  blob?: import("./output/io/store").SaveBlob | null,
+  blob?: import("./platforms/web/runtime").SaveBlob | null,
   selection?: PendingChoice,
 ) {
   titleBgm.stop();

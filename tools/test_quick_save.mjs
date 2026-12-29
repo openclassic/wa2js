@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { defaultInputs, inputPrefs, isInputPrefs, INPUT_KEY } from "../src/engine/core/inputPrefs.ts";
-import { QUICK_KEY } from "../src/output/io/store.ts";
+import { QUICK_KEY } from "../src/platforms/web/runtime.ts";
 import { previewFast } from "./preview_fast.mjs";
 import { beforeStop } from "./story_fixture.mjs";
 
@@ -28,6 +28,7 @@ const button=(p,name)=>p.getByRole("button",{name,exact:true});
 const read=(p,key)=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
 const profile=async p=>{
   await button(p,"读档").click();
+  await button(p,"导入与备份").click();
   await p.locator(".profile-transfer summary").click();
 };
 async function page(mobile) {
@@ -68,7 +69,7 @@ try {
   assert.equal(await read(p,QUICK_KEY),null);
   await press("Escape");
   await button(p,"存档").click();
-  await button(p,"存").first().click();
+  await p.locator(".save-row .primary").first().click();
   const manual=await read(p,"wa2.save.0");
   assert.equal(manual.scene,"2003");
   await press("Escape");
@@ -80,7 +81,7 @@ try {
   await beforeStop(p);
   await press("Space");
   await waitChoices(p);
-  const choices=await p.locator(".story-choices button").allTextContents();
+  const choices=await p.locator(".story-choices button > span").allTextContents();
   await p.evaluate(()=>{
     const write=Storage.prototype.setItem;
     Storage.prototype.setItem=function(key,value){
@@ -113,13 +114,15 @@ try {
   await press("l");
   await waitChoices(p);
   assert.deepEqual((await read(p,"wa2.save.auto")).route,decision.route);
-  assert.deepEqual(await p.locator(".story-choices button").allTextContents(),choices);
+  assert.deepEqual(await p.locator(".story-choices button > span").allTextContents(),choices);
+  assert.equal(await p.locator(".story-choices button").nth(1).locator("small").textContent(),"已选过");
   assert.deepEqual((await backups())[0].route,later.route);
   assert((await backups())[0].at>later.at,"stale autosave replaced the current return point");
   await press("Escape");
   await button(p,"读档").click();
   await button(p,"自动与备份").click();
-  await p.getByRole("group",{name:"备份 1",exact:true}).getByRole("button",{name:"读",exact:true}).click();
+  await p.locator(".primary").filter({hasText:"备份 1"}).click();
+  await button(p,"确认载入").click();
   await waitLine(p,"2501");
   await press("Escape");
   await button(p,"回到标题").click();
@@ -152,14 +155,15 @@ try {
   assert.deepEqual(await read(phone,QUICK_KEY),decision);
   const tap=name=>button(phone,name).tap();
   await tap("读档");
-  await tap("快速读档");
+  await tap("快速");
+  await phone.locator(".save-row .primary").tap();
   await waitChoices(phone);
   await phone.keyboard.press("q");
   await phone.locator(".backlog-overlay").waitFor();
   await phone.keyboard.press("Escape");
   await tap("菜单");
   await tap("设定");
-  await tap("手势与按键");
+  await phone.getByRole("tab",{name:"操作"}).tap();
   const select=(name,value)=>phone.getByRole("combobox",{name,exact:true}).selectOption(value);
   await select("快速存档","z");
   await select("快速读档","x");

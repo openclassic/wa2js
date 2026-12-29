@@ -7,7 +7,7 @@ import {chromium} from "playwright-core";
 import {Runner} from "../src/engine/core/runner.ts";
 import {newRoute} from "../src/engine/core/flow.ts";
 import {restoreCast} from "../src/engine/core/cast.ts";
-import {cursorAt,isSave,exportSave,importSave} from "../src/output/io/store.ts";
+import {cursorAt,isSave,exportSave,importSave} from "../src/platforms/web/runtime.ts";
 
 const scenario=JSON.parse(readFileSync("public/data/scenario/1003.json"));
 const script=readFileSync("public/data/scripts/root/1003.txt","utf8");

@@ -6,7 +6,7 @@ import {createHash} from "node:crypto";
 import {chromium} from "playwright-core";
 import {Runner} from "../src/engine/core/runner.ts";
 import {newRoute} from "../src/engine/core/flow.ts";
-import {cursorAt} from "../src/output/io/store.ts";
+import {cursorAt} from "../src/platforms/web/runtime.ts";
 
 const base=process.env.BASE??"http://127.0.0.1:4174/";
 const chrome=process.env.CHROME??["C:/Program Files/Google/Chrome/Application/chrome.exe",

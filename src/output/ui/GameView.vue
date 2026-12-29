@@ -14,16 +14,14 @@ import { bindGameKeys } from "../../platforms/web/input/bindings";
 import type { Runner } from "../../engine/core/runner";
 import type { GameAction, Panel } from "../../engine/core/actions";
 import { GameSession } from "../../engine/core/session";
-import { SceneLibrary } from "../io/scenes";
+import { SceneLibrary } from "../../platforms/web/assets/scenes";
 import SceneStatus, { type SceneRequest } from "./SceneStatus.vue";
 import StoryMovie from "./StoryMovie.vue";
 import { useAutoRead } from "./useAutoRead";
 import LoadIndicator from "./LoadIndicator.vue";
-import { beginLoad, clearLoads, recentFailures } from "../io/loadStatus";
-import { updateThumbnail } from "../io/thumbnails";
-import { bindReading, markRead, hasRead } from "../io/reading";
+import { beginLoad, clearLoads, recentFailures } from "../../platforms/web/assets/loadStatus";
 import { audio } from "../audio/audio";
-import { assetScope, sceneryPreview } from "../io/manifest";
+import { assetScope, sceneryPreview } from "../../platforms/web/assets/manifest";
 import {
   entryPlate,
   indexedPlate,
@@ -44,28 +42,14 @@ import {
 } from "../video/imageCache";
 import { quickScenery, rememberQuickScenery } from "../video/quickScenery";
 import { Stage } from "../video/stage";
-import { bindGallery } from "../io/gallery";
 import { paintExposure } from "../video/paintExposure";
 import { InterludeLayer } from "../video/interlude";
 import { captureSound, prepareRestore, restoreSound } from "../audio/sound";
-import type { Manifest } from "../io/manifest";
+import type { Manifest } from "../../platforms/web/assets/manifest";
 
-import {
-  gameFlags,
-  progressSession,
-  readAuto,
-  readQuick,
-  rememberTab,
-  unlock,
-  type SaveBlob,
-  writeAuto,
-  writeCheckpoint,
-  writeQuick,
-  writeSave,
-  type Settings,
-} from "../io/store";
-import { noteChoice, noteSelection } from "../io/journey";
-import { clearPendingChoice, rememberChoice, type PendingChoice } from "../io/pendingChoice";
+import { persistence, type Settings, type SaveBlob, type PendingChoice } from "../../platforms/web/runtime";
+import { capture } from "../../platforms/web/storage/thumbnails";
+import { sessionProgress, staleMessage } from "../../engine/app/sessionProgress";
 
 interface Props {
   manifest: Manifest;
@@ -90,7 +74,7 @@ const props = defineProps<Props>();
 // A keyed GameView owns one raw session and one renderer for its entire lifetime.
 // Only session notifications invalidate the template, never individual frame writes.
 const { manifest } = props;
-const profile = progressSession();
+
 const canvasRef = shallowRef<HTMLCanvasElement | null>(null);
 const readingRef = shallowRef<InstanceType<typeof ReadingLayer> | null>(null);
 const buffering = ref<string | null>(null);
@@ -101,7 +85,19 @@ let redraw = true;
 const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 const errors = ref<string[]>([]);
 const stale = ref(false);
-const staleMessage = "存档资料已在其他页面更换，请重新加载本页后再保存。";
+const progress = sessionProgress(persistence, manifest, {
+  replay: props.replay,
+  stale: (value) => {
+    stale.value = value;
+  },
+  scene: setReaderScene,
+  capture: async () =>
+    renderer?.frameReady && !renderer.loadingLayers && !renderer.loadingPlate && canvasRef.value
+      ? capture(canvasRef.value)
+      : undefined,
+  scenery: (point) => rememberQuickScenery(manifest, point),
+});
+onUnmounted(progress.dispose);
 function reload() {
   setReaderScene(null);
   location.reload();
@@ -132,10 +128,6 @@ function createSession(): GameSession {
   let prepared: ReturnType<typeof prepareRestore>;
   let first: string | undefined;
   let warmWait: ((elapsed: number) => void) | undefined;
-  const currentProfile = () => {
-    stale.value = profile < 0 || profile !== progressSession();
-    return !stale.value;
-  };
   const canWarm = (): boolean => !game.skip && !game.panel;
   const game: GameSession = new GameSession(
     {
@@ -174,51 +166,11 @@ function createSession(): GameSession {
       effectBusy: (channel) => audio.effectBusy(channel),
       effectPending: (channel) => audio.effectPending(channel),
       channelActive: (key) => audio.channelActive(key),
-      flags: gameFlags,
-      singleScene: props.replay,
-      hasRead,
+      ...progress.ports,
       cancelMovieHandoff: () => {
         movieHandoff.cancel();
         buffering.value = null;
       },
-      ...(props.replay
-        ? {}
-        : {
-            unlock: (flags) => unlock(flags, profile),
-            markRead,
-            noteChoice: (save) => (currentProfile() ? noteChoice(save) : undefined),
-            noteSelection: (route, save, choice) => {
-              if (currentProfile()) noteSelection(route, save, choice);
-            },
-            rememberChoice: (save, trail) => currentProfile() && rememberChoice(manifest, save, trail),
-            clearChoice: clearPendingChoice,
-            autosave: (save, preserve) => {
-              if (!currentProfile()) return false;
-              setReaderScene(save.scene);
-              return writeAuto(save, preserve);
-            },
-            updateOffset: (previous, next) =>
-              readAuto()?.at !== previous.at || (currentProfile() && writeAuto(next)),
-            save: (slot, point) => {
-              if (!currentProfile()) throw new Error(staleMessage);
-              if (!writeSave(slot, point)) return false;
-              updateThumbnail(
-                slot,
-                point.at,
-                renderer?.frameReady && !renderer.loadingLayers && !renderer.loadingPlate
-                  ? canvasRef.value
-                  : null,
-              );
-              return true;
-            },
-            readQuick,
-            checkpoint: (point) => currentProfile() && writeCheckpoint(point),
-            writeQuick: (point) => {
-              if (!currentProfile() || !writeQuick(point)) return false;
-              rememberQuickScenery(manifest, point);
-              return true;
-            },
-          }),
       async loadScene(id, blob, transition) {
         preload.enter(id, !!blob);
         pending?.abort();
@@ -344,7 +296,7 @@ watch(
 const dispatch = (action: GameAction) => {
   if (props.replay) {
     if (action.type === "openPanel" && action.panel !== "history") return props.onExit();
-    if (action.type === "quickSave" || action.type === "quickLoad") return;
+    if (!progress.allows(action)) return;
   }
   return session.dispatch(action);
 };
@@ -370,7 +322,7 @@ function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.save();
   const ascp = assetScope(manifest, runner.scene);
-  const stage = (renderer ??= new Stage());
+  const stage = (renderer ??= new Stage(undefined, progress.artwork));
   const bgUrls = frameImages.draw(() => {
     const bgUrls = stage.draw(
       ctx,
@@ -545,11 +497,7 @@ function startLoop() {
     cv?.removeEventListener("contextrestored", restored);
   };
 }
-const saveTab = () => {
-  if (props.replay) return;
-  const saved = session.suspend();
-  rememberTab(profile >= 0 && profile === progressSession() ? saved : null);
-};
+const saveTab = () => progress.suspend(() => session.suspend());
 const background = () => {
   if (document.hidden) saveTab();
 };
@@ -564,8 +512,6 @@ const debug = window as Window & {
   __wa2LoadFailures?: typeof recentFailures;
 };
 onMounted(() => {
-  onUnmounted(bindGallery(props.replay ? null : profile));
-  onUnmounted(bindReading(profile));
   onUnmounted(bindGameKeys(session, dispatch));
   onUnmounted(bindController(session, dispatch));
   onUnmounted(startLoop());

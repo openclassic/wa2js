@@ -3,7 +3,7 @@ import {chromium} from "playwright-core";
 import {existsSync,readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {newRoute} from "../src/engine/core/flow.ts";
-import {isSave,cursorAt} from "../src/output/io/store.ts";
+import {isSave,cursorAt} from "../src/platforms/web/runtime.ts";
 const {ops}=JSON.parse(readFileSync("public/data/scenario/1005.json"));
 const lines=readFileSync("public/data/scripts/root/1005.txt","utf8").split(",");
 const save={scene:"1005",scope:"root",idx:4011,version:1,route:newRoute(),cursor:cursorAt(ops[4011]),

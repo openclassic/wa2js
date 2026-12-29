@@ -1,12 +1,12 @@
-import { assetScope, bgUrl, musicUrls, soundUrl, spriteUrl, voiceUrl, type Manifest } from "../io/manifest.ts";
+import { assetScope, bgUrl, musicUrls, soundUrl, spriteUrl, voiceUrl, type Manifest } from "../../platforms/web/assets/manifest.ts";
 import type { BnrRec } from "../../engine/core/types.ts";
 import { maskName } from "../../engine/core/mask.ts";
 import type { Runner } from "../../engine/core/runner.ts";
 import type { Scenario } from "../../engine/core/flow.ts";
-import type { SaveBlob } from "../io/store.ts";
+import type { SaveBlob } from "../../platforms/web/runtime.ts";
 import { correctedStems } from "../../engine/core/cast.ts";
 
-import {effectiveType,network} from "../io/network.ts";
+import {effectiveType,network} from "../../platforms/web/assets/network.ts";
 
 export function permitsPreload(movie=false) {
   const connection=network();

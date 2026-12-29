@@ -45,8 +45,9 @@ try {
   assert.deepEqual(await position(),paused);
   await p.evaluate(()=>window.__wa2Audio.resume());
   await p.waitForFunction(()=>window.__wa2Audio.state().ctx==="running");
+  await click("菜单");
   await click("存档");
-  await click("存");
+  await p.locator(".save-row .primary").first().click();
   const save=await p.evaluate(()=>JSON.parse(localStorage.getItem("wa2.save.0")));
   const cursor=save.sound.bgm.position;
   assert.equal(cursor.part,0);
@@ -68,9 +69,11 @@ try {
   const duration=clips.find(b=>joined(first,b)).duration;
   const waitBgm=()=>p.waitForFunction(duration=>window.played.some(c=>c.loop && c.duration===duration),duration);
   const load=async i=>{
+    if (!await p.locator(".reading-menu").isVisible()) await click("菜单");
     await click("读档");
     await p.evaluate(()=>{window.played=[]});
-    await click("读",i);
+    await p.locator(".save-row .primary").nth(i).click();
+    await click("确认载入");
     await waitBgm();
     return p.evaluate(()=>window.played);
   };
@@ -93,6 +96,7 @@ try {
   await p.keyboard.press("b");
   await p.evaluate(()=>{window.played=[]});
   await p.locator(".rewind").nth(1).click();
+  await click("确认回退");
   await waitBgm();
   assert.equal(await p.evaluate(duration=>window.played.find(c=>c.duration===duration).offset,duration),
     checkpoint.sound.bgm.position.seconds);

@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import type { PackIndex } from "../src/output/io/packReader.ts";
+import type { PackIndex } from "../src/platforms/web/assets/packReader.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_DIST = join(REPO_ROOT, "dist-pack/gameroom-default-sample");

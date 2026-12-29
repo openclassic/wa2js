@@ -1,7 +1,7 @@
 import {preloadImage,preloadPreview} from "./imageCache.ts";
 import {entryCast,entryPlate,indexedPlate,permitsPreload,permitsConstrainedPreload,type Destination} from "./lookahead.ts";
-import type {Manifest} from "../io/manifest.ts";
-import type {SceneLibrary} from "../io/scenes.ts";
+import type {Manifest} from "../../platforms/web/assets/manifest.ts";
+import type {SceneLibrary} from "../../platforms/web/assets/scenes.ts";
 
 type Preparation={
   scene:string; url?:string; controller:AbortController;

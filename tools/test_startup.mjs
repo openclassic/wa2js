@@ -7,7 +7,7 @@ try {
  const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:"reduce"});
  const errors=[],requests=[];
  p.on("pageerror",e=>errors.push(e.message));
- p.on("request",r=>{if(r.url().includes(".mp4"))requests.push(r.url())});
+ p.on("request",r=>{if(/\.(mp4|m3u8)/.test(r.url()))requests.push(r.url())});
  const button=name=>p.getByRole("button",{name,exact:true});
  const film=p.locator(".startup video");
  const logo=button("播放启动影片");
@@ -25,7 +25,7 @@ try {
  await logo.focus();
  await p.keyboard.press("Enter");
  await film.waitFor();
- assert.match(await film.getAttribute("src"),/mv000\.mp4$/);
+ await p.waitForFunction(()=>performance.getEntriesByType("resource").some(e=>/mv000(\.mp4|\/index\.m3u8)$/.test(e.name)));
  await p.waitForFunction(()=>document.querySelector(".startup video").currentTime>.1);
  await p.locator(".startup button[aria-pressed]").click();
  await film.evaluate(v=>v.currentTime=11.55);
@@ -42,9 +42,9 @@ try {
  await p.reload();
  await logo.waitFor();
  assert.equal(await film.count(),0);
- await button("新游戏").click();
+ await button("开始游戏").click();
  await p.waitForSelector(".videohole video",{state:"attached"});
- assert.match(await p.locator(".videohole video").getAttribute("src"),/mv010\.mp4$/);
+ await p.waitForFunction(()=>performance.getEntriesByType("resource").some(e=>/mv010(\.mp4|\/index\.m3u8)$/.test(e.name)));
  assert.deepEqual(errors,[]);
  console.log("Optional startup movie, credits, focus and original new game opening verified");
 } finally { await browser.close(); }

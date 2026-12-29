@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, shallowRef, ref, nextTick } from "vue";
 import JourneyChart from "./JourneyChart.vue";
-import { activeJourney, journey, pathTo, type Decision } from "../io/journey";
+import { activeJourney, journey, pathTo, type Decision } from "../../platforms/web/runtime";
 import { completion, chapterOf } from "../../engine/core/endings";
-import { gameFlags, type SaveBlob } from "../io/store";
+import { gameFlags, type SaveBlob } from "../../platforms/web/runtime";
 import "./journey.css";
 
 function chapter(node: Decision) {

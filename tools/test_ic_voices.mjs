@@ -5,7 +5,7 @@ import {readFile} from "node:fs/promises";
 import {availableParallelism} from "node:os";
 import {Worker,parentPort,workerData} from "node:worker_threads";
 import {OggVorbisDecoder} from "@wasm-audio-decoders/ogg-vorbis";
-import {voiceUrl} from "../src/output/io/manifest.ts";
+import {voiceUrl} from "../src/engine/data/manifest.ts";
 import {voiceDuration} from "../src/engine/core/voiceDelivery.ts";
 import {playableVoice} from "../src/output/audio/codec.ts";
 

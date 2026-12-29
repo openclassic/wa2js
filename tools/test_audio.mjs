@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
-import {assetScope,musicUrls,soundUrl,voiceUrl} from "../src/output/io/manifest.ts";
+import {assetScope,musicUrls,soundUrl,voiceUrl} from "../src/engine/data/manifest.ts";
 import {newRoute} from "../src/engine/core/flow.ts";
 import {Runner} from "../src/engine/core/runner.ts";
 import {validSoundState} from "../src/engine/core/sound.ts";

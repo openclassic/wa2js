@@ -5,7 +5,7 @@ import { interludeAssets, interludePlan } from "../../src/engine/core/interludeS
 import { maskName } from "../../src/engine/core/mask.ts";
 import { assetScope, movieUrl, musicUrls, soundUrl, voiceUrl, type Manifest } from "../../src/engine/core/media.ts";
 import { weatherSheets } from "../../src/engine/core/weather.ts";
-import { bgUrl, spriteUrl } from "../../src/output/io/manifest.ts";
+import { bgUrl, spriteUrl } from "../../src/engine/data/manifest.ts";
 
 function walkRelFiles(baseDir: string, relDir = "", out: string[] = []): string[] {
   const full = relDir ? join(baseDir, relDir) : baseDir;

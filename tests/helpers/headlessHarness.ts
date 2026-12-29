@@ -10,7 +10,7 @@ import {
 } from "../../src/engine";
 import type { Runner } from "../../src/engine/core/runner";
 import { weatherSheets } from "../../src/engine/core/weather";
-import { bgUrl, spriteUrl } from "../../src/output/io/manifest";
+import { bgUrl, spriteUrl } from "../../src/engine/data/manifest";
 
 const read = (path: string) => readFileSync(`public/data/${path}`, "utf8");
 export const manifest: Manifest = JSON.parse(read("manifest.json"));

@@ -1,5 +1,6 @@
+import {tab} from "../../platforms/web/storage/index.ts"
 import { cachedImage } from "./imageCache";
-import { sceneryPreview, type Manifest } from "../io/manifest";
+import { sceneryPreview, type Manifest } from "../../platforms/web/assets/manifest";
 import type { SaveBlob } from "../../engine/core/save";
 
 // One same-tab fallback for a cold quick load. Store only the source plate,
@@ -18,18 +19,18 @@ export function rememberQuickScenery(manifest:Manifest,blob:SaveBlob) {
   try {
     const preview=sceneryPreview(manifest,blob.scene,blob.bg??blob.bgStems?.[0]??"");
     const image=preview && (cachedImage(preview.original) ?? cachedImage(preview.url));
-    if (!preview || !image) return sessionStorage.removeItem(key);
+    if (!preview || !image) return tab.remove(key);
     const ctx=surface();
     ctx.imageSmoothingQuality="high";
     ctx.drawImage(image,0,0,width,height);
     const pixels=btoa(String.fromCharCode(...ctx.getImageData(0,0,width,height).data));
-    sessionStorage.setItem(key,JSON.stringify({original:preview.original,pixels}));
+    tab.set(key,JSON.stringify({original:preview.original,pixels}));
   } catch { /* Optional cache, independent of the save itself. */ }
 }
 
 export function quickScenery(original:string) {
   try {
-    const stored=sessionStorage.getItem(key);
+    const stored=tab.get(key);
     if (!stored || stored.length>width*height*4*4/3+512) return;
     const row=JSON.parse(stored);
     if (row.original!==original) return;

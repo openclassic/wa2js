@@ -1,7 +1,7 @@
 // node tools/test_load_status.mjs [--browser]
 import assert from "node:assert/strict";
 import {mock} from "node:test";
-import {beginLoad,clearLoads,currentLoads,observeLoads,recentFailures} from "../src/output/io/loadStatus.ts";
+import {beginLoad,clearLoads,currentLoads,observeLoads,recentFailures} from "../src/platforms/web/assets/loadStatus.ts";
 
 mock.timers.enable({apis:["setTimeout"]});
 const tick=ms=>mock.timers.tick(ms);
@@ -68,7 +68,7 @@ async function verifyLayouts() {
   const {chromium}=await import("playwright-core");
   const {existsSync,readFileSync}=await import("node:fs");
   const {previewFast}=await import("./preview_fast.mjs");
-  const {cursorAt,isSave}=await import("../src/output/io/store.ts");
+  const {cursorAt,isSave}=await import("../src/platforms/web/runtime.ts");
   const {newRoute}=await import("../src/engine/core/flow.ts");
   const {ops}=JSON.parse(readFileSync("public/data/scenario/1002.json"));
   const save={scene:"1002",idx:944,scope:"root",version:1,cursor:cursorAt(ops[944]),route:newRoute(),

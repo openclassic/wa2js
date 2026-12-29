@@ -1,5 +1,5 @@
-import { bgUrl, getImage, type Manifest } from "../io/manifest.ts";
-import { flightHeader, flightStride, readFlight } from "../io/weatherFlight.ts";
+import { bgUrl, getImage, type Manifest } from "../../platforms/web/assets/manifest.ts";
+import { flightHeader, flightStride, readFlight, writeFlight } from "../../engine/render/weatherFlight.ts";
 import { weatherSheets, type Weather } from "../../engine/core/weather.ts";
 
 type Pass = "all" | "back" | "front" | "copyBack";
@@ -130,49 +130,8 @@ export class WeatherParticles {
 
   flight() {
     if (this.variant || !this.initialized) return;
-    const stride=flightStride(this.kind);
-    const data=new DataView(new ArrayBuffer(flightHeader+stride*this.live));
-    data.setUint8(0,16|this.kind);
-    data.setInt8(1,this.vx);
-    data.setInt8(2,this.vy);
-    data.setUint32(4,this.ticks,true);
     this.roll??=Math.floor(Math.random()*2**32);
-    data.setUint32(8,this.roll,true);
-    data.setFloat64(12,this.remainder,true);
-    let i=flightHeader;
-    for(const p of this.items) {
-      if (this.kind===4 || this.kind===6) {
-        // Both radial effects truncate to integer stage coordinates.
-        data.setInt16(i,p.x,true);
-        data.setInt16(i+2,p.y,true);
-        data.setUint8(i+4,p.type);
-        data.setFloat32(i+5,p.phase,true);
-        data.setUint32(i+9,p.age,true);
-        if(this.kind===4) {
-          data.setFloat32(i+13,p.radius,true);
-          data.setFloat32(i+17,p.angle,true);
-          data.setFloat32(i+21,p.factor,true);
-        } else {
-          data.setFloat32(i+13,p.scale,true);
-          data.setFloat32(i+17,p.delta,true);
-          data.setUint16(i+21,Math.round(p.speedX*200),true);
-        }
-        i+=stride;
-        continue;
-      }
-      data.setFloat32(i,p.x,true);
-      data.setFloat32(i+4,p.y,true);
-      // All velocities are generated in multiples of 1/200.
-      data.setUint16(i+8,Math.round(p.speedX*200),true);
-      data.setUint16(i+10,Math.round(p.speedY*200),true);
-      data.setUint8(i+12,p.type);
-      // Snow only needs the sine-table phase. Petals also use a 24-cell
-      // atlas held for 2, 3 or 4 ticks, with combined period 2304.
-      if (this.kind===1) data.setUint16(i+13,p.age%2304,true);
-      else data.setUint8(i+13,p.age&255);
-      i+=stride;
-    }
-    return btoa(String.fromCharCode(...new Uint8Array(data.buffer)));
+    return writeFlight(this.kind,this.vx,this.vy,this.ticks,this.roll,this.remainder,this.items);
   }
 
   private restore(data:DataView) {

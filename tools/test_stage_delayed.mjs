@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {existsSync,readFileSync} from "node:fs";
 import {chromium} from "playwright-core";
 import {previewFast} from "./preview_fast.mjs";
-import {cursorAt,isSave} from "../src/output/io/store.ts";
+import {cursorAt,isSave} from "../src/platforms/web/runtime.ts";
 import {newRoute} from "../src/engine/core/flow.ts";
 
 const asyncPlate=["2312",401,405,"b106011","b100401",60];

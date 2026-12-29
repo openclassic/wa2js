@@ -1,6 +1,6 @@
 /** Read-only audit. Run node tools/test_images.mjs [--details] from the project root. */
 import { readdirSync, openSync, closeSync, readSync, readFileSync, fstatSync } from "node:fs";
-import { assetScope, bgUrl, spriteUrl } from "../src/output/io/manifest.ts";
+import { assetScope, bgUrl, spriteUrl } from "../src/engine/data/manifest.ts";
 import { maskName } from "../src/engine/core/mask.ts";
 import { interludeAssets } from "../src/engine/core/interludeScript.ts";
 import { weatherSheets, rainSheet } from "../src/engine/core/weather.ts";

@@ -53,7 +53,7 @@ async function exercise(engine) {
     await tap("菜单");
     await tap("存档");
     const slot=p.locator('.save-row[data-slot="0"]');
-    await slot.getByRole("button",{name:"存",exact:true}).tap();
+    await slot.locator(".primary").tap();
     await close();
     for(let i=0;i<40 && (await auto()).cursor.kind!=="choice";i++) await key("Space");
     await rows.nth(1).waitFor();
@@ -124,7 +124,7 @@ async function exercise(engine) {
     await tap("菜单");
     await tap("回到标题");
     await tap("读档");
-    await slot.getByRole("button",{name:"读",exact:true}).tap();
+    await slot.locator(".primary").tap();
     await p.waitForFunction(()=>window.__wa2?.scene==="2019" && !!window.__wa2.line);
     assert.deepEqual((await auto()).route.trail,first);
     assert.equal(await open(),first.id,"a manual load must not highlight the newer route");

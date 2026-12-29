@@ -8,7 +8,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME??[
 
 import {readFileSync} from "node:fs";
 import {newRoute} from "../src/engine/core/flow.ts";
-import {cursorAt} from "../src/output/io/store.ts";
+import {cursorAt} from "../src/platforms/web/runtime.ts";
 const read=scene=>JSON.parse(readFileSync("public/data/scenario/"+scene+".json"));
 
 try {

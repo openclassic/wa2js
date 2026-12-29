@@ -7,7 +7,7 @@ import {
   normalizePackPath,
   parsePackIndex,
   sliceChunkRange,
-} from "../src/output/io/packReader";
+} from "../src/platforms/web/assets/packReader";
 import { isCompressibleAsset, packIntoChunks, type PackInputItem } from "../tools/pack/chunker";
 import { canEncodeAvifSafely, inspectPng, probeAudioDuration } from "../tools/pack/mediaProbe";
 import { collectReachableAssets } from "../tools/pack/reachability";

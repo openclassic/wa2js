@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { onExternal } from "../../platforms/web/storage";
 import { ref, computed, shallowRef, watchPostEffect, nextTick } from "vue";
 import SaveDialog from "./SaveDialog.vue";
 import type { LibraryProps } from "./saveLibraryProps";
-import { readQuick } from "../io/store";
+import { readQuick } from "../../platforms/web/runtime";
 import ControlsButton from "./ControlsButton.vue";
 import { trapTab } from "../../platforms/web/input/focus";
 import { useInputPrefs } from "./useInputPrefs";
@@ -75,10 +76,10 @@ watchPostEffect((cleanup) => {
     panel.value?.querySelector<HTMLButtonElement>('[data-tool="' + tool + '"]')?.click();
   };
   refresh();
-  window.addEventListener("storage", refresh);
+  const off = onExternal(refresh);
   window.addEventListener("keydown", shortcut);
   cleanup(() => {
-    window.removeEventListener("storage", refresh);
+    off();
     window.removeEventListener("keydown", shortcut);
   });
 });

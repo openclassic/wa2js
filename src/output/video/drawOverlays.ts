@@ -1,4 +1,4 @@
-import { bgUrl, getImage, type Manifest } from "../io/manifest.ts";
+import { bgUrl, getImage, type Manifest } from "../../platforms/web/assets/manifest.ts";
 import { rainSheet } from "../../engine/core/weather.ts";
 import { FRAME, VISUAL_EPSILON_MS, frameAt, opacityAt, rectAt, type Layers } from "../../engine/core/overlays.ts";
 import { drawBlended } from "./blend.ts";

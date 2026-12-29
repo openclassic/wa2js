@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { passage, hasRead, finishReading } from "../src/output/io/reading.ts";
+import { passage, hasRead, finishReading } from "../src/platforms/web/runtime.ts";
 import { Runner } from "../src/engine/core/runner.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 import { cleanText } from "../src/engine/core/text.ts";
@@ -72,7 +72,7 @@ function newspaper(paragraph) {
 }
 finishReading(newspaper(1));
 assert(!hasRead(newspaper(2)));
-const other=await import("../src/output/io/reading.ts?test=reload");
+const other=await import("../src/platforms/web/runtime.ts?test=reload");
 assert(other.hasRead(newspaper(1)));
 assert(!other.hasRead(newspaper(2)));
 other.finishReading(newspaper(2));

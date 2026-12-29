@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { SaveBlob } from "../io/store";
+import type { SaveBlob } from "../../platforms/web/runtime";
 const { blob } = defineProps<{ blob: SaveBlob }>();
 const chapter = computed(() =>
   blob.scene < "2001" ? "IC" : blob.scene < "3001" ? "CC" : blob.scene < "5000" ? "Coda" : "追加",

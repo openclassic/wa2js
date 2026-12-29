@@ -25,7 +25,7 @@ async function check(browser,mode) {
   await page.route("**/*",async route=>{
     const {pathname}=new URL(route.request().url());
     if(pathname==="/") return route.fulfill({contentType:"text/html",body:'<!doctype html><canvas width="1280" height="720"></canvas>'});
-    if(/^\/(?:engine\/core|platforms\/web\/input|output\/(?:audio|io|video))\/\w+(\.ts)?$/.test(pathname)) {
+    if(/^\/(?:engine\/(?:core|persistence|render|data|ports)|platforms\/web(?:\/(?:storage|assets|input))?|output\/(?:audio|video))\/\w+(\.ts)?$/.test(pathname)) {
       const path="src"+pathname+(pathname.endsWith(".ts")?"":".ts");
       if(!modules.has(path)) modules.set(path,transform(readFileSync(path,"utf8"),{loader:"ts",format:"esm"}));
       return route.fulfill({contentType:"text/javascript",body:(await modules.get(path)).code});
@@ -50,7 +50,7 @@ async function check(browser,mode) {
       const {Runner}=await import("./engine/core/runner.ts");
       const {FrameImages,getImage}=await import("./output/video/imageCache.ts");
       const {applyOverlay}=await import("./engine/core/overlays.ts");
-      const {currentLoads}=await import("./output/io/loadStatus.ts");
+      const {currentLoads}=await import("./platforms/web/assets/loadStatus.ts");
       const stage=new Stage(),frames=new FrameImages();
       // Simulate an independent consumer (e.g. another canvas) so the
       // old load really does complete after this stage has changed scenes.

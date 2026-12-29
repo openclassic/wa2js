@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { defaultInputs } from "../src/engine/core/inputPrefs";
 import { getInputPrefs, reloadInputPrefs, saveInputPrefs } from "../src/platforms/web/input/input";
-import { installHostBridge, type StorageChangeDetail } from "../src/output/io/hostBridge";
-import { deleteSave, renameSave } from "../src/output/io/manualSaves";
+import { installHostBridge, type StorageChangeDetail } from "../src/platforms/web/storage/hostBridge";
+import { deleteSave, renameSave } from "../src/platforms/web/runtime";
 import {
   DEFAULT_SETTINGS,
   gameFlags,
@@ -14,7 +14,7 @@ import {
   writeQuick,
   writeSave,
   type SaveBlob,
-} from "../src/output/io/store";
+} from "../src/platforms/web/runtime";
 import type { PackProfile } from "../tools/pack/types";
 import { manifest, session } from "./helpers/headlessHarness";
 

@@ -12,9 +12,31 @@ const page=async(mobile=false)=>{
 const button=(p,name)=>p.getByRole("button",{name,exact:true}).first();
 async function open(p){
   await button(p,"读档").click();
+  await button(p,"导入与备份").click();
   await p.locator(".profile-transfer summary").click();
 }
 try{
+  const host=await page();
+  await host.addInitScript(()=>{
+    window.__WA2_BEFORE_BOOT__=async()=>{
+      const bridge=window.__WA2_PROFILE__;
+      const snapshot=JSON.parse(bridge.exportAll());
+      snapshot.entries["wa2.settings"]={textSize:115};
+      const events=[];
+      window.addEventListener("wa2:storage-change",e=>events.push(e.detail));
+      await bridge.importAll(JSON.stringify(snapshot));
+      window.beforeBoot={bridge,events,keys:bridge.keys(),mounted:!!document.querySelector(".title-wrap")};
+    };
+  });
+  await host.goto(base);
+  await button(host,"读档").waitFor();
+  assert.deepEqual(await host.evaluate(()=>{
+    const {bridge,events,keys,mounted}=window.beforeBoot;
+    return [bridge===window.__WA2_PROFILE__,keys,mounted,events.map(e=>[e.kind,e.key,Number.isFinite(e.timestamp)])];
+  }),[true,["wa2.settings"],false,[["import",null,true]]]);
+  await button(host,"系统设置").click();
+  assert.equal(await host.locator("#reading-size").inputValue(),"115");
+  await host.close();
   const p=await page();
   await p.goto(base+"#scene=2003");
   await p.waitForFunction(()=>!!window.__wa2?.line);
@@ -26,16 +48,18 @@ try{
   await button(p,"菜单").click();
   await button(p,"存档").click();
   assert.equal(await p.locator(".profile-transfer").count(),0);
-  await button(p,"存").click();
+  await p.locator(".save-row .primary").first().click();
   await button(p,"关闭").click();
   await button(p,"回到标题").click();
   const mixer=async page=>{
-    await button(page,"设定").click();
-    await page.locator(".voice-mixer summary").click();
+    await button(page,"系统设置").click();
+    await page.getByRole("tab",{name:"声音"}).click();
+    await button(page,"分角色音量").click();
     return page.locator("#voice-role-3");
   };
   const slider=await mixer(p);
   await slider.press("Home");
+  await button(p,"返回").click();
   await button(p,"关闭").click();
   await open(p);
   const download=p.waitForEvent("download");
@@ -61,6 +85,14 @@ try{
     await phone.setViewportSize({width,height});
     assert(await transfer.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   }
+  await phone.evaluate(save=>localStorage.setItem("wa2.save.3",JSON.stringify(save)),entries["wa2.save.0"]);
+  await button(phone,"确认替换全部进度").click();
+  await transfer.getByText(/恢复失败/).waitFor();
+  assert.equal(await phone.evaluate(()=>localStorage.getItem("wa2.flags")),"[4]");
+  assert.deepEqual(await phone.evaluate(()=>JSON.parse(localStorage.getItem("wa2.save.3"))),entries["wa2.save.0"]);
+  await phone.evaluate(()=>localStorage.removeItem("wa2.save.3"));
+  await input.setInputFiles({name:"backup.json",mimeType:"application/json",buffer:content});
+  await transfer.locator(".profile-preview").waitFor();
   const commit=async()=>{
     const nav=phone.waitForEvent("load");
     await button(phone,"确认替换全部进度").click();
@@ -70,6 +102,7 @@ try{
   await commit();
   assert.deepEqual(await phone.evaluate(()=>JSON.parse(localStorage.getItem("wa2.save.0"))),entries["wa2.save.0"]);
   assert.equal(await (await mixer(phone)).inputValue(),"0");
+  await button(phone,"返回").click();
   await button(phone,"关闭").click();
   await open(phone);
   await button(phone,"恢复导入前进度").click();

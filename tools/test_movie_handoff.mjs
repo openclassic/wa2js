@@ -5,7 +5,7 @@ import {existsSync,readFileSync} from "node:fs";
 import {chromium} from "playwright-core";
 import {previewFast} from "./preview_fast.mjs";
 import {postMovieWipe} from "../src/output/video/lookahead.ts";
-import {assetScope,soundUrl} from "../src/output/io/manifest.ts";
+import {assetScope,soundUrl} from "../src/engine/data/manifest.ts";
 
 const server=process.env.BASE?null:await previewFast(0,{productionMedia:process.argv.includes("--production-media")});
 const base=process.env.BASE??server.resolvedUrls.local[0];

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onExternal } from "../../platforms/web/storage";
 import { computed, ref, shallowRef, watch, onMounted, onUnmounted, nextTick } from "vue";
 import type { LibraryProps } from "./saveLibraryProps";
 import { vModal } from "./modal";
@@ -18,7 +19,7 @@ import {
   readQuick,
   readSave,
   type SaveBlob,
-} from "../io/store";
+} from "../../platforms/web/runtime";
 import {
   deleteSave,
   deletedSaves,
@@ -27,8 +28,8 @@ import {
   restoreDeleted,
   storageMessage,
   type DeletedSave,
-} from "../io/manualSaves";
-import { loadManifest, type Manifest } from "../io/manifest";
+} from "../../platforms/web/runtime";
+import { loadManifest, type Manifest } from "../../platforms/web/assets/manifest";
 
 import "./saves.css";
 import JourneyMap from "./JourneyMap.vue";
@@ -193,6 +194,10 @@ function go(n: number) {
   reset();
   page.value = Math.min(PAGE_COUNT - 1, Math.max(0, n));
   const old = document.activeElement?.closest<HTMLElement>("[data-slot]")?.dataset.slot;
+  if (page.value === 0 || page.value === PAGE_COUNT - 1) {
+    const button = document.activeElement;
+    if (button instanceof HTMLButtonElement && button.closest(".save-pages")) pager.value?.focus();
+  }
   if (old) focusSlot(page.value * PAGE_SIZE + (Number(old) % PAGE_SIZE));
 }
 watch(
@@ -216,8 +221,7 @@ function storage(e: StorageEvent) {
   if (e.key === null || e.key.startsWith("wa2.save.") || e.key === DELETED_KEY || e.key === "wa2.checkpoints")
     changed();
 }
-window.addEventListener("storage", storage);
-onUnmounted(() => window.removeEventListener("storage", storage));
+onUnmounted(onExternal(storage));
 function selected() {
   const file = input.value?.files?.[0];
   if (!file) return;

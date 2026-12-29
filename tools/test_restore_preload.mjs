@@ -80,11 +80,13 @@ async function run(mode,original) {
     await page.goto(home+(split?"#scene=1003":""));
     if (split) {
       await page.waitForFunction(()=>window.__wa2?.scene==="1003" && !!window.__wa2.line);
+      await page.getByRole("button",{name:"菜单",exact:true}).click();
       await page.getByRole("button",{name:"读档",exact:true}).click();
       await page.waitForFunction(()=>window.__wa2.audioState.active.some(c=>c.key==="bgm" && c.scheduled===2)
         && window.__wa2.audioState.active.every(c=>c.scheduled));
     }
-    const action=page.getByRole("button",{name:split?"读":"自动档",exact:true}).first();
+    if(split)await page.locator(".save-row .primary").first().click();
+    const action=split?page.getByRole("button",{name:"确认载入"}):page.locator(".title-item.resume");
     await action.evaluate(button=>{
       window.restoreProbe={start:performance.now(),requests:[],sources:[]};
       button.click();
