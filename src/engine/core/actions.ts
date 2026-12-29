@@ -1,5 +1,6 @@
 import type { SaveBlob } from "./save.ts";
 
+export type HoldSource = "ctrl" | number;
 export type Panel = "menu" | "save" | "load" | "history";
 
 /** Choice values are one-based script values, not visible row indices. */
@@ -11,6 +12,8 @@ export type GameAction =
   | { type:"highlight"; index:number; focus?:boolean }
   | { type:"toggleAuto" }
   | { type:"toggleSkip" }
+  | { type:"startHeldSkip"; source:HoldSource }
+  | { type:"stopHeldSkip"; source?:HoldSource }
   | { type:"toggleHide" }
   | { type:"openPanel"; panel:Panel }
   | { type:"closePanel" }

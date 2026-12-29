@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import {existsSync,readFileSync} from "node:fs";
 import {stripTypeScriptTypes} from "node:module";
 import {chromium} from "playwright-core";
-import { maskName } from "../src/core/mask.ts";
-import {interludePlan} from "../src/core/interludeScript.ts";
+import { maskName } from "../src/engine/core/mask.ts";
+import {interludePlan} from "../src/engine/core/interludeScript.ts";
 
 const read=key=>JSON.parse(readFileSync("public/data/"+key+".json"));
 const masks=new Map(),durations=new Set();

@@ -1,6 +1,6 @@
 import { bgUrl, getImage, type Manifest } from "../io/manifest.ts";
 import { flightHeader, flightStride, readFlight } from "../io/weatherFlight.ts";
-import { weatherSheets, type Weather } from "../../core/weather.ts";
+import { weatherSheets, type Weather } from "../../engine/core/weather.ts";
 
 type Pass = "all" | "back" | "front" | "copyBack";
 const cells = [128,32,16];

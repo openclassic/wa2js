@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { bgUrl } from "../src/output/io/manifest.ts";
-import { maskName } from "../src/core/mask.ts";
+import { maskName } from "../src/engine/core/mask.ts";
 import { maskAlpha } from "../src/output/video/transitions.ts";
-import { Runner } from "../src/core/runner.ts";
-import { newRoute } from "../src/core/flow.ts";
+import { Runner } from "../src/engine/core/runner.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 
 const read = key => JSON.parse(readFileSync("public/data/"+key+".json","utf8"));
 const m = read("manifest");

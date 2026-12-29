@@ -1,17 +1,17 @@
 import { bgUrl, getImage, spriteUrl, type Manifest } from "../io/manifest.ts";
 import { chapterPreview, imageFailure, interimPlate, retryImage } from "./imageCache.ts";
 import { beginLoad } from "../io/loadStatus.ts";
-import type { Runner } from "../../core/runner.ts";
-import type { Chroma } from "../../core/types.ts";
+import type { Runner } from "../../engine/core/runner.ts";
+import type { Chroma } from "../../engine/core/types.ts";
 import { shakeOffset } from "./shake.ts";
 import { WeatherField } from "./weatherField.ts";
-import { weatherSheets } from "../../core/weather.ts";
+import { weatherSheets } from "../../engine/core/weather.ts";
 import { rememberArtwork } from "../io/gallery.ts";
 import { drawOverlays, prepareOverlays } from "./drawOverlays.ts";
-import { VISUAL_EPSILON_MS } from "../../core/overlays.ts";
+import { VISUAL_EPSILON_MS } from "../../engine/core/overlays.ts";
 import { paintExposure } from "./paintExposure.ts";
-import { cameraRect, cameraSnapshot, sampleCamera, type Camera } from "../../core/camera.ts";
-import { maskName } from "../../core/mask.ts";
+import { cameraRect, cameraSnapshot, sampleCamera, type Camera } from "../../engine/core/camera.ts";
+import { maskName } from "../../engine/core/mask.ts";
 import { Wipe } from "./transitions.ts";
 import { alphaAt, makeBuiltinWipe, type StageWipe } from "./builtinWipe.ts";
 

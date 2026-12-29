@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { audio } from "../src/output/audio/audio.ts";
 import { captureSound, restoreSound, refreshSavedMusic } from "../src/output/audio/sound.ts";
-import { newRoute } from "../src/core/flow.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 import { musicUrls, soundUrl, voiceUrl } from "../src/output/io/manifest.ts";
 import { backupProfile, previewProfile, previousProfile } from "../src/output/io/profile.ts";
 import { DEFAULT_SETTINGS, cursorAt, exportSave, importSave, isSave, loadSettings, readSave,
   saveSettings, writeSave } from "../src/output/io/store.ts";
-import { cleanText } from "../src/core/text.ts";
+import { cleanText } from "../src/engine/core/text.ts";
 import { voiceIndex } from "../src/output/audio/voiceIndex.ts";
-import { performers } from "../src/core/voiceMix.ts";
+import { performers } from "../src/engine/core/voiceMix.ts";
 
 const data=new Map();
 Object.defineProperty(globalThis,"localStorage",{value:{

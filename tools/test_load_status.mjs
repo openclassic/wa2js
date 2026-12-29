@@ -69,7 +69,7 @@ async function verifyLayouts() {
   const {existsSync,readFileSync}=await import("node:fs");
   const {previewFast}=await import("./preview_fast.mjs");
   const {cursorAt,isSave}=await import("../src/output/io/store.ts");
-  const {newRoute}=await import("../src/core/flow.ts");
+  const {newRoute}=await import("../src/engine/core/flow.ts");
   const {ops}=JSON.parse(readFileSync("public/data/scenario/1002.json"));
   const save={scene:"1002",idx:944,scope:"root",version:1,cursor:cursorAt(ops[944]),route:newRoute(),
     at:new Date().toISOString(),label:"IC",bg:null,bgStems:["b100401"],filter:null,sprites:{},positions:{}};

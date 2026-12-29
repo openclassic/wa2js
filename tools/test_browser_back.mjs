@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { chromium, webkit } from "playwright-core";
 import { previewFast } from "./preview_fast.mjs";
-import { newRoute } from "../src/core/flow.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 
 const server=process.env.BASE?null:await previewFast(0);
 const base=(process.env.BASE??server.resolvedUrls.local[0]).replace(/\/?$/,"/");
@@ -237,7 +237,7 @@ async function hashDuringMenu(browser) {
   await p.close();
 }
 try {
-  for(const engine of [chromium,webkit]) {
+  for(const engine of process.argv.includes("--chromium") ? [chromium] : [chromium,webkit]) {
     const b=await engine.launch(engine===chromium?{executablePath:process.env.CHROME??[
       "C:/Program Files/Google/Chrome/Application/chrome.exe",
       "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { inputPrefs,defaultInputs } from "../src/core/inputPrefs.ts";
-import {gridMove,spatialMove} from "../src/input/spatial.ts";
+import { inputPrefs,defaultInputs } from "../src/engine/core/inputPrefs.ts";
+import {gridMove,spatialMove} from "../src/engine/input/spatial.ts";
 import {pageStep} from "../src/output/ui/pagination.ts";
-import { skipHold,gamepadAction, padSampler, supportsPad } from "../src/input/gamepad.ts";
+import { GameSession, gamepadAction, padSampler, supportsPad } from "../src/engine/index.ts";
 
 const pad = (pressed = [], axes = [0, 0], mapping = "standard", count = 17) => ({
   mapping, connected: true, axes,
@@ -78,13 +78,21 @@ assert.equal(inputPrefs({...defaultInputs,prompts:"other"}),null)
 const {quickLoad,quickSave,...old}=keys
 const legacy=inputPrefs({enabled,swipe,keys:{...old,log:quickLoad,hide:quickSave}})
 assert.equal(legacy.rightClick,"hide");assert.equal(legacy.keys.log,"l");assert.notEqual(legacy.keys.quickSave,"q")
-const hold=skipHold(), state={...reader,skip:false}, toggle=()=>state.skip=!state.skip
-hold.start(0,state,toggle);assert(state.skip)
-hold.release(state,toggle,1);assert(state.skip)
-hold.release(state,toggle,0);assert(!state.skip)
-state.skip=true;hold.start("ctrl",state,toggle);hold.release(state,toggle);assert(state.skip)
-state.skip=false;hold.start("ctrl",state,()=>{});assert.equal(hold.owner,undefined)
-hold.start("ctrl",state,toggle);state.skip=false;hold.release(state,toggle);assert(!state.skip)
+const game=new GameSession({
+  manifest:{icScenes:[]},
+  loadScene:id=>({id,txt:"line",program:{entry:{0:0},ops:[{t:"line",token:0}]}}),
+});
+game.dispatch({type:"reducedMotion",enabled:true});
+await game.start("1002");
+const start=source=>game.dispatch({type:"startHeldSkip",source});
+const release=source=>game.dispatch({type:"stopHeldSkip",source});
+start("ctrl");assert.equal(game.heldSkip,undefined);
+game.settings.skipUnread=true;
+start(0);assert(game.skip);
+release(1);assert(game.skip);
+release(0);assert(!game.skip);
+game.dispatch({type:"toggleSkip"});start("ctrl");release();assert(game.skip);
+game.dispatch({type:"toggleSkip"});start("ctrl");game.dispatch({type:"advance"});release();assert(!game.skip);
 for(const columns of [4,3,2,1]){
  const cells=Array.from({length:columns*2+1},(_,i)=>({left:i%columns*100,top:Math.floor(i/columns)*80,width:90,height:60}))
  const items=[...cells].reverse()

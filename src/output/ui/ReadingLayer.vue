@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch, onMounted, onUnmounted } from "vue";
 import { readingStyle, type Typography } from "./readingStyle";
-import type { Choice as ReaderChoice } from "../../core/runner";
-import type { ReaderLine, ReaderRow } from "../../core/session";
-import type { GameAction } from "../../core/actions";
+import type { Choice as ReaderChoice } from "../../engine/core/runner";
+import type { ReaderLine, ReaderRow } from "../../engine/core/session";
+import type { GameAction } from "../../engine/core/actions";
 
-import { extraChapter } from "../../core/extras";
-import { moveChoice, bindReadingGestures } from "../../input/gestures";
+import { extraChapter } from "../../engine/core/extras";
+import { moveChoice, bindReadingGestures } from "../../platforms/web/input/gestures";
 import { pageStep } from "./pagination";
 import "./novel.css";
 import WindowPlate from "./WindowPlate.vue";

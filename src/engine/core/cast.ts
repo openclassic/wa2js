@@ -1,3 +1,4 @@
+import { clone } from "./clone.ts";
 import type { BnrRec } from "./types";
 import type { Scenario } from "./flow";
 
@@ -59,7 +60,7 @@ export function applySprite(cast:Cast,r:BnrRec,retiring?:Map<string,number>) {
 export function restoreCast(cast:Cast, program:Scenario, pc:number, saved:Pick<Cast,"sprites"> & Partial<Cast>) {
   cast.sprites={...saved.sprites};
   cast.positions={...saved.positions};
-  cast.spriteStyle=structuredClone(saved.spriteStyle??{});
+  cast.spriteStyle=clone(saved.spriteStyle??{});
   // Legacy snapshots kept actor insertion order but not previously freed
   // slots. Fill only the missing slots, keeping every explicit position.
   for (const name of Object.keys(cast.sprites)) {

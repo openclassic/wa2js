@@ -1,10 +1,10 @@
 import { assetScope, bgUrl, musicUrls, soundUrl, spriteUrl, voiceUrl, type Manifest } from "../io/manifest.ts";
-import type { BnrRec } from "../../core/types.ts";
-import { maskName } from "../../core/mask.ts";
-import type { Runner } from "../../core/runner.ts";
-import type { Scenario } from "../../core/flow.ts";
+import type { BnrRec } from "../../engine/core/types.ts";
+import { maskName } from "../../engine/core/mask.ts";
+import type { Runner } from "../../engine/core/runner.ts";
+import type { Scenario } from "../../engine/core/flow.ts";
 import type { SaveBlob } from "../io/store.ts";
-import { correctedStems } from "../../core/cast.ts";
+import { correctedStems } from "../../engine/core/cast.ts";
 
 import {effectiveType,network} from "../io/network.ts";
 
@@ -49,7 +49,7 @@ export function indexedPlate(m:Manifest,dest:Destination,reduced=false) {
   const url=Array.isArray(item) ? item[reduced?1:0] : item;
   if (url && /^assets\/bgs\/(?:ic_bak|bak|patch|root|ic)\/[\w%.-]+\.png$/.test(url)) return url;
 }
-export { upcomingScene } from "../../core/flow.ts";
+export { upcomingScene } from "../../engine/core/flow.ts";
 
 // Only a live, voiced closing line may lend its playback time to the next
 // chapter. Loading a save directly on that line does not emit its voice.
@@ -91,7 +91,7 @@ export function voicedChapterExit(r:Runner):Destination|undefined {
 
 // Older saves can need artwork corrections at a fork. Apply the same
 // unambiguous fixes to the restored frame and its early requests.
-export { correctedStems } from "../../core/cast.ts";
+export { correctedStems } from "../../engine/core/cast.ts";
 
 export function savedFrame(m:Manifest,blob:SaveBlob) {
   const urls=new Set<string>();

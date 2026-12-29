@@ -1,4 +1,4 @@
-import type { Weather } from "../../core/weather.ts";
+import type { Weather } from "../../engine/core/weather.ts";
 
 // Version 1 weather snapshot. The number of live particles bounds every
 // read before decoding. The header carries kind/version, signed velocities,

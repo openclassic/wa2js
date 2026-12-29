@@ -3,9 +3,9 @@
 import assert from "node:assert/strict";
 import {existsSync,readFileSync} from "node:fs";
 import {chromium,firefox,webkit} from "playwright-core";
-import {newRoute} from "../src/core/flow.ts";
+import {newRoute} from "../src/engine/core/flow.ts";
 import {cursorAt,isSave} from "../src/output/io/store.ts";
-import {updateWeather,rainSheet} from "../src/core/weather.ts";
+import {updateWeather,rainSheet} from "../src/engine/core/weather.ts";
 import {previewFast} from "./preview_fast.mjs";
 
 const server=process.env.BASE?null:await previewFast(0);

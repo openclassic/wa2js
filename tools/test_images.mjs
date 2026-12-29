@@ -1,9 +1,9 @@
 /** Read-only audit. Run node tools/test_images.mjs [--details] from the project root. */
 import { readdirSync, openSync, closeSync, readSync, readFileSync, fstatSync } from "node:fs";
 import { assetScope, bgUrl, spriteUrl } from "../src/output/io/manifest.ts";
-import { maskName } from "../src/core/mask.ts";
-import { interludeAssets } from "../src/core/interludeScript.ts";
-import { weatherSheets, rainSheet } from "../src/core/weather.ts";
+import { maskName } from "../src/engine/core/mask.ts";
+import { interludeAssets } from "../src/engine/core/interludeScript.ts";
+import { weatherSheets, rainSheet } from "../src/engine/core/weather.ts";
 
 const data = key => JSON.parse(readFileSync("public/data/" + key + ".json","utf8"));
 const m = data("manifest");

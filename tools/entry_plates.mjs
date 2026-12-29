@@ -4,8 +4,8 @@ import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {castAfterDialogue,entryPlate,entryKey} from "../src/output/video/lookahead.ts";
-import {Runner} from "../src/core/runner.ts";
-import {newRoute} from "../src/core/flow.ts";
+import {Runner} from "../src/engine/core/runner.ts";
+import {newRoute} from "../src/engine/core/flow.ts";
 
 export async function indexPlates(source,manifest,afterDialogue) {
   const index={};

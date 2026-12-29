@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { passage, hasRead, finishReading } from "../src/output/io/reading.ts";
-import { Runner } from "../src/core/runner.ts";
-import { newRoute } from "../src/core/flow.ts";
-import { cleanText } from "../src/core/text.ts";
+import { Runner } from "../src/engine/core/runner.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
+import { cleanText } from "../src/engine/core/text.ts";
 
 const data = new Map();
 Object.defineProperty(globalThis,"localStorage",{value:{

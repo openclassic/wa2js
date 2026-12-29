@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { GameSession } from "../src/core/session.ts";
+import { GameSession } from "../src/engine/core/session.ts";
 
 const read=path=>readFileSync(`public/data/${path}`,"utf8");
 const manifest=JSON.parse(read("manifest.json"));

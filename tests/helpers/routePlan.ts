@@ -1,5 +1,5 @@
-import { newRoute, type Route } from "../../src/core/flow";
-import { Runner } from "../../src/core/runner";
+import { newRoute, type Route } from "../../src/engine/core/flow";
+import { Runner } from "../../src/engine/core/runner";
 import { loadScene } from "./headlessHarness";
 
 // Plan witnesses, not coverage. Use Runner for all jumps, calls, register writes and

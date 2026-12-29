@@ -1,7 +1,7 @@
 import { expect, test, vi, afterEach } from "vite-plus/test";
 import { categorizeAsset } from "../tools/build_dist_pack";
 import { packIntoChunks } from "../tools/pack/chunker";
-import { dialogue, RevealClock } from "../src/core/text";
+import { dialogue, RevealClock } from "../src/engine/core/text";
 import { AudioManager } from "../src/output/audio/audio";
 import { attachVideoSource, selectMovieVariants, supportsAv1 } from "../src/output/video/hls";
 import { session } from "./helpers/headlessHarness";

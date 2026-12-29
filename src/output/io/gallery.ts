@@ -1,5 +1,5 @@
-import { chapterOf } from "../../core/endings.ts";
-import { extraChapter } from "../../core/extras.ts";
+import { chapterOf } from "../../engine/core/endings.ts";
+import { extraChapter } from "../../engine/core/extras.ts";
 import { visitedScene } from "./reading.ts";
 import { bgUrl, musicUrls, type Manifest } from "./manifest.ts";
 import { checkpoints, readAuto, progressSession } from "./store.ts";

@@ -4,7 +4,7 @@ import { copyFile, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises
 import { availableParallelism } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Manifest } from "../src/core/media.ts";
+import type { Manifest } from "../src/engine/core/media.ts";
 import { packIntoChunks, type PackInputItem } from "./pack/chunker.ts";
 import { canEncodeAvifSafely, inspectPng, probeAudioDuration } from "./pack/mediaProbe.ts";
 import { collectReachableAssets } from "./pack/reachability.ts";

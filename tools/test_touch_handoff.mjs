@@ -135,7 +135,7 @@ try {
   title.hash="";
   await p.goto(base);
   await p.goto(title.href);
-  await p.getByRole("button",{name:"自动档",exact:true}).tap();
+  await p.getByRole("button",{name:/继续.*2501.*自动档/}).tap();
   await p.waitForFunction(()=>!!window.__wa2?.line);
   assert.deepEqual(await stop(),saved,"Returning to the title replayed the test fixture");
   assert.deepEqual(errors,[]);

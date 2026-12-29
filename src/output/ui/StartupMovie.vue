@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, shallowRef, watchPostEffect } from "vue";
-import { trapTab } from "../../input/focus";
+import { trapTab } from "../../platforms/web/input/focus";
 import { audio } from "../audio/audio";
 import { movieSkipped } from "./movieSkipped";
 import { attachVideoSource } from "../video/hls";

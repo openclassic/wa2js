@@ -1,16 +1,16 @@
-import type { MusicPosition, SoundPart } from "../../core/sound.ts";
+import type { MusicPosition, SoundPart } from "../../engine/core/sound.ts";
 import { decodeClip } from "./codec.ts";
 import { permitsPreload } from "../video/lookahead.ts";
-import { voiceDuration, VoiceIntegrityError, voiceFailure } from "../../core/voiceDelivery.ts";
+import { voiceDuration, VoiceIntegrityError, voiceFailure } from "../../engine/core/voiceDelivery.ts";
 import { beginLoad } from "../io/loadStatus.ts";
 import { voiceIndex } from "./voiceIndex.ts";
-import type { VoiceMix } from "../../core/voiceMix.ts";
+import type { VoiceMix } from "../../engine/core/voiceMix.ts";
 
 /** A channel owns its scheduled sources, including any pending decode. */
 type Bus = "voice" | "se" | "bgm";
 export type ReplayResult = "ended" | "cancelled" | "failed";
 type Clock = { started: number; lengths: number[] };
-export type { SoundPart } from "../../core/sound.ts";
+export type { SoundPart } from "../../engine/core/sound.ts";
 type Concert={anchor?:number};
 type Prepared={url:string;abort:AbortController;data:Promise<AudioBuffer|null>};
 type PendingAudio={abort:AbortController;data:Promise<ArrayBuffer|null>};

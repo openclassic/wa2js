@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useInputPrefs } from "./useInputPrefs";
-import { directions, swipeActions, shortcuts, type InputPrefs, type Shortcut } from "../../core/inputPrefs";
-import { actionNames, gestureNames, saveInputPrefs } from "../../input/input";
+import {
+  directions,
+  swipeActions,
+  shortcuts,
+  type InputPrefs,
+  type Shortcut,
+} from "../../engine/core/inputPrefs";
+import { actionNames, gestureNames } from "../../engine/input/prompts";
+import { saveInputPrefs } from "../../platforms/web/input/input";
 import "./input.css";
 
 const alphabet = Array.from("abcdefghijklmnopqrstuvwxyz");

@@ -1,5 +1,5 @@
 import type { Manifest } from "./manifest";
-import type { Route } from "../../core/flow";
+import type { Route } from "../../engine/core/flow";
 import { journey, sameDecision } from "./journey.ts";
 import type { SaveBlob } from "./store.ts";
 

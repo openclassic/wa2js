@@ -4,7 +4,7 @@ import SaveDialog from "./SaveDialog.vue";
 import type { LibraryProps } from "./saveLibraryProps";
 import { readQuick } from "../io/store";
 import ControlsButton from "./ControlsButton.vue";
-import { trapTab } from "../../input/focus";
+import { trapTab } from "../../platforms/web/input/focus";
 import { useInputPrefs } from "./useInputPrefs";
 
 import "./reading-menu.css";

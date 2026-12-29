@@ -3,14 +3,14 @@ import { ref, computed, nextTick } from "vue";
 import { vModal } from "./modal";
 import ReadingPreview from "./ReadingPreview.vue";
 import ControlsButton from "./ControlsButton.vue";
-import { defaultInputs } from "../../core/inputPrefs";
-import { saveInputPrefs } from "../../input/input";
+import { defaultInputs } from "../../engine/core/inputPrefs";
+import { saveInputPrefs } from "../../platforms/web/input/input";
 import SettingRange from "./SettingRange.vue";
 import { audio } from "../audio/audio";
 import { soundUrl, voiceUrl, type Manifest } from "../io/manifest";
 import { DEFAULT_SETTINGS, type Settings } from "../io/store";
 import InputSettings from "./InputSettings.vue";
-import { performers } from "../../core/voiceMix";
+import { performers } from "../../engine/core/voiceMix";
 
 const percent = (n: number) => n + "%";
 const volume = (n: number) => percent(Math.round(n * 100));

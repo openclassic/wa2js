@@ -1,65 +1,77 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join, resolve, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import ts from "typescript";
 
-const forbidden = new Set([
-  "window", "document", "HTMLElement", "HTMLCanvasElement", "CanvasRenderingContext2D",
-  "AudioContext", "localStorage", "sessionStorage", "fetch", "requestAnimationFrame",
-  "cancelAnimationFrame", "ImageBitmap", "Worker", "navigator", "location", "history",
-  "HTMLImageElement", "Image", "atob", "btoa", "performance", "globalThis",
-]);
-for (const old of ["engine", "ui"]) {
+const config = "tsconfig.portable.json";
+const { config: json, error } = ts.readConfigFile(config, ts.sys.readFile);
+assert(!error, error?.messageText);
+assert.deepEqual(json.include, ["src/engine/**/*.ts"]);
+assert.deepEqual(json.compilerOptions.lib, ["ES2022"]);
+assert.deepEqual(json.compilerOptions.types, []);
+assert.equal(json.compilerOptions.strict, true);
+assert.equal(json.compilerOptions.skipLibCheck, false);
+const parsed = ts.parseJsonConfigFileContent(json, ts.sys, process.cwd());
+const program = ts.createProgram(parsed.fileNames, parsed.options);
+const inside = (path, root) => path === root || path.startsWith(root + sep);
+const engine = resolve("src/engine");
+const ui = [resolve("src/views"), resolve("src/output/ui")];
+
+for (const old of ["core", "input", "ui"]) {
   assert(!existsSync(join("src", old)), `Legacy directory: ${old}`);
 }
 
-// Keep literals intact for import checks, but scan code inside template substitutions.
-function tokens(source) {
-  const code = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|[\w$]+|\S/g;
-  const template = /(?:\\[\s\S]|[^`\\$]|\$(?!\{))*(?:`|\$\{)/y;
-  const result = [], substitutions = [];
-  let depth = 0, match;
-  while ((match = code.exec(source))) {
-    const word = match[0];
-    if (word.startsWith("//") || word.startsWith("/*")) continue;
-    if (word === "{") depth++;
-    if (word === "`" || (word === "}" && --depth === substitutions.at(-1))) {
-      if (word === "}") substitutions.pop();
-      template.lastIndex = code.lastIndex;
-      const chunk = template.exec(source)[0];
-      code.lastIndex = template.lastIndex;
-      if (chunk.endsWith("${")) substitutions.push(depth++);
-      result.push(word + chunk);
-    } else result.push(word);
+function checkImports(file, source, portable) {
+  const fail = reason => assert.fail(`${file}: ${reason}`);
+  function visit(node) {
+    let spec;
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) spec = node.moduleSpecifier;
+    if (ts.isExternalModuleReference(node)) spec = node.expression;
+    if (ts.isImportTypeNode(node)) spec = node.argument.literal;
+    if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+        (ts.isIdentifier(node.expression) && node.expression.text === "require"))) {
+      spec = node.arguments[0];
+      if (!spec || !ts.isStringLiteralLike(spec)) fail("nonliteral import");
+    }
+    if (portable && ts.isIdentifier(node) && node.text === "globalThis") fail("globalThis");
+    if (spec) {
+      const name = spec.text;
+      const target = name.startsWith("/src/") || name.startsWith("src/") ? resolve(name.replace(/^\//, "")) :
+        name.startsWith("@/") ? resolve("src", name.slice(2)) : resolve(dirname(file), name);
+      if (portable && (!/^\.\.?\//.test(name) || !inside(target, engine))) fail("external import " + name);
+      if (ui.some(root => inside(target, root)) || /^(?:vue|@vue|react|react-dom)(?:\/|$)|\.vue$/.test(name))
+        fail("UI import " + name);
+    }
+    ts.forEachChild(node, visit);
   }
-  return result;
+  visit(source);
 }
 
-const output = resolve("src/output");
-for (const layer of ["core", "input"]) {
-  const root = resolve("src", layer);
-  for (const entry of readdirSync(root, { recursive:true, withFileTypes:true })) {
+for (const root of ["src/engine", "src/platforms", "src/output"]) {
+  if (!existsSync(root)) continue;
+  for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
-    const file = join(entry.parentPath, entry.name);
-    assert(!/\.(?:vue|[jt]sx)$/.test(entry.name), `${file}: UI file in ${layer}`);
-    const words = tokens(readFileSync(file, "utf8"));
-    for (const [i, word] of words.entries()) {
-      // A save's history field (declaration or destructuring) isn't the browser global.
-      const key = ["{", ",", ";"].includes(words[i-1]) && (words[i+1] === ":" ||
-        (words[i+1] === "?" && words[i+2] === ":"));
-      if (layer === "core" && forbidden.has(word) && !key) assert.fail(`${file}: ${word}`);
-      const dynamic = words[i-1] === "(" && ["import", "require"].includes(words[i-2]);
-      if (!dynamic && !["from", "import"].includes(words[i-1])) continue;
-      if (dynamic) assert(/^["'`]/.test(word) && words[i+1] === ")", `${file}: nonliteral import`);
-      if (!/^["'`]/.test(word)) continue;
-      const spec = word.slice(1,-1);
-      assert(!/^(?:react(?:-dom)?|vue|@vue)(?:\/|$)|\.vue$/.test(spec), `${file}: framework import ${spec}`);
-      const target = spec.startsWith("/src/") ? resolve("." + spec) : resolve(dirname(file), spec);
-      if (layer === "core") {
-        assert(/^\.\.?\//.test(spec) && target.startsWith(root + sep), `${file}: ${spec}`);
-      } else {
-        assert(target !== output && !target.startsWith(output + sep), `${file}: ${spec}`);
-      }
+    const file = resolve(entry.parentPath, entry.name);
+    if (ui.some(path => inside(file, path))) continue;
+    const portable = inside(file, engine);
+    if (portable) assert(program.getRootFileNames().includes(file), `Outside portable compilation: ${file}`);
+    if (!/\.[mc]?[jt]s$/.test(file)) {
+      assert(!/\.(?:vue|[jt]sx)$/.test(file), `UI file: ${file}`);
+      continue;
     }
+    const source = program.getSourceFile(file) ?? ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest);
+    checkImports(relative(".", file), source, portable);
   }
 }
-console.log("Architecture boundaries passed");
+
+for (const source of program.getSourceFiles()) {
+  if (!program.isSourceFileDefaultLibrary(source))
+    assert(inside(resolve(source.fileName), engine), `External source: ${source.fileName}`);
+  assert(!source.libReferenceDirectives.length || program.isSourceFileDefaultLibrary(source),
+    `Library override: ${source.fileName}`);
+}
+const diagnostics = [...parsed.errors, ...ts.getPreEmitDiagnostics(program)];
+if (diagnostics.length) throw new Error(ts.formatDiagnostics(diagnostics, {
+  getCanonicalFileName: name => name, getCurrentDirectory: process.cwd, getNewLine: () => "\n",
+}));
+console.log(`Architecture boundaries passed (${parsed.fileNames.length} portable files, 0 diagnostics)`);

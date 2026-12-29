@@ -1,4 +1,4 @@
-import { isPerformer } from "../../core/voiceMix.ts";
+import { isPerformer } from "../../engine/core/voiceMix.ts";
 
 export function voiceIndex(roles?:Record<string,string>) {
   const banks: Record<string,string>={};

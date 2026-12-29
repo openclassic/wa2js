@@ -9,7 +9,7 @@ import {chromium} from "playwright-core";
 const server=createServer((req,res)=>{
   if(req.url==="/") return res.writeHead(200,{"Content-Type":"text/html"}).end(
     '<script type="module">import * as s from "./output/io/store.ts";import * as p from "./output/io/profile.ts";import * as r from "./output/io/reading.ts";Object.assign(window,{s,p,r})</script>');
-  if(!/^\/(?:core|output\/(?:audio|io|video))\/[\w.]+\.ts$/.test(req.url)) return res.writeHead(404).end();
+  if(!/^\/(?:engine\/core|platforms\/web\/input|output\/(?:audio|io|video))\/[\w.]+\.ts$/.test(req.url)) return res.writeHead(404).end();
   try {
     const file=new URL("../src"+req.url,import.meta.url);
     res.writeHead(200,{"Content-Type":"text/javascript"}).end(stripTypeScriptTypes(readFileSync(file,"utf8")));

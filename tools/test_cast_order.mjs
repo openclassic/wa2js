@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import {readFileSync,existsSync} from "node:fs";
 import {build} from "esbuild";
 import {chromium} from "playwright-core";
-import {Runner} from "../src/core/runner.ts";
-import {newRoute} from "../src/core/flow.ts";
-import {restoreCast} from "../src/core/cast.ts";
+import {Runner} from "../src/engine/core/runner.ts";
+import {newRoute} from "../src/engine/core/flow.ts";
+import {restoreCast} from "../src/engine/core/cast.ts";
 import {cursorAt,isSave,exportSave,importSave} from "../src/output/io/store.ts";
 
 const scenario=JSON.parse(readFileSync("public/data/scenario/1003.json"));

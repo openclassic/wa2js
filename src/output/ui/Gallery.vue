@@ -2,12 +2,12 @@
 import { ref, computed, shallowRef, watch, onUnmounted, nextTick } from "vue";
 import GalleryPhoto from "./GalleryPhoto.vue";
 import StoryMovie from "./StoryMovie.vue";
-import { extraSeries } from "../../core/extras";
+import { extraSeries } from "../../engine/core/extras";
 import { audio } from "../audio/audio";
 import { replayGroups, gallery, type Chapter } from "../io/gallery";
 import { assetScope, movieUrl, type Manifest } from "../io/manifest";
 import { readAuto } from "../io/store";
-import { trapTab } from "../../input/focus";
+import { trapTab } from "../../platforms/web/input/focus";
 import "./gallery.css";
 
 const categories = [

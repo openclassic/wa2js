@@ -1,3 +1,4 @@
+import { clone } from "./clone.ts";
 export interface Camera {
   x:number;
   y:number;
@@ -46,7 +47,7 @@ export function cameraRect(input:{x:number;y:number;zoom:number}, width:number,h
 
 /** Rebase an in-flight pan/zoom onto the visible frame before saving it. */
 export function cameraSnapshot(camera:Camera, ms:number):Camera {
-  if (camera.paused) return structuredClone(camera);
+  if (camera.paused) return clone(camera);
   const {x,y,zoom}=sampleCamera(camera,ms);
   const current:Camera={x,y,zoom};
   const frames=Math.max(0,ms)*.06;

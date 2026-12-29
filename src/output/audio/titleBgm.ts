@@ -1,4 +1,4 @@
-import { musicUrls, type Manifest } from "../../core/media.ts";
+import { musicUrls, type Manifest } from "../../engine/core/media.ts";
 import { audio } from "./audio.ts";
 
 // Official PC WHITE ALBUM 2 (IC & CC) Title Screen BGM: BGM_31_A/B.

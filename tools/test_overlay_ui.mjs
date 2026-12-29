@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
-import { newRoute } from "../src/core/flow.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 import { cursorAt, isSave } from "../src/output/io/store.ts";
 import { previewFast } from "./preview_fast.mjs";
 

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import {existsSync} from "node:fs";
 import {chromium} from "playwright-core";
-import {newRoute} from "../src/core/flow.ts";
+import {newRoute} from "../src/engine/core/flow.ts";
 import {previewFast} from "./preview_fast.mjs";
 
 const server=process.env.BASE ? null : await previewFast(0,{productionMedia:true});
@@ -21,6 +21,8 @@ async function run(width,height,mode) {
   const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,
     locale:"zh-CN",serviceWorkers:"block",reducedMotion:consecutive?"reduce":"no-preference"});
   const errors=[];
+  const movies=new Set();
+  p.on("request",req=>movies.add(new URL(req.url()).pathname));
   p.on("pageerror",e=>errors.push(e.message));
   p.setDefaultTimeout(12000);
   const at=idx=>p.waitForFunction(pc=>window.__wa2?.idx===pc,idx);
@@ -39,7 +41,7 @@ async function run(width,height,mode) {
     },consecutive?{scene:"1013",scope:"root",idx:913,version:1,cursor:{kind:"movie",token:8},
       route:newRoute(),sprites:{},bg:null,filter:null,at:"",label:""}:null);
     await p.goto(base);
-    await p.getByRole("button",{name:consecutive?"自动档":"新游戏",exact:true}).tap();
+    await p.getByRole("button",{name:consecutive?/继续.*1013.*自动档/:/^开始游戏$/}).tap();
     if(!consecutive) {
       await at(4);
       await p.touchscreen.tap(width/2,height/2);
@@ -51,7 +53,11 @@ async function run(width,height,mode) {
     await skip();
     await p.waitForTimeout(mode==="later"?350:85);
     const first=await state();
-    if(consecutive) assert.equal(first.video,"MV090.mp4","First tap must advance to the next movie");
+    if(consecutive) {
+      assert.equal(first.pc,915,"First tap must advance to the next movie");
+      assert(first.video);
+      assert(movies.has("/assets/movies/MV090.mp4") || movies.has("/assets/movies/MV090/index.m3u8"));
+    }
     else assert(first.pc===6 && !first.menu && !first.video,"First tap must immediately skip to WAIT");
     if(mode==="mouse") await p.mouse.click(x,y);
     else if(mode==="keyboard") await p.keyboard.press("Escape");

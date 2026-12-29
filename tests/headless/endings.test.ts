@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
-import { completion } from "../../src/core/endings";
-import { newRoute } from "../../src/core/flow";
+import { completion } from "../../src/engine/core/endings";
+import { newRoute } from "../../src/engine/core/flow";
 import { session } from "../helpers/headlessHarness";
 
 test("fresh profile exposes only numbered placeholders and chapter counts", () => {

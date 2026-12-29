@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { chromium, webkit } from "playwright-core";
-import { defaultInputs, INPUT_KEY } from "../src/core/inputPrefs.ts";
-import { newRoute } from "../src/core/flow.ts";
+import { defaultInputs, INPUT_KEY } from "../src/engine/core/inputPrefs.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 import { beforeStop } from "./story_fixture.mjs";
 import { previewFast } from "./preview_fast.mjs";
 
@@ -58,8 +58,13 @@ async function exercise(browser,mobile) {
   await input();
   assert.equal(await cursor(),18,"repeat, stick drift or chord advanced text");
   await input([13]);
+  await p.locator(".topbar [data-tool=menu]:focus").waitFor();
+  assert.equal(await cursor(),18);
+  await input();
+  await pad(1);
+  await input([0]);
   await at(21);
-  await input([13]);
+  await input([0]);
   assert.equal(await cursor(),21);
   await input();
   await pad(6);
@@ -69,11 +74,14 @@ async function exercise(browser,mobile) {
   assert.equal(await cursor(),18,"RT should replay rather than advance");
   assert(await p.evaluate(n=>window.__wa2.voicePlays>n,plays));
   await input([], [0,.9]);
+  await p.locator(".topbar [data-tool=menu]:focus").waitFor();
   await input();
+  await pad(1);
+  await pad(0);
   await at(21);
   await pad(4);
   assert.equal(await auto.getAttribute("aria-pressed"),"true");
-  await pad(13);
+  await pad(1);
   assert.equal(await auto.getAttribute("aria-pressed"),"false");
   assert.equal(await cursor(),21,"stopping auto advanced text");
   await p.keyboard.press("ArrowUp");
@@ -83,6 +91,8 @@ async function exercise(browser,mobile) {
   for (const k of [4,6,7]) await pad(k);
   assert(await log.locator("input[type=search]").evaluate(el=>el===document.activeElement));
   assert.equal(await cursor(),21);
+  await pad(1);
+  assert(await log.isVisible());
   await pad(1);
   await clear();
   await pad(12);
@@ -105,10 +115,10 @@ async function exercise(browser,mobile) {
   // Crossing from a line to a route prompt must consume exactly one input.
   await beforeStop(p);
   await p.locator(".dialogue.revealed").waitFor();
-  await input([13]);
+  await input([0]);
   const choices=p.locator(".story-choices button");
   await choices.first().waitFor();
-  await input([13]);
+  await input([0]);
   assert.equal(await choices.first().getAttribute("data-highlighted"),"true");
   await input();
   await pad(7);
@@ -125,9 +135,12 @@ async function exercise(browser,mobile) {
   await p.keyboard.up("ArrowRight");
   await input();
   assert.equal(await choices.count(),3,"Reading arrow committed a branch");
-  assert(await choices.nth(1).evaluate(el=>el===document.activeElement));
-  assert.equal(await choices.nth(1).getAttribute("data-highlighted"),"true");
+  assert.equal(await choices.first().getAttribute("data-highlighted"),"true");
   await p.keyboard.press("ArrowLeft");
+  assert.equal(await choices.first().getAttribute("data-highlighted"),"true");
+  await p.keyboard.press("ArrowDown");
+  assert(await choices.nth(1).evaluate(el=>el===document.activeElement));
+  await p.keyboard.press("ArrowUp");
   assert(await choices.first().evaluate(el=>el===document.activeElement));
   assert.equal(await checkpoint(),decision);
   await p.keyboard.press("ArrowDown");
@@ -173,7 +186,7 @@ async function exercise(browser,mobile) {
 }
 
 try {
-  for(const engine of [chromium,webkit]) {
+  for(const engine of process.argv.includes("--chromium") ? [chromium] : [chromium,webkit]) {
     const browser=await engine.launch(engine===chromium?{executablePath:chrome}:{});
     try { await exercise(browser,engine===webkit); }
     finally { await browser.close(); }

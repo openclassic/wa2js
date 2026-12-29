@@ -1,6 +1,6 @@
 import { DELETED_KEY, DELETED_LIMIT, MANUAL_KEYS, isSave, readSave, writeSave, type SaveBlob } from "./store.ts";
 import { discardThumbnail } from "./thumbnails.ts";
-import { plainHistory } from "../../core/rewind.ts";
+import { plainHistory } from "../../engine/core/rewind.ts";
 import { notifyStorageChange } from "./storageEvents.ts";
 
 export type DeletedSave={slot:number; deletedAt:string; save:SaveBlob};

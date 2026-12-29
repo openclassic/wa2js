@@ -2,7 +2,7 @@
 import { computed, shallowRef, ref, nextTick } from "vue";
 import JourneyChart from "./JourneyChart.vue";
 import { activeJourney, journey, pathTo, type Decision } from "../io/journey";
-import { completion, chapterOf } from "../../core/endings";
+import { completion, chapterOf } from "../../engine/core/endings";
 import { gameFlags, type SaveBlob } from "../io/store";
 import "./journey.css";
 

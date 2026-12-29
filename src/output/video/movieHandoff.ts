@@ -3,7 +3,7 @@ import {preloadImage,preparedImages} from "./imageCache.ts";
 import {startupTransfer} from "../io/network.ts";
 import {permitsPreload,permitsConstrainedPreload,postMovieSong,postMovieWipe} from "./lookahead.ts";
 import type {Manifest} from "../io/manifest.ts";
-import type {Runner} from "../../core/runner.ts";
+import type {Runner} from "../../engine/core/runner.ts";
 
 // A single confirmed transition owns the requests. The video and
 // its trailing WAIT hand off to the same production images and SE channels.

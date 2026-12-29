@@ -1,8 +1,8 @@
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
-import {Runner} from "../src/core/runner.ts";
-import {interludeAssets,interludePlan,logoPose} from "../src/core/interludeScript.ts";
-import {newRoute} from "../src/core/flow.ts";
+import {Runner} from "../src/engine/core/runner.ts";
+import {interludeAssets,interludePlan,logoPose} from "../src/engine/core/interludeScript.ts";
+import {newRoute} from "../src/engine/core/flow.ts";
 import {assetScope,bgUrl,soundUrl} from "../src/output/io/manifest.ts";
 const read = path=>readFileSync("public/data/"+path,"utf8");
 const manifest=JSON.parse(read("manifest.json"));

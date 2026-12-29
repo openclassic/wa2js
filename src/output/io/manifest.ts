@@ -1,8 +1,8 @@
 /** Manifest lookup helpers: scope + file resolution for web assets. */
 import { configurePlates } from "../video/imageCache.ts";
 import { observeStartup } from "./network.ts";
-import { assetScope, scopeOrder, type Manifest } from "../../core/media.ts";
-export { assetScope, movieUrl, musicUrls, soundUrl, voiceUrl, type Manifest } from "../../core/media.ts";
+import { assetScope, scopeOrder, type Manifest } from "../../engine/core/media.ts";
+export { assetScope, movieUrl, musicUrls, soundUrl, voiceUrl, type Manifest } from "../../engine/core/media.ts";
 
 let cached: Manifest | null = null;
 

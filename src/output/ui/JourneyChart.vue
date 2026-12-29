@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, shallowRef, onMounted, onUnmounted, watch } from "vue";
-import { trapTab } from "../../input/focus";
+import { trapTab } from "../../platforms/web/input/focus";
 import type { Decision } from "../io/journey";
 const column = 250,
   row = 174;

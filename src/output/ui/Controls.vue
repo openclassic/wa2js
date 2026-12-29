@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, provide, shallowRef } from "vue";
 import { useInputPrefs } from "./useInputPrefs";
-import { installControls } from "../../input/controller";
-import { directions, type InputPrefs } from "../../core/inputPrefs";
-import { actionNames, gestureNames } from "../../input/input";
+import { installControls } from "../../platforms/web/input/controller";
+import { directions, type InputPrefs } from "../../engine/core/inputPrefs";
+import { actionNames, gestureNames, glyphs } from "../../engine/input/prompts";
 import "./controls.css";
 
-import { glyphs } from "../../input/gamepad";
 function bindings({ enabled, swipe, keys, rightClick, prompts }: InputPrefs) {
   const [a, b, x, y, lb, rb, lt, rt] = glyphs[prompts];
   const gestures = directions

@@ -1,9 +1,9 @@
 import { expect, test } from "vite-plus/test";
-import { completion } from "../../src/core/endings";
-import type { SaveBlob } from "../../src/core/save";
-import { newRoute, type Route } from "../../src/core/flow";
-import { Runner } from "../../src/core/runner";
-import type { GameSession } from "../../src/core/session";
+import { completion } from "../../src/engine/core/endings";
+import type { SaveBlob } from "../../src/engine/core/save";
+import { newRoute, type Route } from "../../src/engine/core/flow";
+import { Runner } from "../../src/engine/core/runner";
+import type { GameSession } from "../../src/engine/core/session";
 import { advance, loadScene, manifest, session } from "../helpers/headlessHarness";
 
 const ENDINGS = {

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFileSync,existsSync} from "node:fs";
 import {chromium,firefox,webkit} from "playwright-core";
 import {createServer} from "vite-plus";
-import {newRoute} from "../src/core/flow.ts";
+import {newRoute} from "../src/engine/core/flow.ts";
 import {cursorAt} from "../src/output/io/store.ts";
 
 const server=process.env.BASE ? null : await createServer({

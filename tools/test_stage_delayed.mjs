@@ -5,7 +5,7 @@ import {existsSync,readFileSync} from "node:fs";
 import {chromium} from "playwright-core";
 import {previewFast} from "./preview_fast.mjs";
 import {cursorAt,isSave} from "../src/output/io/store.ts";
-import {newRoute} from "../src/core/flow.ts";
+import {newRoute} from "../src/engine/core/flow.ts";
 
 const asyncPlate=["2312",401,405,"b106011","b100401",60];
 const portrait=["1008_050",342,345,"set103212","b100502",60];

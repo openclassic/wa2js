@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Page } from "playwright-core";
-import type { Manifest } from "../src/core/media.ts";
+import type { Manifest } from "../src/engine/core/media.ts";
 import { bgUrl } from "../src/output/io/manifest.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");

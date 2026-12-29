@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { previewFast } from "./preview_fast.mjs";
-import { newRoute } from "../src/core/flow.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 import { serveMovie, useNativeMovies } from "./movie_fixture.mjs";
 
 const server=process.env.BASE?null:await previewFast(0);

@@ -1,4 +1,4 @@
-import type { Direction } from "./gamepad";
+import type { Direction } from "./types.ts";
 export type Tile = { left: number; top: number; width: number; height: number; disabled?: boolean };
 const x = (a: Tile) => a.left + a.width / 2;
 const y = (a: Tile) => a.top + a.height / 2;

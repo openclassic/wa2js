@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {newRoute} from "../src/core/flow.ts";
-import {Runner} from "../src/core/runner.ts";
-import {restoreCast,restoredPlate} from "../src/core/cast.ts";
+import {newRoute} from "../src/engine/core/flow.ts";
+import {Runner} from "../src/engine/core/runner.ts";
+import {restoreCast,restoredPlate} from "../src/engine/core/cast.ts";
 import {characterCenter} from "../src/output/video/stage.ts";
 import {cursorAt,isSave,importSave,exportSave} from "../src/output/io/store.ts";
 const json=s=>JSON.parse(readFileSync("public/data/"+s+".json"));

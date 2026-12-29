@@ -1,15 +1,15 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { maskName } from "../../src/core/mask";
-import { assetScope, musicUrls, soundUrl, voiceUrl, type Manifest } from "../../src/core/media";
+import { maskName } from "../../src/engine/core/mask";
+import { assetScope, musicUrls, soundUrl, voiceUrl, type Manifest } from "../../src/engine/core/media";
 import {
   GameSession,
   defaultSessionSettings,
   type SceneData,
   type SessionPorts,
   type SessionSettings,
-} from "../../src/core/session";
-import type { Runner } from "../../src/core/runner";
-import { weatherSheets } from "../../src/core/weather";
+} from "../../src/engine";
+import type { Runner } from "../../src/engine/core/runner";
+import { weatherSheets } from "../../src/engine/core/weather";
 import { bgUrl, spriteUrl } from "../../src/output/io/manifest";
 
 const read = (path: string) => readFileSync(`public/data/${path}`, "utf8");

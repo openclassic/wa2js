@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
-import { defaultInputs } from "../src/core/inputPrefs";
-import { getInputPrefs, reloadInputPrefs, saveInputPrefs } from "../src/input/input";
+import { defaultInputs } from "../src/engine/core/inputPrefs";
+import { getInputPrefs, reloadInputPrefs, saveInputPrefs } from "../src/platforms/web/input/input";
 import { installHostBridge, type StorageChangeDetail } from "../src/output/io/hostBridge";
 import { deleteSave, renameSave } from "../src/output/io/manualSaves";
 import {

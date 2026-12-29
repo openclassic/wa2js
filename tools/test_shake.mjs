@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { shakeOffset } from "../src/output/video/shake.ts";
-import { Runner } from "../src/core/runner.ts";
-import { newRoute } from "../src/core/flow.ts";
+import { Runner } from "../src/engine/core/runner.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 
 const frame=1000/60;
 const read=name=>JSON.parse(readFileSync("public/data/"+name+".json","utf8"));

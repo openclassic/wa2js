@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { shallowRef, watchPostEffect } from "vue";
 import { bgUrl, getImage, loadManifest } from "../io/manifest";
-import { titleSnow } from "../../core/weather";
+import { titleSnow } from "../../engine/core/weather";
 import { WeatherParticles } from "../video/weatherParticles";
 
 const canvas = shallowRef<HTMLCanvasElement>();

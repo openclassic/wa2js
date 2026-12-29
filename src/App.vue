@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, watch, watchEffect, shallowRef, ref, onErrorCaptured, nextTick } from "vue";
-import { getInputPrefs, saveInputPrefs } from "./input/input";
+import { getInputPrefs, saveInputPrefs } from "./platforms/web/input/input";
 import Controls from "./output/ui/Controls.vue";
 import BootScreen from "./output/ui/BootScreen.vue";
 import { selectMovieVariants } from "./output/video/hls";
@@ -20,7 +20,7 @@ import {
   type Settings,
 } from "./output/io/store";
 import GameView from "./output/ui/GameView.vue";
-import { legacyScene, readerScene, setReaderScene } from "./input/browserBack";
+import { legacyScene, readerScene, setReaderScene } from "./platforms/web/input/browserBack";
 import Title from "./output/ui/Title.vue";
 import SettingsPanel from "./output/ui/Overlays.vue";
 import ManualView from "./output/ui/ManualView.vue";

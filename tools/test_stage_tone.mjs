@@ -5,9 +5,9 @@ import { existsSync,readFileSync } from "node:fs";
 import { build } from "esbuild";
 import { chromium } from "playwright-core";
 import { grade } from "../src/output/video/stage.ts";
-import { Runner } from "../src/core/runner.ts";
-import { newRoute } from "../src/core/flow.ts";
-import { restoreCast } from "../src/core/cast.ts";
+import { Runner } from "../src/engine/core/runner.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
+import { restoreCast } from "../src/engine/core/cast.ts";
 
 const json=name=>JSON.parse(readFileSync("public/data/"+name+".json"));
 const m=json("manifest");

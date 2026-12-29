@@ -5,7 +5,7 @@ import {existsSync,readFileSync} from "node:fs";
 import {chromium} from "playwright-core";
 import {preview} from "vite-plus";
 import {assetScope,bgUrl,spriteUrl} from "../src/output/io/manifest.ts";
-import { maskName } from "../src/core/mask.ts";
+import { maskName } from "../src/engine/core/mask.ts";
 
 const all=process.argv.includes("--all");
 const read=file=>JSON.parse(readFileSync("dist/data/"+file+".json","utf8"));

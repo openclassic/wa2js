@@ -1,9 +1,9 @@
-import type { BnrRec } from "../../core/types";
+import type { BnrRec } from "../../engine/core/types";
 import { type Manifest } from "../io/manifest.ts";
 import { audio, type RestorePlan, type SoundPart } from "./audio.ts";
-import { concert, playEvents as applyEvents, validSoundState, type SoundState } from "../../core/sound.ts";
-import type { SaveBlob } from "../../core/save.ts";
-export type { SoundState } from "../../core/sound.ts";
+import { concert, playEvents as applyEvents, validSoundState, type SoundState } from "../../engine/core/sound.ts";
+import type { SaveBlob } from "../../engine/core/save.ts";
+export type { SoundState } from "../../engine/core/sound.ts";
 
 export function captureSound(state:SoundState):SoundState {
   const copy=structuredClone(state);

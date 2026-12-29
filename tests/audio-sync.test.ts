@@ -1,8 +1,14 @@
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { newRoute } from "../src/core/flow";
-import { cursorAt, type SaveBlob } from "../src/core/save";
-import { GameSession } from "../src/core/session";
-import { playEvents, scriptGain, type Playback, type SoundPart, type SoundState } from "../src/core/sound";
+import { newRoute } from "../src/engine/core/flow";
+import { cursorAt, type SaveBlob } from "../src/engine/core/save";
+import { GameSession } from "../src/engine/core/session";
+import {
+  playEvents,
+  scriptGain,
+  type Playback,
+  type SoundPart,
+  type SoundState,
+} from "../src/engine/core/sound";
 import { AudioManager, audio } from "../src/output/audio/audio";
 import { captureSound, restoreSound } from "../src/output/audio/sound";
 import { loadScene, manifest, session } from "./helpers/headlessHarness";

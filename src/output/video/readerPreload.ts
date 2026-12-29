@@ -1,6 +1,6 @@
-import { calendarFiles } from "../../core/calendar";
-import type { Runner } from "../../core/runner";
-import type { GameSession, SceneWait } from "../../core/session";
+import { calendarFiles } from "../../engine/core/calendar";
+import type { Runner } from "../../engine/core/runner";
+import type { GameSession, SceneWait } from "../../engine/core/session";
 import type { SceneLibrary } from "../io/scenes";
 import { assetScope, movieUrl, type Manifest } from "../io/manifest";
 import { audio } from "../audio/audio";

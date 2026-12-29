@@ -1,19 +1,19 @@
 /** localStorage persistence: settings + save slots. */
-import { validSoundState } from "../../core/sound.ts";
-import { defaultSessionSettings, type SessionSettings } from "../../core/session.ts";
-import { cursorAt, resumeIndex, resumeSpeaker, validateReturnStack, type SaveBlob, type HistoryLine } from "../../core/save.ts";
+import { validSoundState } from "../../engine/core/sound.ts";
+import { defaultSessionSettings, type SessionSettings } from "../../engine/core/session.ts";
+import { cursorAt, resumeIndex, resumeSpeaker, validateReturnStack, type SaveBlob, type HistoryLine } from "../../engine/core/save.ts";
 import { fetchData } from "./manifest.ts";
-import { validSpriteStyle } from "../../core/cast.ts";
-import { available, type Scenario } from "../../core/flow.ts";
-import { MAX_LINES, MAX_UNITS, plainHistory } from "../../core/rewind.ts";
-import { cleanText, dialogue } from "../../core/text.ts";
-import { validMix, type VoiceMix } from "../../core/voiceMix.ts";
+import { validSpriteStyle } from "../../engine/core/cast.ts";
+import { available, type Scenario } from "../../engine/core/flow.ts";
+import { MAX_LINES, MAX_UNITS, plainHistory } from "../../engine/core/rewind.ts";
+import { cleanText, dialogue } from "../../engine/core/text.ts";
+import { validMix, type VoiceMix } from "../../engine/core/voiceMix.ts";
 import { readFlight } from "./weatherFlight.ts";
-import { rainTicks } from "../../core/weather.ts";
-import { validLayerTimes } from "../../core/overlays.ts";
+import { rainTicks } from "../../engine/core/weather.ts";
+import { validLayerTimes } from "../../engine/core/overlays.ts";
 import { notifyStorageChange } from "./storageEvents.ts";
 
-export { cursorAt, resumeIndex, resumeSpeaker, validateReturnStack, type SaveMeta, type SaveBlob, type HistoryLine } from "../../core/save.ts";
+export { cursorAt, resumeIndex, resumeSpeaker, validateReturnStack, type SaveMeta, type SaveBlob, type HistoryLine } from "../../engine/core/save.ts";
 
 export interface Settings extends SessionSettings {
   bgm: number;

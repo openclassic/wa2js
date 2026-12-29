@@ -27,8 +27,8 @@ const scenes=[
 
 const source=await build({stdin:{resolveDir:process.cwd(),contents:[
   'export {Stage} from "./src/output/video/stage.ts";',
-  'export {Runner} from "./src/core/runner.ts";',
-  'export {newRoute} from "./src/core/flow.ts";',
+  'export {Runner} from "./src/engine/core/runner.ts";',
+  'export {newRoute} from "./src/engine/core/flow.ts";',
 ].join("\n")},bundle:true,write:false,format:"iife",globalName:"Lighting"});
 const browser=await chromium.launch({executablePath:process.env.CHROME??[
   "C:/Program Files/Google/Chrome/Application/chrome.exe",

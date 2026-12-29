@@ -1,15 +1,17 @@
+import type { SessionPorts, Transition } from "../ports/runtime.ts";
+import { clone } from "./clone.ts";
 import { endCard } from "./endings.ts";
-import type { GameAction, Panel } from "./actions.ts";
+import type { GameAction, HoldSource, Panel } from "./actions.ts";
 import { cameraSnapshot } from "./camera.ts";
 import { correctedStems, restoreCast, restoredPlate } from "./cast.ts";
-import { newRoute, upcomingScene, type Route, type Scenario } from "./flow.ts";
+import { newRoute, upcomingScene, type Route } from "./flow.ts";
 import { interludePlan } from "./interludeScript.ts";
-import { assetScope, movieUrl, type Manifest } from "./media.ts";
+import { assetScope, movieUrl } from "./media.ts";
 import { layerTimes } from "./overlays.ts";
 import { packHistory, unpackHistory } from "./rewind.ts";
 import { Runner, type Choice, type Step } from "./runner.ts";
 import { cursorAt, resumeIndex, resumeSpeaker, validateReturnStack, type HistoryLine, type SaveBlob } from "./save.ts";
-import { concert, playEvents, validSoundState, type Playback, type SoundState } from "./sound.ts";
+import { concert, playEvents, validSoundState, type SoundState } from "./sound.ts";
 import { finishPassage, passage, RevealClock, type TextRun } from "./text.ts";
 
 export interface ReaderLine {
@@ -18,8 +20,6 @@ export interface ReaderLine {
   readOffset?:number;
 }
 export type ReaderRow = { choice:Choice; prefix:string; seen:boolean };
-export type SceneData = { id:string; txt:string; program:Scenario };
-type Transition = { route:Route; idx?:number; label?:number; chroma:Runner["chroma"] };
 type WaitStep = Extract<Step,{kind:"wait"}>;
 export interface SceneWait {
   step:WaitStep; pause:boolean; chapterPause:boolean; elapsed:number; deadline:number;
@@ -34,54 +34,6 @@ export interface SessionSettings {
 export const defaultSessionSettings:SessionSettings={
   textSpeed:24,timedDialogue:true,skipUnread:false,autoDelay:1400,
 };
-
-/** All ports except script data and media metadata are optional. Playback
- * observes cues; the session owns the logical channels even without a mixer. */
-export interface SessionPorts {
-  manifest:Manifest;
-  loadScene(id:string,blob?:SaveBlob|null,transition?:Transition):SceneData|Promise<SceneData>;
-  returnSites?:Record<string,{scene:string;idx:number;label:number}[]>;
-  sceneReady?(data:SceneData,runner:Runner,blob?:SaveBlob|null):void;
-  sceneFailed?(id:string,error:unknown,invalidSave:boolean,retry:()=>void):void;
-  now?():string;
-  changed?():void;
-  toast?(message:string,error?:boolean):void;
-  exit?():void;
-  singleScene?:boolean;
-  closeMenu?():void;
-  flags?():number[];
-  unlock?(flags:number[]):void;
-  hasRead?(runner:Runner):boolean;
-  markRead?(runner:Runner):void;
-  noteChoice?(save:SaveBlob):Set<number>|undefined;
-  noteSelection?(route:Route,save:SaveBlob|null,choice:Choice):void;
-  rememberChoice?(save:SaveBlob|null,trail:Route["trail"]):boolean;
-  clearChoice?():void;
-  autosave?(save:SaveBlob,preserve:boolean):boolean;
-  updateOffset?(previous:SaveBlob,next:SaveBlob):boolean;
-  save?(slot:number,save:SaveBlob):boolean;
-  writeQuick?(save:SaveBlob):boolean;
-  readQuick?():SaveBlob|null;
-  checkpoint?(save:SaveBlob):boolean;
-  playback?:Playback;
-  leaveVoice?():void;
-  restoreSound?(state:SoundState):void;
-  captureSound?(state:SoundState):SoundState;
-  voicePlaying?(url?:string):boolean;
-  voiceBusy?(channel:number):boolean;
-  effectBusy?(channel:number):boolean;
-  effectPending?(channel:number):boolean;
-  channelActive?(key:string):boolean;
-  weather?(runner:Runner):Runner["weather"];
-  reading?():{
-    height():number; readOffset():number|undefined; hasMore():boolean;
-    page():boolean; previousPage():boolean; focusChoice(index:number):void;
-  }|null;
-  cancelMovieHandoff?():void;
-  waitStarted?(runner:Runner,wait:SceneWait):void;
-  waitFrame?(wait:SceneWait,ms:number):void;
-  waitEnded?(runner:Runner,wait:SceneWait,tapped:boolean):void;
-}
 
 /** A rendered frame has bounded visible time but an absolute music clock. */
 interface Frame {
@@ -108,7 +60,9 @@ export class GameSession {
   panel:Panel|null=null;
   hidden=false;
   auto=false;
-  skip=false;
+  private skipMode:"locked"|HoldSource|undefined;
+  get skip() { return this.skipMode!==undefined; }
+  get heldSkip() { return this.skipMode==="locked" ? undefined : this.skipMode; }
   private autoMs=0;
   private skipMs=0;
   private clock:RevealClock|null=null;
@@ -141,7 +95,7 @@ export class GameSession {
    * uses the live runner instead of copying script data on every frame. */
   getSnapshot() {
     const r=this.runner;
-    return structuredClone({
+    return clone({
       scene:r?.scene,idx:r?.idx,route:r?.route,loading:this.loading,line:this.line,reveal:this.line ? this.reveal : 0,
       choices:this.choices,rows:this.rows,selected:this.selected,panel:this.panel,hidden:this.hidden,
       auto:this.auto,skip:this.skip,history:this.log,wait:this.wait,calendar:this.calendar,
@@ -162,7 +116,7 @@ export class GameSession {
     return this.enter(id,blob);
   }
 
-  cancel() { this.ticket++; this.loading=true; this.wait=null; this.exitMs=0; }
+  cancel() { this.stopModes(); this.ticket++; this.loading=true; this.wait=null; this.exitMs=0; }
 
   private async enter(id:string,blob?:SaveBlob|null,transition?:Transition,quick=false) {
     const ticket=++this.ticket;
@@ -177,7 +131,7 @@ export class GameSession {
       if (ticket!==this.ticket) return;
       const {txt,program}=data;
       const r=new Runner();
-      const route=structuredClone(transition?.route ?? blob?.route ?? newRoute());
+      const route=clone(transition?.route ?? blob?.route ?? newRoute());
       const flags=this.io.flags?.()??[];
       if (!transition && id.startsWith("3") && !route.flags.includes(21) && !flags.includes(21)) route.preview=true;
       // Replay a pending choice under exactly the original conditions.
@@ -199,14 +153,14 @@ export class GameSession {
         this.preserveAuto=true;
         this.stopModes();
         this.calendar=null;
-        this.sound=validSoundState(blob?.sound) ? structuredClone(blob.sound) : {};
+        this.sound=validSoundState(blob?.sound) ? clone(blob.sound) : {};
         this.io.restoreSound?.(this.sound);
       }
       if (blob?.route) {
         r.restoreStop(blob.clockMs,blob.layerTimes,blob.exposure);
         r.paragraph=blob.paragraph??0;
         restoreCast(r,program,r.idx,blob);
-        r.camera=structuredClone(blob.camera??{x:0,y:-(blob.offsetY??0),zoom:blob.zoom??1});
+        r.camera=clone(blob.camera??{x:0,y:-(blob.offsetY??0),zoom:blob.zoom??1});
         r.weather=blob.weather ? {...blob.weather} : null;
         r.speaker=resumeSpeaker(blob,program,r.idx);
         r.bg=blob.bg;
@@ -242,13 +196,13 @@ export class GameSession {
   private saveAt(r:Runner,label:string):SaveBlob {
     const op=r.events[r.idx];
     return {
-      sound:this.io.captureSound?.(this.sound)??structuredClone(this.sound),
+      sound:this.io.captureSound?.(this.sound)??clone(this.sound),
       clockMs:r.clockMs,layerTimes:layerTimes(r.layers,r.layerMs),paragraph:r.paragraph||undefined,
       readOffset:this.line?.novel ? this.line.readOffset : undefined,exposure:r.exposure,
       version:1,cursor:cursorAt(op),scene:r.scene,scope:"root",idx:r.idx,positions:{...r.positions},
-      weather:this.io.weather?.(r)??structuredClone(r.weather),spriteStyle:structuredClone(r.spriteStyle),
+      weather:this.io.weather?.(r)??clone(r.weather),spriteStyle:clone(r.spriteStyle),
       camera:cameraSnapshot(r.camera,r.cameraMs),zoom:r.camera.zoom,offsetY:-r.camera.y,
-      history:packHistory(this.log,this.points,op?.t==="line"),route:structuredClone(r.route),
+      history:packHistory(this.log,this.points,op?.t==="line"),route:clone(r.route),
       speaker:r.speaker,tod:r.tod,chroma:r.chroma,sprites:{...r.sprites},bg:r.bg,bgStems:r.bgStems,filter:r.filter,
       label:label.slice(0,48),at:this.io.now?.()??new Date(this.time).toISOString(),
     };
@@ -259,12 +213,12 @@ export class GameSession {
     if (!r || this.loading || this.wait || !cursorAt(r.events[r.idx])) return;
     const save=this.saveAt(r,this.line?.excerpt??(this.choices.length ? "分支" : "影片"));
     if (this.line?.novel) save.readOffset=this.io.reading?.()?.readOffset()??this.currentStop?.readOffset;
-    return structuredClone(save);
+    return clone(save);
   }
 
   /** Backgrounding during a transition must keep the last resumable stop. */
   suspend() {
-    this.skip=false;
+    this.skipMode=undefined;
     this.autoMs=0;
     this.io.changed?.();
     const saved=this.currentStop,r=this.runner;
@@ -387,7 +341,7 @@ export class GameSession {
       const step=r.step(waitAudio && !this.reduced,this.skip,waitAudio);
       const parsed=step.kind==="line" ? passage(r) : null;
       if (this.skip && !this.settings.skipUnread && (step.kind==="movie" || (parsed && !this.hasRead(r)))) {
-        this.skip=false;
+        this.skipMode=undefined;
         this.io.toast?.(step.kind==="movie" ? "已停在影片前" : "已停在未读剧情");
       }
       if (!r.route.preview) this.io.unlock?.(r.route.flags);
@@ -533,12 +487,21 @@ export class GameSession {
   }
 
   private stopModes() {
-    this.auto=this.skip=false;
+    this.auto=false;
+    this.skipMode=undefined;
     this.autoMs=this.skipMs=0;
   }
 
   dispatch(action:GameAction) {
     const r=this.runner;
+    // A scene transfer can outlive the key or button that started it.
+    if (action.type==="stopHeldSkip") {
+      if (this.heldSkip===undefined || (action.source!==undefined && this.heldSkip!==action.source)) return;
+      this.skipMode=undefined;
+      this.skipMs=0;
+      this.io.changed?.();
+      return;
+    }
     if (action.type==="restoreSave") { void this.restoreSave(action.blob); return; }
     if (action.type==="reducedMotion") {
       this.reduced=action.enabled;
@@ -606,18 +569,20 @@ export class GameSession {
       case "toggleAuto":
         if (this.panel || this.choices.length) return;
         this.timedPaused=false;
-        this.skip=false;
+        this.skipMode=undefined;
         this.auto=!this.auto;
         this.autoMs=0;
         break;
+      case "startHeldSkip":
       case "toggleSkip":
+        if (action.type==="startHeldSkip" && (this.skip || this.hidden || !this.line)) return;
         if (this.panel || this.choices.length) return;
         if (!this.skip && !this.settings.skipUnread && !this.hasRead(r)) {
           this.io.toast?.("未读剧情已保护，可在设定中允许跳过");
           return;
         }
         this.auto=false;
-        this.skip=!this.skip;
+        this.skipMode=action.type==="startHeldSkip" ? action.source : this.skipMode==="locked" ? undefined : "locked";
         this.skipMs=0;
         break;
       case "openPanel": case "closePanel":
@@ -737,7 +702,7 @@ export class GameSession {
       this.skipMs%=160;
       this.reveal=line.textLen;
       if (!this.settings.skipUnread && !this.hasRead(r)) {
-        this.skip=false;
+        this.skipMode=undefined;
         this.io.changed?.();
         return;
       }

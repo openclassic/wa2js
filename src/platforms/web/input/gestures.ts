@@ -1,7 +1,8 @@
-import type { GameAction } from "../core/actions";
-import type { ReaderLine } from "../core/session";
-import type { Choice as ReaderChoice } from "../core/runner";
-import { getInputPrefs, swipeDirection } from "./input";
+import type { GameAction } from "../../../engine/core/actions";
+import type { ReaderLine } from "../../../engine/core/session";
+import type { Choice as ReaderChoice } from "../../../engine/core/runner";
+import { dragged, longPress, repeatedTap, swipeAction } from "../../../engine/input/gesturesCore";
+import { getInputPrefs } from "./input";
 
 type Dispatch = (action: GameAction) => void;
 interface SurfaceInput {
@@ -107,8 +108,8 @@ export function bindReadingGestures(
     if (!strip || strip.id !== e.pointerId || cancelClick) return;
     if (
       e.type === "pointercancel" ||
-      e.timeStamp - strip.started >= 600 ||
-      Math.hypot(e.clientX - strip.x, e.clientY - strip.y) > 10 ||
+      longPress(e.timeStamp - strip.started) ||
+      dragged(e.clientX - strip.x, e.clientY - strip.y) ||
       !tap?.button?.contains(document.elementFromPoint(e.clientX, e.clientY))
     )
       cancel();
@@ -165,8 +166,7 @@ export function bindReadingGestures(
       touch &&
       last &&
       (last.fromOverlay || (choices.length && button)) &&
-      e.timeStamp - last.at < 260 &&
-      Math.hypot(e.clientX - last.x, e.clientY - last.y) < 32
+      repeatedTap(e.clientX - last.x, e.clientY - last.y, e.timeStamp - last.at)
     ) {
       lastAdvance = { x: e.clientX, y: e.clientY, at: e.timeStamp, fromOverlay: last.fromOverlay };
       press = null;
@@ -196,7 +196,7 @@ export function bindReadingGestures(
   }
   function move(e: PointerEvent) {
     const p = press;
-    if (p?.id === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) p.moved = true;
+    if (p?.id === e.pointerId && dragged(e.clientX - p.x, e.clientY - p.y)) p.moved = true;
   }
   function up(e: PointerEvent) {
     const { blocked, choices, hidden, line } = state;
@@ -208,10 +208,10 @@ export function bindReadingGestures(
     }
     const dx = e.clientX - p.x,
       dy = e.clientY - p.y;
-    cancelClick = p.moved || Math.hypot(dx, dy) > 10;
+    cancelClick = p.moved || dragged(dx, dy);
     // A stationary press must not commit a choice on release. Keep normal
     // mouse activation, accessible synthetic clicks and slow swipes intact.
-    if (e.pointerType === "touch" && !cancelClick && e.timeStamp - p.started >= 600) {
+    if (e.pointerType === "touch" && !cancelClick && longPress(e.timeStamp - p.started)) {
       cancelClick = true;
       return;
     }
@@ -230,23 +230,8 @@ export function bindReadingGestures(
       return;
     }
     if (!line || choices.length || !p.canSwipe || hidden) return;
-    const prefs = getInputPrefs();
-    const dir = swipeDirection(dx, dy);
-    if (!prefs.enabled || !dir) return;
-    switch (prefs.swipe[dir]) {
-      case "log":
-        dispatch({ type: "openPanel", panel: "history" });
-        break;
-      case "hide":
-        dispatch({ type: "toggleHide" });
-        break;
-      case "menu":
-        dispatch({ type: "openPanel", panel: "menu" });
-        break;
-      case "advance":
-        if (!p.interrupted) onAdvance();
-        break;
-    }
+    const action = swipeAction(getInputPrefs(), dx, dy, p.interrupted);
+    if (action) dispatch(action);
   }
   function capture(e: MouseEvent) {
     if (state.blocked || (e.detail && cancelClick)) {

@@ -1,6 +1,6 @@
 import { cachedImage } from "./imageCache";
 import { sceneryPreview, type Manifest } from "../io/manifest";
-import type { SaveBlob } from "../../core/save";
+import type { SaveBlob } from "../../engine/core/save";
 
 // One same-tab fallback for a cold quick load. Store only the source plate,
 // never the visible canvas (which may include actors or a previous route).

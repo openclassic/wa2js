@@ -22,7 +22,7 @@ export default defineConfig(({ command, isPreview }) => ({
       "docs/**",
       "*.md",
       "src/**/*.css",
-      "src/core/**",
+      "src/engine/core/**",
       "src/output/audio/**",
       "src/output/video/**",
       "src/output/io/**",
@@ -39,7 +39,7 @@ export default defineConfig(({ command, isPreview }) => ({
     overrides: [
       {
         // Explicit control ranges are the script and save sanitizers' contract.
-        files: ["src/core/text.ts", "src/output/io/store.ts", "tools/test_story.mjs"],
+        files: ["src/engine/core/text.ts", "src/output/io/store.ts", "tools/test_story.mjs"],
         rules: { "no-control-regex": "off" },
       },
       {

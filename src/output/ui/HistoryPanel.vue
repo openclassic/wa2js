@@ -3,7 +3,7 @@ import { ref, shallowRef, watch, computed, onMounted, onUnmounted, nextTick } fr
 import { vModal } from "./modal";
 import { audio } from "../audio/audio";
 import type { HistoryLine, SaveBlob, Settings } from "../io/store";
-import { trapTab } from "../../input/focus";
+import { trapTab } from "../../platforms/web/input/focus";
 import { readingStyle } from "./readingStyle";
 import "./history.css";
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { chromium } from "playwright-core";
-import { defaultInputs, INPUT_KEY, isInputPrefs } from "../src/core/inputPrefs.ts";
+import { defaultInputs, INPUT_KEY, isInputPrefs } from "../src/engine/core/inputPrefs.ts";
 import { previewFast } from "./preview_fast.mjs";
 import { beforeStop } from "./story_fixture.mjs";
 
@@ -152,8 +152,8 @@ try {
   const state = ()=>p.evaluate(()=>[window.__wa2.scene,window.__wa2.idx]);
   const press = key=>p.keyboard.press(key);
   const inputPage = async ()=>{
-    await button("设定").tap();
-    await button("手势与按键").tap();
+    await button(await menu.isVisible() ? "设定" : "系统设置").tap();
+    await p.getByRole("tab",{name:"操作",exact:true}).tap();
     await editor.waitFor();
   };
   await p.goto(base);
@@ -161,7 +161,7 @@ try {
   await p.reload();
   await inputPage();
   assert(await checkbox.isChecked());
-  assert(await checkbox.evaluate(el=>document.activeElement===el));
+  assert(await p.getByRole("tab",{name:"操作"}).evaluate(el=>el===document.activeElement));
   assert.equal(await select("查看历史").inputValue(),"b");
   assert.equal(await select("上滑").inputValue(),"log");
   for(const [width,height] of [[240,320],[320,568],[390,196],[568,220],[844,390],[1280,768]]) {
@@ -189,8 +189,8 @@ try {
   await select("全屏").selectOption("c");
   await checkbox.uncheck();
   assert(await select("左滑").isDisabled());
-  await button("返回设定").tap();
-  await p.waitForFunction(()=>document.activeElement.innerText==="手势与按键");
+  await p.getByRole("tab",{name:"阅读与显示"}).tap();
+  await p.waitForFunction(()=>document.activeElement.innerText==="阅读与显示");
   await button("关闭").tap();
   assert.equal(await p.locator(".title-wrap .hint,.title-wrap .foot").count(),0);
   await button("操作说明").tap();
@@ -216,7 +216,8 @@ try {
   await press("Escape");
   await press("F1");
   const help=await p.locator("dialog[open]").innerText();
-  assert.match(help,/右键 \/ 上滚 \/ Q/);
+  assert.match(help,/上滚 \/ Q/);
+  assert.match(help,/隐藏或恢复对白与工具栏/);
   assert.match(help,/上滑隐藏对白，下滑查看历史，左滑继续阅读，右滑打开菜单/);
   await press("F1");
   await press("b");
@@ -242,8 +243,8 @@ try {
   await p.locator(".hidden-dialogue").waitFor();
   await pad(0);
   await p.mouse.click(180,120,{button:"right"});
-  await log.waitFor();
-  await press("q");
+  await p.locator(".hidden-dialogue").waitFor();
+  await press("w");
   await p.mouse.wheel(0,-100);
   await log.waitFor();
   await press("Escape");
@@ -272,13 +273,14 @@ try {
   assert.equal(await log.count(),0);
   await press("Escape");
   await inputPage();
-  await button("重置操作").tap();
+  await button("恢复本页默认").tap();
+  await button("确认恢复").tap();
   assert.deepEqual(await data(),defaultInputs);
   await p.evaluate(()=>{
     Storage.prototype.setItem = () => { throw new DOMException("Test quota", "QuotaExceededError"); };
   });
   await checkbox.uncheck();
-  await p.getByText(/本次修改仅在当前页面生效/).waitFor();
+  await p.getByText(/仅本次生效，未能保存设置/).waitFor();
   assert(await select("左滑").isDisabled());
   assert.deepEqual(errors,[]);
   console.log("Input preferences, remapped keys, help, gestures, disabled swipes, gamepad and choice guards passed");

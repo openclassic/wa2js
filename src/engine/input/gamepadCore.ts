@@ -1,32 +1,11 @@
-import type { GameAction } from "../core/actions";
-import type { SwipeDirection } from "../core/inputPrefs";
-import type { GameSession } from "../core/session";
+import type { GameAction } from "../core/actions.ts";
+import { buttons, type Command, type Direction, type PadSample, type Reader } from "./types.ts";
 
-const buttons = [
-  "confirm",
-  "cancel",
-  "log",
-  "hide",
-  "auto",
-  "skip",
-  "pageUp",
-  "pageDown",
-  "help",
-  "menu",
-  undefined,
-  undefined,
-  "up",
-  "down",
-  "left",
-  "right",
-] as const;
-export type Command = NonNullable<(typeof buttons)[number]>;
-export type Direction = SwipeDirection;
 export function isDirection(command: Command): command is Direction {
   return command === "up" || command === "down" || command === "left" || command === "right";
 }
 
-export function supportsPad(pad: Gamepad | null): pad is Gamepad {
+export function supportsPad(pad: PadSample | null): pad is PadSample {
   return (
     !!pad?.connected &&
     (pad.mapping === "standard" || (pad.mapping === "" && pad.buttons.length >= 10 && pad.axes.length >= 2))
@@ -40,7 +19,7 @@ export function padSampler() {
   let stick = false;
   let held: Command | undefined;
   let nextRepeat = 0;
-  return (pad: Gamepad, now: number) => {
+  return (pad: PadSample, now: number) => {
     const x = pad.axes[0] || 0,
       y = pad.axes[1] || 0;
     const strength = Math.max(Math.abs(x), Math.abs(y));
@@ -72,11 +51,6 @@ export function padSampler() {
     }
   };
 }
-
-export type Reader = Pick<
-  GameSession,
-  "loading" | "movie" | "panel" | "hidden" | "auto" | "skip" | "choices" | "selected" | "line"
->;
 
 /** Only a fresh confirm can select a script value. The session owns all
  * timing, read receipts, skip protection and rewind eligibility. */
@@ -121,38 +95,3 @@ export function gamepadAction(reader: Reader, command: Command): GameAction | un
     if (choices[index]) return { type: "highlight", index, focus: true };
   } else if (reader.line && command === "up") return { type: "openPanel", panel: "history" };
 }
-
-export function skipHold() {
-  let owner: string | number | undefined;
-  return {
-    start(source: string | number, reader: Reader, toggle: () => void) {
-      if (
-        owner !== undefined ||
-        reader.hidden ||
-        reader.panel ||
-        reader.movie ||
-        reader.loading ||
-        reader.choices.length ||
-        reader.skip ||
-        !reader.line
-      )
-        return;
-      toggle();
-      if (reader.skip) owner = source;
-    },
-    release(reader: Reader, toggle: () => void, source = owner) {
-      if (owner === undefined || owner !== source) return;
-      owner = undefined;
-      if (reader.skip) toggle();
-    },
-    get owner() {
-      return owner;
-    },
-  };
-}
-export const glyphs = {
-  xbox: ["A", "B", "X", "Y", "LB", "RB", "LT", "RT"],
-  ps: ["×", "○", "□", "△", "L1", "R1", "L2", "R2"],
-  switch: ["B", "A", "Y", "X", "L", "R", "ZL", "ZR"],
-  position: ["下键", "右键", "左键", "上键", "左肩", "右肩", "左扳机", "右扳机"],
-};

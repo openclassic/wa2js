@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { newRoute } from "../src/core/flow.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 import { checkpoints, cursorAt, exportSave, importSave, readAuto, readSave, resumeIndex, writeAuto, writeSave } from "../src/output/io/store.ts";
 
 const data = new Map();

@@ -3,8 +3,8 @@ import { chapterPreview, configurePlates, FrameImages, getImage, interimPlate, p
 import {mock} from "node:test";
 import { entryCast,upcomingImage,plateAfterClear } from "../src/output/video/lookahead.ts";
 import { readFileSync } from "node:fs";
-import { Runner } from "../src/core/runner.ts";
-import { newRoute } from "../src/core/flow.ts";
+import { Runner } from "../src/engine/core/runner.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 
 const m={icScenes:["1002"],bgs:{ic_bak:["b101","b102"]},sprites:{ic:["Foo"]}};
 const runner=new Runner(),line={t:"line",token:0};

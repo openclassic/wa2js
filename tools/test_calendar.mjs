@@ -1,9 +1,9 @@
 /** Calendar cards use the four existing system sheets. No story art is opened. */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { calendarFace, digits, weekdays, calendarPose } from "../src/core/calendar.ts";
-import { Runner } from "../src/core/runner.ts";
-import { newRoute } from "../src/core/flow.ts";
+import { calendarFace, digits, weekdays, calendarPose } from "../src/engine/core/calendar.ts";
+import { Runner } from "../src/engine/core/runner.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 
 const read=key=>JSON.parse(readFileSync("public/data/"+key+".json","utf8"));
 const cards=[], manifest=read("manifest");

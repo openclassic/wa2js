@@ -214,6 +214,10 @@ try {
   assert.equal(await sections.inputValue(),"first");
   await press(B);
   await gone(".manual-panel");
+  await page.waitForSelector("body.using-pad .pad-hint:not(:empty)");
+  await page.evaluate(()=>{window.pad.connected=false;});
+  await page.waitForFunction(()=>!document.body.classList.contains("using-pad"));
+  assert.equal(await find(".pad-hint").textContent(),"");
   assert.deepEqual(errors,[]);
   console.log("Controller-only journey passed: startup, story, skip guards, voice, history, settings, saves, guide and gallery");
 } finally {

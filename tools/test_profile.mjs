@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DEFAULT_SETTINGS, cursorAt } from "../src/output/io/store.ts";
-import { newRoute } from "../src/core/flow.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 import { noteChoice } from "../src/output/io/journey.ts";
 import { backupProfile, previousProfile, previewProfile, PROFILE_LIMIT } from "../src/output/io/profile.ts";
 

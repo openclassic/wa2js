@@ -127,11 +127,11 @@ try {
 
   // At full phone height the first portrait choice sits below the
   // landscape viewport. Rotate a shorter viewport so rows 1 and 3 cross.
-  await resize({width:390,height:632});
+  await resize({width:390,height:476});
   await choices();
   const firstChoice=await center(buttons.first());
   await during(firstChoice,async()=>{
-    await resize({width:632,height:390});
+    await resize({width:476,height:390});
     await over(firstChoice,buttons.nth(2));
   });
   await during(await center(buttons.nth(1)),()=>p.waitForTimeout(710));

@@ -1,12 +1,12 @@
 import { DELETED_KEY, MANUAL_KEYS, QUICK_KEY, PROFILE_REVISION, exportSave, importSave, isSave, rememberTab, SaveReads, type SaveBlob } from "./store.ts";
 import { discardThumbnail } from "./thumbnails.ts";
 import { validDeleted } from "./manualSaves.ts";
-import { validMix } from "../../core/voiceMix.ts";
+import { validMix } from "../../engine/core/voiceMix.ts";
 import { validDecision } from "./journey.ts";
-import { available, type Scenario, type Option } from "../../core/flow.ts";
+import { available, type Scenario, type Option } from "../../engine/core/flow.ts";
 import { SHELF_KEY } from "./gallery.ts";
-import { INPUT_KEY, inputPrefs } from "../../core/inputPrefs.ts";
-import { reloadInputPrefs } from "../../input/input.ts";
+import { INPUT_KEY, inputPrefs } from "../../engine/core/inputPrefs.ts";
+import { reloadInputPrefs } from "../../platforms/web/input/input.ts";
 import { clearPendingChoice } from "./pendingChoice.ts";
 import { notifyStorageChange } from "./storageEvents.ts";
 

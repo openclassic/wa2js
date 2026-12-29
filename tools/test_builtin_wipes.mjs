@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { makeBuiltinWipe } from "../src/output/video/builtinWipe.ts";
-import { maskName } from "../src/core/mask.ts";
+import { maskName } from "../src/engine/core/mask.ts";
 
 const load=key=>JSON.parse(readFileSync("public/data/"+key+".json","utf8"));
 const counts={},zooms={},durations={},slides=[],reverse={};

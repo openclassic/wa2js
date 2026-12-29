@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { drawOverlays } from "../src/output/video/drawOverlays.ts";
-import { applyOverlay, finishOverlays, restoreLayers } from "../src/core/overlays.ts";
+import { applyOverlay, finishOverlays, restoreLayers } from "../src/engine/core/overlays.ts";
 
 const f = Math.fround;
 const integer = n => Math.trunc(n) || 0;

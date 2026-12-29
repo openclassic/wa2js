@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from "vue";
-import { calendarFace, digits, weekdays, type CalendarCard } from "../../core/calendar";
+import { calendarFace, digits, weekdays, type CalendarCard } from "../../engine/core/calendar";
 import "./calendar.css";
 
 interface Props {

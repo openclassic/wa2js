@@ -4,22 +4,7 @@ import {
   inputPrefs,
   isInputPrefs,
   type InputPrefs,
-  type SwipeDirection,
-} from "../core/inputPrefs.ts";
-
-export const gestureNames = { up: "上滑", down: "下滑", left: "左滑", right: "右滑" };
-export const actionNames = {
-  none: "无操作",
-  log: "查看历史",
-  hide: "隐藏对白",
-  advance: "继续阅读",
-  menu: "打开菜单",
-  auto: "自动阅读",
-  skip: "跳过",
-  fullscreen: "全屏",
-  quickSave: "快速存档",
-  quickLoad: "快速读档",
-};
+} from "../../../engine/core/inputPrefs.ts";
 
 function load(): InputPrefs {
   try {
@@ -81,13 +66,4 @@ export function saveInputPrefs(next: InputPrefs) {
   } catch {
     return false;
   }
-}
-
-export function swipeDirection(dx: number, dy: number): SwipeDirection | null {
-  const x = Math.abs(dx),
-    y = Math.abs(dy);
-  if (Math.max(x, y) < 56) return null;
-  if (y >= x * 1.5) return dy < 0 ? "up" : "down";
-  if (x >= y * 1.5) return dx < 0 ? "left" : "right";
-  return null;
 }

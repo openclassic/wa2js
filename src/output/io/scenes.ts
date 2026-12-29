@@ -1,4 +1,4 @@
-import type { Scenario } from "../../core/flow";
+import type { Scenario } from "../../engine/core/flow";
 import { fetchData, type Manifest } from "./manifest.ts";
 
 async function read(m:Manifest,key:string,signal:AbortSignal,priority:RequestPriority) {

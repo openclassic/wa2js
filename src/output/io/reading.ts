@@ -1,10 +1,10 @@
 /** Per-scene bitsets, addressed by the source token rather than the transient PC. */
-import type { Runner } from "../../core/runner.ts";
-import { finishPassage } from "../../core/text.ts";
+import type { Runner } from "../../engine/core/runner.ts";
+import { finishPassage } from "../../engine/core/text.ts";
 import { progressSession } from "./store.ts";
 import { notifyStorageChange } from "./storageEvents.ts";
 
-export { passage } from "../../core/text.ts";
+export { passage } from "../../engine/core/text.ts";
 
 // Old readers knew only whole tokens. The extras use tokens 0..122.
 // Reserve bits from 256 for their own paragraph-level read receipts.

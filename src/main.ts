@@ -1,7 +1,7 @@
 import { createApp } from "vue";
 import App from "./App.vue";
-import { installBrowserBack } from "./input/browserBack";
-import { reloadInputPrefs } from "./input/input";
+import { installBrowserBack } from "./platforms/web/input/browserBack";
+import { reloadInputPrefs } from "./platforms/web/input/input";
 import { installHostBridge } from "./output/io/hostBridge";
 import { ensurePackServiceWorker } from "./output/io/packReader";
 import "./styles.css";

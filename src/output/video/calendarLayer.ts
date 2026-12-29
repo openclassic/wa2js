@@ -1,4 +1,4 @@
-import {calendarFace,calendarPose,calendarFiles,type CalendarCard} from "../../core/calendar.ts";
+import {calendarFace,calendarPose,calendarFiles,type CalendarCard} from "../../engine/core/calendar.ts";
 import {CardLoad} from "./cardLoad.ts";
 import {getImage} from "./imageCache.ts";
 

@@ -1,6 +1,6 @@
 import { bgUrl, getImage, type Manifest } from "../io/manifest.ts";
-import { rainSheet } from "../../core/weather.ts";
-import { FRAME, VISUAL_EPSILON_MS, frameAt, opacityAt, rectAt, type Layers } from "../../core/overlays.ts";
+import { rainSheet } from "../../engine/core/weather.ts";
+import { FRAME, VISUAL_EPSILON_MS, frameAt, opacityAt, rectAt, type Layers } from "../../engine/core/overlays.ts";
 import { drawBlended } from "./blend.ts";
 
 // The original rain atlas contains tightly cropped half-resolution frames.

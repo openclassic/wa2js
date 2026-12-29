@@ -9,12 +9,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { trimExtractedScripts } from "./scene_manifest.mjs";
 import { setImmediate as flush } from "node:timers/promises";
-import { newRoute } from "../src/core/flow.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 import { castAfterDialogue, entryPlate, frameAfterWait, indexedPlate, savedFrame, upcomingScene, voicedChapterExit } from "../src/output/video/lookahead.ts";
 import {indexPlates} from "./entry_plates.mjs";
 import {fileURLToPath} from "node:url";
 import { assetScope, bgUrl } from "../src/output/io/manifest.ts";
-import { Runner } from "../src/core/runner.ts";
+import { Runner } from "../src/engine/core/runner.ts";
 import { SceneLibrary } from "../src/output/io/scenes.ts";
 
 const digest=body=>"sha256-"+createHash("sha256").update(body).digest("base64");

@@ -1,31 +1,32 @@
-import type { GameAction } from "../core/actions";
-import { gridMove, spatialMove } from "./spatial";
-import { dismiss, topLayer } from "./browserBack";
-import { controlsIn } from "./focus";
 import {
   gamepadAction,
-  skipHold,
-  glyphs,
+  gridMove,
   isDirection,
+  padPrompt,
+  promptMode,
   padSampler,
+  spatialMove,
   supportsPad,
   type Command,
   type Direction,
+  type GameAction,
+  type HoldSource,
   type Reader,
-} from "./gamepad";
+} from "../../../engine";
+import { dismiss, topLayer } from "./browserBack";
+import { controlsIn } from "./focus";
 import { getInputPrefs } from "./input";
 
 // The poller outlives keyed game views. Never re-arm a held button on a
 // scene change, or retain the previous session after returning to title.
 let player: { reader: Reader; dispatch: (action: GameAction) => void } | undefined;
-const hold = skipHold();
-const toggle = () => player?.dispatch({ type: "toggleSkip" });
 let timer: number | undefined;
-function release(source?: number | string) {
+function release(source?: HoldSource) {
   if (typeof source !== "number") window.clearTimeout(timer);
-  if (player) hold.release(player.reader, toggle, source);
+  if (player?.reader.heldSkip !== undefined) player.dispatch({ type: "stopHeldSkip", source });
 }
 export function bindController(reader: Reader, dispatch: (action: GameAction) => void) {
+  release();
   player = { reader, dispatch };
   return () => {
     if (player?.reader === reader) {
@@ -35,7 +36,11 @@ export function bindController(reader: Reader, dispatch: (action: GameAction) =>
   };
 }
 
-function listenForPad(perform: (command: Command, repeat: boolean, index: number) => void) {
+function listenForPad(
+  noPads: () => void,
+  refreshHint: () => void,
+  perform: (command: Command, repeat: boolean, index: number) => void,
+) {
   if (!navigator.getGamepads) return () => {};
   const samplers = new Map<number, ReturnType<typeof padSampler>>();
   let frame = 0;
@@ -49,10 +54,12 @@ function listenForPad(perform: (command: Command, repeat: boolean, index: number
     try {
       pads = navigator.getGamepads();
     } catch {
+      if (typeof player?.reader.heldSkip === "number") release();
+      noPads();
       return; // Gamepad permission may be disabled in an embedded player.
     }
     let action;
-    const owner = hold.owner;
+    const owner = player?.reader.heldSkip;
     if (typeof owner === "number") {
       const pad = pads[owner];
       if (
@@ -60,8 +67,7 @@ function listenForPad(perform: (command: Command, repeat: boolean, index: number
         !pad.buttons[5]?.pressed ||
         pad.buttons.some((b, i) => i !== 5 && b.pressed) ||
         pad.axes.slice(0, 2).some((a) => Math.abs(a) >= 0.62) ||
-        !player?.reader.skip ||
-        player.reader.choices.length ||
+        player?.reader.choices.length ||
         currentLayer()
       )
         release(owner);
@@ -84,11 +90,22 @@ function listenForPad(perform: (command: Command, repeat: boolean, index: number
       }
     }
     if (action) perform(action.command, action.repeat, action.index);
-    if (samplers.size) frame = requestAnimationFrame(read);
+    if (!samplers.size) return noPads();
+    refreshHint();
+    frame = requestAnimationFrame(read);
   }
-  const reset = () => {
-    release();
-    samplers.clear();
+  const reset = (event?: Event) => {
+    if (event?.type === "gamepaddisconnected") {
+      const index = (event as GamepadEvent).gamepad?.index;
+      if (index !== undefined) {
+        release(index);
+        samplers.delete(index);
+        if (!samplers.size) noPads();
+      }
+    } else if (event?.type !== "gamepadconnected") {
+      release();
+      samplers.clear();
+    }
     if (!frame && !document.hidden) frame = requestAnimationFrame(read);
   };
   const events = ["gamepadconnected", "gamepaddisconnected", "blur", "focus"];
@@ -340,8 +357,8 @@ export function installControls(openGuide: () => void) {
 
   // A direction that opens a panel or advances onto a choice is consumed.
   let repeatTarget: HTMLElement | null = null;
-  const stopPad = listenForPad((command, repeat, index) => {
-    release();
+  const stopPad = listenForPad(clearPad, refreshHint, (command, repeat, index) => {
+    if (command !== "skip") release();
     showHint();
     document.body.classList.add("using-pad");
     const layer = currentLayer();
@@ -360,7 +377,7 @@ export function installControls(openGuide: () => void) {
     }
     if (!player) return;
     if (command === "skip") {
-      hold.start(index, player.reader, toggle);
+      player.dispatch({ type: "startHeldSkip", source: index });
       return;
     }
     if (
@@ -395,9 +412,24 @@ export function installControls(openGuide: () => void) {
   const hint = document.createElement("div");
   hint.className = "pad-hint";
   document.body.append(hint);
+  let hintFrame = 0;
+  let previousMode = promptMode(player?.reader);
+  function refreshHint() {
+    const mode = promptMode(player?.reader);
+    if (mode !== previousMode && document.body.classList.contains("using-pad")) showHint();
+    previousMode = mode;
+  }
+  function clearPad() {
+    cancelAnimationFrame(hintFrame);
+    document.body.classList.remove("using-pad");
+    hint.textContent = "";
+    repeatTarget = null;
+    finishEdit(false);
+  }
   function showHint() {
-    requestAnimationFrame(() => {
-      const [a, b, x, , lb, rb, lt, rt] = glyphs[getInputPrefs().prompts];
+    cancelAnimationFrame(hintFrame);
+    hintFrame = requestAnimationFrame(() => {
+      const reader = player?.reader;
       const el = document.activeElement;
       const layer = currentLayer();
       const label =
@@ -405,26 +437,28 @@ export function installControls(openGuide: () => void) {
         (el instanceof HTMLSelectElement
           ? el.labels?.[0]?.firstChild?.textContent?.trim() || "修改"
           : el?.textContent?.trim().slice(0, 10));
-      hint.textContent = layer
-        ? draft
-          ? a + " 确认 · " + b + " 取消"
-          : a +
-            " " +
-            (el && layer.contains(el) ? label : "选择") +
-            (el?.closest(".save-row")?.querySelector(".save-more") ? " · " + x + " 更多" : "") +
-            (layer.querySelector(".save-pages") ? " · " + lt + "/" + rt + " 翻页" : "") +
-            (layer.matches(".menu") ? "" : " · " + b + " 返回")
-        : player?.reader.hidden
-          ? a + " 恢复"
-          : player?.reader.choices.length
-            ? a + " 选择"
-            : a + " 继续 · " + lb + " 自动 · " + rb + " 按住跳过";
+      hint.textContent = padPrompt(getInputPrefs().prompts, {
+        device: "gamepad",
+        mode: promptMode(reader),
+        movieAction: reader?.movie
+          ? document.querySelector(".movie-actions button")?.textContent?.trim()
+          : undefined,
+        overlay: layer
+          ? {
+              title: layer.matches(".menu"),
+              editing: !!draft,
+              label: el && layer.contains(el) ? label : undefined,
+              more: !!el?.closest(".save-row")?.querySelector(".save-more"),
+              pages: !!layer.querySelector(".save-pages"),
+            }
+          : undefined,
+      });
       const target = topLayer();
       (target instanceof HTMLDialogElement ? target : document.body).append(hint);
     });
   }
   function keyboard(event: KeyboardEvent) {
-    pointer();
+    clearPad();
     if (event.key !== "Control" || event.altKey || event.metaKey || event.shiftKey) release();
     if (
       event.key === "Control" &&
@@ -439,7 +473,8 @@ export function installControls(openGuide: () => void) {
       const original = player;
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        if (player === original && !currentLayer()) hold.start("ctrl", player.reader, toggle);
+        if (player === original && !currentLayer())
+          player.dispatch({ type: "startHeldSkip", source: "ctrl" });
       }, 180);
     }
     if (event.defaultPrevented) return;
@@ -498,13 +533,9 @@ export function installControls(openGuide: () => void) {
       event.stopPropagation();
     }
   }
-  const pointer = () => {
-    document.body.classList.remove("using-pad");
-    finishEdit(false);
-  };
   const down = () => {
     column = undefined;
-    pointer();
+    clearPad();
     release();
   };
   const up = (e: KeyboardEvent) => {
@@ -594,7 +625,7 @@ export function installControls(openGuide: () => void) {
     window.removeEventListener("pagehide", cancel);
     window.removeEventListener("blur", cancel);
     document.removeEventListener("visibilitychange", cancel);
-    pointer();
+    clearPad();
     window.removeEventListener("keydown", keyboard, true);
     window.removeEventListener("pointerdown", down, true);
     window.removeEventListener("contextmenu", context);

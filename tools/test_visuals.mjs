@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { spriteUrl, bgUrl, assetScope } from "../src/output/io/manifest.ts";
-import { Runner } from "../src/core/runner.ts";
-import { newRoute } from "../src/core/flow.ts";
+import { Runner } from "../src/engine/core/runner.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 import { grade, characterCenter } from "../src/output/video/stage.ts";
-import { sampleCamera, cameraSnapshot, cameraRect } from "../src/core/camera.ts";
+import { sampleCamera, cameraSnapshot, cameraRect } from "../src/engine/core/camera.ts";
 
 const data = name => JSON.parse(readFileSync("public/data/"+name+".json"));
 const manifest = data("manifest");

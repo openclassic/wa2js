@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { chromium } from "playwright-core";
-import { cleanText } from "../src/core/text.ts";
-import { newRoute } from "../src/core/flow.ts";
+import { cleanText } from "../src/engine/core/text.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 
 const base=process.env.BASE??"http://localhost:4174/";
 const browser=await chromium.launch({executablePath:process.env.CHROME??[

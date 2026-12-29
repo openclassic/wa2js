@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { extraSeries } from "../../src/core/extras";
+import { extraSeries } from "../../src/engine/core/extras";
 import { collectReachableAssets } from "../../tools/pack/reachability";
 import { advance, loadScene, manifest, Observations } from "../helpers/headlessHarness";
 import { planRoutes } from "../helpers/routePlan";

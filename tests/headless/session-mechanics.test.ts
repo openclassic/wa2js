@@ -1,6 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import type { GameSession, SessionPorts } from "../../src/core/session";
-import { gamepadAction, type Command } from "../../src/input/gamepad";
+import { gamepadAction, type Command, type GameSession, type SessionPorts } from "../../src/engine";
 import { advance, manifest, session } from "../helpers/headlessHarness";
 
 // Instant reveal keeps the virtual skip/auto cadence independent of text length.

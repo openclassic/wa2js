@@ -1,6 +1,6 @@
 import type { Manifest } from "../io/manifest.ts";
 import { drawRain } from "./drawOverlays.ts";
-import { rainTicks, type Weather } from "../../core/weather.ts";
+import { rainTicks, type Weather } from "../../engine/core/weather.ts";
 import { WeatherParticles } from "./weatherParticles.ts";
 
 /** One field lives from SetWeather to replacement or reset. When a plate

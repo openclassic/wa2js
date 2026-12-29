@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { exposureFrames, exposureRGB, exposureTint, overlayRGB } from "../src/core/exposure.ts";
+import { exposureFrames, exposureRGB, exposureTint, overlayRGB } from "../src/engine/core/exposure.ts";
 
 const gray = n => [n,n,n];
 const ms = i => i*1000/60;

@@ -191,6 +191,21 @@ try {
   await input();
   await pad(0);
   await page.waitForFunction(()=>window.__wa2?.scene==="2501");
+  const pending = Promise.withResolvers();
+  await page.route("**/scenario/1002.json*", async route => {
+    await pending.promise;
+    await route.continue();
+  });
+  await beforeStop(page,"1001",-1);
+  await page.keyboard.down("Control");
+  await page.waitForFunction(()=>window.__wa2.scene==="1001" && window.__wa2.idx===137 &&
+    document.querySelector('[data-tool=skip][aria-pressed=true]'));
+  await page.keyboard.up("Control");
+  await page.waitForSelector('[data-tool=skip][aria-pressed=false]',{state:"attached"});
+  pending.resolve();
+  await page.waitForFunction(()=>window.__wa2.scene==="1002" && window.__wa2.line);
+  await page.waitForTimeout(350);
+  assert.deepEqual(await state(),["1002",16]);
   assert.deepEqual(errors, []);
   console.log("Controller, keyboard, pointer and modal checks passed");
 } finally { await browser.close(); }

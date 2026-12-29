@@ -2,8 +2,8 @@
 // shared storage is this in-memory map, never a browser or player profile.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {Runner} from "../src/core/runner.ts";
-import {newRoute} from "../src/core/flow.ts";
+import {Runner} from "../src/engine/core/runner.ts";
+import {newRoute} from "../src/engine/core/flow.ts";
 import * as a from "../src/output/io/store.ts";
 import * as b from "../src/output/io/store.ts?tab=b";
 import * as left from "../src/output/io/reading.ts";

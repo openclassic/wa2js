@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, normalize } from "node:path";
-import { calendarFiles } from "../../src/core/calendar.ts";
-import { interludeAssets, interludePlan } from "../../src/core/interludeScript.ts";
-import { maskName } from "../../src/core/mask.ts";
-import { assetScope, movieUrl, musicUrls, soundUrl, voiceUrl, type Manifest } from "../../src/core/media.ts";
-import { weatherSheets } from "../../src/core/weather.ts";
+import { calendarFiles } from "../../src/engine/core/calendar.ts";
+import { interludeAssets, interludePlan } from "../../src/engine/core/interludeScript.ts";
+import { maskName } from "../../src/engine/core/mask.ts";
+import { assetScope, movieUrl, musicUrls, soundUrl, voiceUrl, type Manifest } from "../../src/engine/core/media.ts";
+import { weatherSheets } from "../../src/engine/core/weather.ts";
 import { bgUrl, spriteUrl } from "../../src/output/io/manifest.ts";
 
 function walkRelFiles(baseDir: string, relDir = "", out: string[] = []): string[] {

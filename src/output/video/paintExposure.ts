@@ -1,4 +1,4 @@
-import type { ExposureRGB } from "../../core/exposure.ts";
+import type { ExposureRGB } from "../../engine/core/exposure.ts";
 
 const byte = (v: number) => Math.max(0, Math.min(255, Math.trunc(v)));
 const diffuse = (v: number) => byte(v*2);

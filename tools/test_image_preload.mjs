@@ -5,7 +5,7 @@ import { existsSync,readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright-core";
 import { cursorAt,isSave } from "../src/output/io/store.ts";
-import { newRoute } from "../src/core/flow.ts";
+import { newRoute } from "../src/engine/core/flow.ts";
 import { previewFast } from "./preview_fast.mjs";
 import { platePaths } from "./story_fixture.mjs";
 

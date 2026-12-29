@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watchPostEffect, onMounted, onUnmounted } from "vue";
 import { gameFlags, readAuto, type SaveBlob } from "../io/store";
-import { completion, chapterOf } from "../../core/endings";
-import { extraSeries } from "../../core/extras";
+import { completion, chapterOf } from "../../engine/core/endings";
+import { extraSeries } from "../../engine/core/extras";
 import SaveDialog from "./SaveDialog.vue";
-import { trapTab } from "../../input/focus";
+import { trapTab } from "../../platforms/web/input/focus";
 import Startup from "./Startup.vue";
 import ControlsButton from "./ControlsButton.vue";
 import "./title.css";
