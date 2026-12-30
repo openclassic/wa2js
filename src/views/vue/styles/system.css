@@ -97,7 +97,8 @@ dialog.overlay::backdrop { background:transparent; }
 .settings-panel :is(header,footer,nav),.save-library header {
   display:flex;align-items:center;justify-content:space-between;gap:6px;
 }
-.settings-panel h2,.save-library h2 {font:500 22px/30px sans-serif;margin:0;}
+.settings-panel h2,.save-library h2,.chapter-panel h2,.extras-panel h2 {font:500 22px/30px sans-serif}
+.settings-panel h2,.save-library h2 {margin:0}
 .settings-panel footer {
   padding-top:12px;
   background:linear-gradient(90deg,transparent,#a0f6ffad,transparent) top/100% 1px no-repeat;

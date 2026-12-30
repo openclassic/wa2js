@@ -40,12 +40,14 @@ test("automatic startup, title fades, gallery intro/loop resume and one-level Ba
   expect(events.some((e) => e.startsWith("bgm "))).toBe(false);
   app.input("Escape");
   expect(events[events.length - 1]).toMatch(/bgm .* 1200/);
+  const beforeGallery = events.slice();
   send({ type: "open", name: "gallery" });
-  expect(events[events.length - 1]).toBe("stop bgm 300");
+  expect(events).toEqual(beforeGallery);
   const gallery = app.gallery!;
   gallery.send({ type: "category", id: "music" });
   const track = gallery.read().music.find((t) => t.tail)!;
   gallery.send({ type: "music", id: track.id });
+  expect(events.slice(beforeGallery.length)).toEqual(["bgm " + track.url + " 0"]);
   expect(gallery.read().clock?.position.part).toBe(0);
   frame(3200);
   gallery.send({ type: "tick" });
@@ -73,6 +75,60 @@ test("automatic startup, title fades, gallery intro/loop resume and one-level Ba
   expect(app.play!.read().panel).toBe("menu");
   app.input("Escape");
   expect(app.play!.read().panel).toBeNull();
+  app.dispose();
+});
+
+test("Title keeps playing while browsing and yields only to Gallery playback", async () => {
+  const { app, host, events } = open();
+  await app.boot();
+  const { send } = app.root;
+  const current = () => host.audio.facts().channels.find((c) => c.key === "bgm")?.url;
+  const title = current();
+  expect(title).toMatch(/bgm00052\.ogg$/);
+  const initial = events.slice();
+  send({ type: "open", name: "gallery" });
+  const gallery = app.gallery!;
+  for (const id of ["scenes", "extras", "replay", "movies", "cg", "music"] as const) {
+    gallery.send({ type: "category", id });
+  }
+  expect(events).toEqual(initial);
+  const track = gallery.read().music.find((t) => t.url !== title)!;
+  gallery.send({ type: "music", id: track.id });
+  expect(current()).toBe(track.url);
+  gallery.send({ type: "toggle" });
+  app.onHost({ type: "unlock" });
+  expect(current()).toBeUndefined();
+  gallery.send({ type: "stop" });
+  expect(current()).toBe(title);
+  gallery.send({ type: "music", id: track.id });
+  gallery.send({ type: "category", id: "cg" });
+  expect(current()).toBe(title);
+  gallery.send({ type: "category", id: "music" });
+  gallery.send({ type: "music", id: track.id });
+  gallery.send({ type: "chapter", id: "root" });
+  expect(current()).toBe(title);
+  // Track 31 already owns the same URL when the Music Room takes over.
+  gallery.send({ type: "music", id: 31 });
+  expect(gallery.read().track?.url).toBe(title);
+  expect(current()).toBe(title);
+  gallery.send({ type: "toggle" });
+  expect(current()).toBeUndefined();
+  gallery.send({ type: "category", id: "movies" });
+  expect(current()).toBe(title);
+  const src = gallery.read().movies[0].src;
+  gallery.send({ type: "movie", src });
+  expect(current()).toBeUndefined();
+  app.onHost({ type: "unlock" });
+  expect(current()).toBeUndefined();
+  gallery.send({ type: "movie", src: null });
+  expect(current()).toBe(title);
+  gallery.send({ type: "movie", src });
+  send({ type: "back" });
+  expect(current()).toBe(title);
+  const beforeClose = events.slice();
+  send({ type: "close" });
+  expect(events).toEqual(beforeClose);
+  expect(gallery.send({ type: "movie", src })).toBe(false);
   app.dispose();
 });
 

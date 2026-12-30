@@ -72,10 +72,7 @@ test("Coda explains preview until CC main route flag 21 is earned", async () => 
     await nextTick();
     await click(button(root, "章节选择"));
     const coda = () => button(root, "Coda 篇")!.children[1];
-    expect(coda().children.map((node) => node.text)).toEqual([
-      "预览 · 0 / 4",
-      "通关 CC 主线解锁 · 预览不计入收集",
-    ]);
+    expect(coda().children.map((node) => node.text)).toEqual(["可预览", "通关 CC 主线解锁 · 4 个结局"]);
     db.unlock([21]);
     shell.onHost({ type: "refresh" });
     await nextTick();

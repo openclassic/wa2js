@@ -46,6 +46,8 @@ try {
   });
   page.setDefaultTimeout(4500);
   const button=name=>page.getByRole("button",{name,exact:true});
+  // Target the backdrop directly even on screens where the viewer fills the safe area.
+  const clickBackdrop=()=>page.locator(".album-overlay").dispatchEvent("click");
   await page.goto(base);
   await button("回想").click();
   await page.getByText("尚未解锁 CG").waitFor();
@@ -55,6 +57,8 @@ try {
   await button("学校走廊").click();
   const image=page.locator(".album-photo img");
   await image.evaluate(i=>i.decode());
+  await clickBackdrop();
+  assert(await image.isVisible(),"backdrop click dismissed the photo viewer");
   assert.equal(await image.evaluate(i=>i.naturalWidth),1280);
   assert.match(await image.getAttribute("src"),/\/bak\/b100700\.png$/);
   await page.keyboard.press("ArrowRight");
@@ -72,10 +76,15 @@ try {
   await button("游戏开场").click();
   const film=page.locator(".album-overlay video");
   await film.waitFor();
+  await clickBackdrop();
+  assert(await film.isVisible(),"backdrop click dismissed the movie");
   await film.dispatchEvent("keydown",{key:"Enter",repeat:true});
   assert(await film.isVisible(),"held Enter closed the movie");
   await page.keyboard.press("Escape");
   await film.waitFor({state:"detached"});
+  await clickBackdrop();
+  await page.locator(".album-overlay").waitFor({state:"detached"});
+  await button("回想").click();
   for (const [width,height] of [[320,568],[390,844],[844,390],[768,1024],[1366,768]]) {
     await page.setViewportSize({width,height});
     for (const category of ["CG","背景鉴赏","音乐"]) {

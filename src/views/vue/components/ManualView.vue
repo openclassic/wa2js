@@ -66,7 +66,7 @@ function loaded(e: Event) {
 </script>
 
 <template>
-  <div class="overlay" @keydown="trapTab">
+  <div class="overlay" @click.self="onClose" @keydown="trapTab">
     <div class="panel manual-panel" role="dialog" aria-modal="true" aria-label="手册">
       <header>
         <h2>中文手册</h2>

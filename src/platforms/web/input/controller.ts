@@ -84,7 +84,7 @@ function listenForPad(
       if (Math.abs(axis) > 0.32 && !input) {
         const pane =
           currentLayer()?.querySelector(
-            ".settings-scroll,.save-scroll,.album-scroll,.backlog,.panel:not(:has(.settings-scroll,.save-scroll,.backlog))",
+            ".controls-scroll,.settings-scroll,.save-scroll,.album-scroll,.backlog,.panel:not(:has(.controls-scroll,.settings-scroll,.save-scroll,.backlog))",
           ) ?? (!currentLayer() ? document.querySelector(".dialogue-body") : null);
         if (pane) pane.scrollTop += (axis * pane.clientHeight * dt) / 1000;
       }
@@ -262,7 +262,7 @@ function pageLayer(layer: HTMLElement, delta: number) {
   }
   const pane =
     layer.querySelector("iframe")?.contentDocument?.scrollingElement ??
-    layer.querySelector(".settings-scroll, .input-scroll, .save-scroll, .album-scroll") ??
+    layer.querySelector(".controls-scroll, .settings-scroll, .input-scroll, .save-scroll, .album-scroll") ??
     layer.querySelector(".panel");
   if (pane) pane.scrollTop += delta * pane.clientHeight * 0.8;
 }
@@ -513,7 +513,12 @@ export function installControls(openGuide: () => void, send: (action: ControlsAc
       event.stopPropagation();
       if (!event.repeat) guideKey();
     } else if (layer?.classList.contains("controls-guide")) {
-      // Keep other keys in the native dialog (Tab, scrolling, close button).
+      // Clicking the header or panel padding can leave focus outside the scrollable body.
+      if (
+        !(el instanceof Element && el.closest(".controls-scroll")) &&
+        /^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End)$/.test(event.key)
+      )
+        layer.querySelector<HTMLElement>(".controls-scroll")?.focus({ preventScroll: true });
       if (!["Tab", "Enter", " "].includes(event.key)) event.stopPropagation();
     } else if (layer && arrow && !layer.classList.contains("album-photo")) {
       if (el instanceof HTMLInputElement && el.type === "range" && ["left", "right"].includes(arrow)) return;

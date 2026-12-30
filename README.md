@@ -1,9 +1,11 @@
-# WHITE ALBUM 2 网页版
+# wa2js — *WHITE ALBUM 2* 跨平台 JS/TS 引擎（Web 为首个平台）
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
 [![declauded](https://raw.githubusercontent.com/delip/declauded/main/declauded.svg)](https://github.com/delip/declauded)
 
-在浏览器里，从黄昏的屋顶读到飘雪的终章。收录 **IC、CC、Coda、追加故事与两部特典电子小说**，提供简体中文文本与日语原声。支持桌面和移动浏览器，也可以全程用手柄游玩。
+wa2js 将剧本、输入和存档逻辑与平台实现分离。首发的 Web 版支持桌面和移动浏览器，也可以全程用手柄游玩。
+
+游戏收录 **IC、CC、Coda、追加故事与两部特典电子小说**，提供简体中文文本与日语原声。
 
 本项目基于 [CharAznable98/white-album-2-web](https://github.com/CharAznable98/white-album-2-web) 开发。原作 *WHITE ALBUM 2* 由 Leaf / AQUAPLUS 制作。**仓库不含游戏资源，请使用正版游戏。**
 
@@ -11,7 +13,7 @@
 
 ## 与原版的主要区别
 
-相较于上游网页版，本分支着重还原 PC 版的阅读体验，并补齐手柄操作、路线收集和场景回放。
+相较于上游网页版，wa2js 着重还原 PC 版的阅读体验，并补齐手柄操作、路线收集和场景回放。
 
 - **冬雪界面**　用原版 `sys_00000` 和 `sys_00001` 叠出半透明冰晶丝带。角色名位于左上弧线，描边对白按整行翻页，右下角工具栏悬浮显示。对白框定高，Chrome 在 1280×720、150% 字号下实测逐字显示时布局位移为 **0 px**。
 - **阅读与操作**　自动阅读会等当前台词的语音播完，注音（Ruby）随正文逐字展开。键鼠、触摸和手柄都可操作分支、存读档、回想与设置。用手柄上下左右移动焦点时，系统按控件在屏幕上的位置选择目标。
@@ -58,8 +60,8 @@
 
 使用 Node.js 24.11 或更高的 24.x 版本，在仓库根目录运行 `npm ci`。首次启动前，任选一种方式准备 `public/` 下的资源。
 
-- 有 `../wa2web-assets.tar.zst` 时，运行 `npm run assets:unpack`，保留仓库跟踪的应用文件。
-- 有可用的静态部署时，运行 `npm run assets:sync` 同步资源。同步所得的压缩资源可用于游玩，重新转码和部分测试需要原始素材。
+- 有 `../wa2js-assets.tar.zst` 时，运行 `npm run assets:unpack`，保留仓库跟踪的应用文件。
+- 有可用的静态部署时，运行 `npm run assets:sync -- --base=<部署地址>` 同步资源，也可用环境变量 `WA2_LIVE_URL` 指定地址。同步所得的压缩资源可用于游玩，重新转码和部分测试需要原始素材。
 
 运行 `npm run dev`，打开终端显示的网址。`npm run assets:verify` 检查资源引用，`npm run assets:pack` 将本地资源归档。修改文本或场景指令后，请先[更新剧本清单](docs/FLOW.md#修改剧本)，再运行 `npm run check:scenes` 和 `npm run test:story`。
 

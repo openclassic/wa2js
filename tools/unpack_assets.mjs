@@ -1,4 +1,4 @@
-/** Safely extract a deduplicated wa2web-assets.tar.zst archive into public/. */
+/** Safely extract a deduplicated wa2js-assets.tar.zst archive into public/. */
 import { spawn } from "node:child_process";
 import { trimExtractedScripts } from "./scene_manifest.mjs";
 import { mkdir, stat } from "node:fs/promises";
@@ -6,7 +6,7 @@ import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const DEFAULT_IN = resolve(REPO_ROOT, "../wa2web-assets.tar.zst");
+const DEFAULT_IN = resolve(REPO_ROOT, "../wa2js-assets.tar.zst");
 const DEFAULT_DEST = resolve(REPO_ROOT, "public");
 const ALLOWED_PREFIXES = ["assets/", "data/", "manual/"];
 const ALLOWED_EXACT = new Set(["assets", "data", "manual", "favicon.png"]);

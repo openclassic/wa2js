@@ -19,7 +19,7 @@ export default defineConfig(({ command, isPreview }) => ({
       "public/**",
       "dist/**",
       "dist-pack/**",
-      ".work/**",
+      ".work",
       "docs/**",
       "*.md",
       "src/**/*.css",
@@ -29,7 +29,7 @@ export default defineConfig(({ command, isPreview }) => ({
     ],
   },
   lint: {
-    ignorePatterns: ["public/**", "dist/**", "dist-pack/**", ".work/**"],
+    ignorePatterns: ["public/**", "dist/**", "dist-pack/**", ".work"],
     rules: {
       // Save snapshots deliberately omit transient fields via rest destructuring.
       "no-unused-vars": ["error", { ignoreRestSiblings: true }],

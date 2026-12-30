@@ -27,7 +27,7 @@ node_modules/
 *.sav
 
 # Archived inputs, transcoding scratch space and exploratory tools
-/.work/
+/.work
 /dist-pack/
 /archive/
 /tools/shots/

@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
 import { encodePcmEffect } from "./pcm_effects.mjs";
 
-const DEFAULT_BASE = "https://white-album-2-web.pages.dev/";
 const DEFAULT_CONCURRENCY = 16;
 const MAX_RETRIES = 5;
 const SECTION_SIZE = 256;
@@ -214,13 +213,14 @@ async function ensureDownloaded(base, publicDir, urlPath, localRelPath, expected
 }
 
 function parseArgs(argv) {
-  let base = process.env.WA2_LIVE_URL || DEFAULT_BASE;
+  let base = process.env.WA2_LIVE_URL;
   let concurrency = DEFAULT_CONCURRENCY;
   for (const arg of argv) {
     if (arg.startsWith("--base=")) base = arg.slice("--base=".length);
     else if (arg.startsWith("--concurrency=")) concurrency = Number(arg.slice("--concurrency=".length));
     else throw new Error("Unknown argument: " + arg);
   }
+  if (!base) throw new Error("Specify the deployment URL with --base=<url> or WA2_LIVE_URL.");
   if (!base.endsWith("/")) base += "/";
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 64) {
     throw new Error("Invalid concurrency: " + concurrency);

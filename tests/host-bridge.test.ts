@@ -191,7 +191,7 @@ describe("hostBridge storage events & window.__WA2_PROFILE__", () => {
   });
 
   test("all three preserved pack profiles are valid and keep voice >= 14k audio", () => {
-    for (const file of ["gameroom-default.json", "high-quality.json", "compact-500m.json"]) {
+    for (const file of ["balanced.json", "high-quality.json", "compact-500m.json"]) {
       const profile = JSON.parse(readFileSync(`tools/pack-profiles/${file}`, "utf8")) as PackProfile;
       expect(profile.name).toBe(file.replace(/\.json$/, ""));
       expect(profile.audio.format).toBe("opus");

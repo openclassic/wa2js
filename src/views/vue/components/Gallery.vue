@@ -201,7 +201,7 @@ function loaded(src: string) {
 </script>
 
 <template>
-  <div class="overlay album-overlay">
+  <div class="overlay album-overlay" @click.self="!active && !film && onClose()">
     <div
       class="album"
       role="dialog"

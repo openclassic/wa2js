@@ -1,5 +1,5 @@
 {
-  "name": "gameroom-default",
+  "name": "balanced",
   "chunkSizeMiB": 20,
   "pruneUnused": true,
   "dedupByHash": true,

@@ -15,6 +15,8 @@ export interface TitleBgmAudio {
 export interface TitleBgmContext {
   screen: "boot" | "title" | "game";
   overlay: "gallery" | "settings" | "manual" | null;
+  galleryTrack?: string;
+  galleryMovie?: boolean;
   startupMovie: boolean;
   bgmVolume: number;
   manifest: Manifest | null;
@@ -42,14 +44,19 @@ export class TitleBgmController {
   }
 
   sync(ctx: TitleBgmContext) {
+    const inGallery = ctx.overlay === "gallery";
+    const movie = ctx.startupMovie || (inGallery && ctx.galleryMovie);
+    const track = inGallery ? ctx.galleryTrack : undefined;
+    // The Music Room can take over track 31 itself without replacing the channel.
+    if (track === this.activeUrl) this.activeUrl = null;
     const urls =
-      ctx.screen === "title" && !ctx.startupMovie && ctx.overlay !== "gallery" && ctx.bgmVolume > 0
+      ctx.screen === "title" && !movie && track === undefined && ctx.bgmVolume > 0
         ? titleBgmUrls(ctx.manifest)
         : null;
 
     this.wanted = urls;
     if (!urls) {
-      this.stop(ctx.startupMovie ? 0 : TITLE_BGM_FADE_OUT_MS);
+      this.stop(movie ? 0 : TITLE_BGM_FADE_OUT_MS);
       return;
     }
     this.ensurePlaying(urls);

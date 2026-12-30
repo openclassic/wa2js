@@ -32,8 +32,8 @@ import type {
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC_DIR = join(REPO_ROOT, "public");
-const DEFAULT_PROFILE = join(REPO_ROOT, "tools/pack-profiles/gameroom-default.json");
-const DEFAULT_CACHE = join(REPO_ROOT, ".work/transcode-cache");
+const DEFAULT_PROFILE = join(REPO_ROOT, "tools/pack-profiles/balanced.json");
+const DEFAULT_CACHE = join(REPO_ROOT, ".cache/transcode-cache");
 const SW_PACK_SRC = join(REPO_ROOT, "tools/pack/sw-pack.js");
 
 const ALL_CATEGORIES: readonly AssetCategory[] = [
@@ -86,9 +86,9 @@ function parseArgs(argv: string[]): CliOptions {
     else if (arg === "--external-sw") externalSw = true;
     else if (arg === "--help" || arg === "-h") {
       console.log(`Usage: node tools/build_dist_pack.ts [options]
-  --profile <path>   Profile JSON (default: tools/pack-profiles/gameroom-default.json)
+  --profile <path>   Profile JSON (default: tools/pack-profiles/balanced.json)
   --out <dir>        Output directory (default: dist-pack/<profile>[-sample])
-  --cache <dir>      Transcode cache directory (default: .work/transcode-cache)
+  --cache <dir>      Transcode cache directory (default: .cache/transcode-cache)
   --jobs <N>         Parallel worker count (default: cpus - 1)
   --dry-run          Plan inventory, pruning, dedup and cache hits without encoding
   --sample           Build a small representative sample bundle for E2E verification

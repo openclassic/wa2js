@@ -162,7 +162,9 @@ test("track 31 resumes synchronously, survives settings and yields ownership", (
   title.sync({ ...ctx, overlay: "settings" });
   expect(a.playBgm).toHaveBeenCalledOnce();
   title.sync({ ...ctx, overlay: "gallery" });
-  expect(a.stop).toHaveBeenCalledWith("bgm", 300);
+  expect(a.stop).not.toHaveBeenCalled();
+  title.sync({ ...ctx, overlay: "gallery", galleryMovie: true });
+  expect(a.stop).toHaveBeenCalledWith("bgm", 0);
   title.sync(ctx);
   title.sync({ ...ctx, startupMovie: true });
   expect(a.stop).toHaveBeenLastCalledWith("bgm", 0);

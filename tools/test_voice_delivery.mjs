@@ -9,7 +9,8 @@ import {previewFast} from "./preview_fast.mjs";
 
 const deployed=process.argv.includes("--deployed");
 const server=deployed?null:await previewFast(0,{productionMedia:true});
-const base=deployed?(process.env.BASE??"https://white-album-2-web.pages.dev/"):server.resolvedUrls.local[0];
+const base=deployed?process.env.BASE:server.resolvedUrls.local[0];
+if (!base) throw new Error("Set BASE to the deployment URL for --deployed.");
 const path="/assets/audio/voice/ic/v00000.ogg";
 const raw=readFileSync("dist"+path);
 const cut=raw.length,serial=raw.readUInt32LE(14);

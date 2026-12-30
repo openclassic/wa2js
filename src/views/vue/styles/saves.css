@@ -54,6 +54,10 @@
  .save-pages select{font-size:14px}
  .save-library footer{font-size:13px}
 }
+@container(max-width:380px){
+ .save-tabs{gap:2px;padding-inline:3px;justify-content:safe space-between}
+ .save-tabs button{padding-inline:3px}
+}
 @media(max-height:650px){
  .save-grid{grid-auto-rows:minmax(144px,1fr)}
  .panel .save-row .primary{grid-template-columns:38% minmax(0,1fr);grid-template-rows:22px 1fr 1fr 22px;padding:6px 10px;gap:2px 8px}

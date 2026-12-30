@@ -226,12 +226,25 @@ describe("Task 3: Title BGM lifecycle, Vue handoff & boot-audio packaging", () =
     ctrl.sync({ screen: "title", overlay: "settings", startupMovie: false, bgmVolume: 0.6, manifest });
     expect(player.playBgm).toHaveBeenCalledTimes(4);
 
-    // Gallery stops Title BGM; never stops Music Room track when moving to GameView.
-    ctrl.sync({ screen: "title", overlay: "gallery", startupMovie: false, bgmVolume: 0.6, manifest });
-    expect(player.stop).toHaveBeenCalledTimes(3);
-    player.setBgm("assets/audio/bgm/root/bgm00000.ogg");
+    const gallery = {
+      screen: "title",
+      overlay: "gallery",
+      startupMovie: false,
+      bgmVolume: 0.6,
+      manifest,
+    } as const;
+    ctrl.sync(gallery);
+    expect(player.playBgm).toHaveBeenCalledTimes(4);
+    expect(player.stop).toHaveBeenCalledTimes(2);
+    // Music Room calls playBgm before publishing its state. Never stop the new owner.
+    const galleryTrack = "assets/audio/bgm/root/bgm00000.ogg";
+    player.setBgm(galleryTrack);
+    ctrl.sync({ ...gallery, galleryTrack });
+    ctrl.unlock();
+    expect(player.state().bgm).toBe(galleryTrack);
+    expect(player.stop).toHaveBeenCalledTimes(2);
     ctrl.sync({ screen: "game", overlay: null, startupMovie: false, bgmVolume: 0.6, manifest });
-    expect(player.stop).toHaveBeenCalledTimes(3);
+    expect(player.stop).toHaveBeenCalledTimes(2);
 
     // Closing Gallery back to Title resumes cleanly; explicit stop() prevents stale unlock restart.
     player.setBgm(null);

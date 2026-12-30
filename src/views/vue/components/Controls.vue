@@ -9,7 +9,7 @@ function open() {
   if (!dialog || dialog.open) return;
   dialog.showModal();
   guideChanged(true);
-  dialog.querySelector(".panel")?.scrollTo(0, 0);
+  dialog.querySelector(".controls-scroll")?.scrollTo(0, 0);
 }
 provide("showGuide", open);
 </script>
@@ -24,16 +24,21 @@ provide("showGuide", open);
     @click.self="guide?.close()"
   >
     <div class="panel">
-      <h2 id="controls-heading">操作说明<button class="close" @click="guide?.close()">关闭</button></h2>
-      <section v-for="[name, rows] in controls.sections" :key="name">
-        <h3>{{ name }}</h3>
-        <dl>
-          <div v-for="[keys, text] in rows" :key="keys">
-            <dt>{{ keys }}</dt>
-            <dd>{{ text }}</dd>
-          </div>
-        </dl>
-      </section>
+      <header>
+        <h2 id="controls-heading">操作说明</h2>
+        <button class="close" @click="guide?.close()">关闭</button>
+      </header>
+      <div class="controls-scroll" tabindex="0">
+        <section v-for="[name, rows] in controls.sections" :key="name">
+          <h3>{{ name }}</h3>
+          <dl>
+            <div v-for="[keys, text] in rows" :key="keys">
+              <dt>{{ keys }}</dt>
+              <dd>{{ text }}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
     </div>
   </dialog>
 </template>

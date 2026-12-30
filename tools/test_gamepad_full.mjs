@@ -167,6 +167,12 @@ try {
   const guide = find(".controls-guide[open]");
   await guide.waitFor();
   await press(down);
+  const guideScroll = () => guide.locator(".controls-scroll").evaluate(el => el.scrollTop);
+  assert(await guideScroll() > 0);
+  await press(up);
+  assert.equal(await guideScroll(), 0);
+  await press([0,0,0,1], 6);
+  assert(await guideScroll() > 0);
   const bindings = await guide.innerText();
   for (const text of ["LB / RB", "按住跳过", "LT / RT", "重播语音", "切换标签页", "调节滑块"]) assert(bindings.includes(text));
   await press(B);

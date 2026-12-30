@@ -1,10 +1,10 @@
 # Packaging & External Host Integration Guide
 
-Reference specification for the lossless master asset layout (`public/`), building compressed chunked bundles (`dist-pack/`), and integrating `white-album-2-web` into an external static web-game host (sub-path mount, external Service Worker, and cloud save sync).
+Reference specification for the lossless master asset layout (`public/`), building compressed chunked bundles (`dist-pack/`), and integrating `wa2js` into an external static web-game host (sub-path mount, external Service Worker, and cloud save sync).
 
 ---
 
-## 0. Lossless Master Asset Structure (`public/` & `wa2web-assets.tar.zst`)
+## 0. Lossless Master Asset Structure (`public/` & `wa2js-assets.tar.zst`)
 
 The repository separates **Git-tracked app shell files** from **Git-ignored lossless game master assets** under `public/`.
 
@@ -52,18 +52,18 @@ public/                               # 51,444 files total (5,224.27 MiB raw)
 | `manual/` | ignored | 22 | 1.47 | 15 HTML manual pages + 7 images |
 | `favicon.png` | ignored | 1 | 0.01 | Root icon |
 | `app.webmanifest`, `third-party-audio.txt`, `vorbis-worker-source.zip` | tracked | 3 | 0.24 | Repository shell files preserved across unpacks |
-| **Total (`public/`)** | — | **51,444** | **5,224.27** | Archives to `~4,392.3 MiB` in `../wa2web-assets.tar.zst` (hardlink-deduped) |
+| **Total (`public/`)** | — | **51,444** | **5,224.27** | Archives to `~4,392.3 MiB` in `../wa2js-assets.tar.zst` (hardlink-deduped) |
 
 ### 0.3 Archiving, Restoring, and Auditing the Lossless Master
 
 ```bash
-# Restore ../wa2web-assets.tar.zst into public/ (preserves tracked shell files)
+# Restore ../wa2js-assets.tar.zst into public/ (preserves tracked shell files)
 npm run assets:unpack
 
 # Audit all static code paths, manifest entries, and 187 scenario op references (expects 0 missing / 0 unresolved)
 node tools/verify_assets_complete.mjs
 
-# Re-archive the lossless master from public/ into ../wa2web-assets.tar.zst
+# Re-archive the lossless master from public/ into ../wa2js-assets.tar.zst
 npm run assets:pack
 ```
 
@@ -323,7 +323,7 @@ Typical total persisted size per player is **< 2 MiB** (hard profile schema cap:
 
 ### 3.3 Host Runtime Hooks & Cloud Sync Snippet
 
-Three generic hooks connect the game to an external host without coupling `white-album-2-web` to any host API:
+Three generic hooks connect the game to an external host without coupling `wa2js` to any host API:
 
 1. **`window.__WA2_BEFORE_BOOT__?: () => Promise<void> | void`**
    Awaited in `src/main.ts` **after** `window.__WA2_PROFILE__` is installed (and after bundled SW readiness when `pack-sw.js` is used) and **before** Vue mounts. Boot logs rejected promises and continues. The host must bound its own network requests.

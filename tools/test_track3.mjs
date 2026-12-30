@@ -14,7 +14,7 @@ try {
   const button=name=>p.getByRole("button",{name,exact:true}).last();
   const press=key=>p.keyboard.press(key);
   const shot=async name=>{
-    if(process.argv.includes("--screenshots")) await p.screenshot({path:".work/track3-shots/"+name+".png"});
+    if(process.argv.includes("--screenshots")) await p.screenshot({path:"test-results/track3-shots/"+name+".png"});
   };
   const entries=()=>p.evaluate(()=>JSON.parse(window.__WA2_PROFILE__.exportAll()).entries);
   const openJourney=async()=>{
@@ -42,7 +42,10 @@ try {
   console.log("Checklist and recorded branch jump passed");
   await p.goto(base+"?chapter");
   await button("章节选择").click();
-  await p.getByText("通关 CC 主线解锁 · 预览不计入收集").waitFor();
+  const preview=button("Coda 篇").locator(".chapter-preview");
+  await preview.locator("small").waitFor();
+  assert.deepEqual(await preview.evaluate(el=>Array.from(el.childNodes,node=>node.textContent)),
+    ["可预览","通关 CC 主线解锁 · 4 个结局"]);
   await shot("chapters");
   await press("Escape");
   await button("回想").click();

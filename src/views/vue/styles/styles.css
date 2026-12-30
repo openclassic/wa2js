@@ -257,8 +257,21 @@ button:disabled {
   grid-template-rows: auto minmax(0, 1fr);
   gap: 8px;
 }
-.manual-panel header { display: flex; min-width: 0; align-items: center; gap: 10px; }
-.manual-panel h2 { margin: 0; }
+.manual-panel header, .controls-guide header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid #80e4ec8c;
+  padding-bottom: 12px;
+  margin-bottom: 0;
+}
+.manual-panel h2, .controls-guide h2 {
+  margin: 0;
+  font: 500 22px/30px sans-serif;
+  letter-spacing: .16em;
+}
 .manual-panel select {
   flex: 1;
   min-width: 0;

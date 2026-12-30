@@ -285,10 +285,8 @@ describe("chunker, compact pack-index, dedup, slicing & cache isolation", () => 
     ).toThrow(/Invalid pack encoding/);
   });
 
-  test("gameroom-default profile matches confirmed B-tier parameters", () => {
-    const profile = JSON.parse(
-      readFileSync("tools/pack-profiles/gameroom-default.json", "utf8"),
-    ) as PackProfile;
+  test("balanced profile matches confirmed B-tier parameters", () => {
+    const profile = JSON.parse(readFileSync("tools/pack-profiles/balanced.json", "utf8")) as PackProfile;
     expect(profile.chunkSizeMiB).toBe(20);
     expect(profile.audio.voice).toEqual({
       bitrate: "20k",
@@ -341,9 +339,7 @@ describe("chunker, compact pack-index, dedup, slicing & cache isolation", () => 
   });
 
   test("cache keys stay identical for unaffected categories when changing chunkSizeMiB or bgm bitrate", () => {
-    const profileA = JSON.parse(
-      readFileSync("tools/pack-profiles/gameroom-default.json", "utf8"),
-    ) as PackProfile;
+    const profileA = JSON.parse(readFileSync("tools/pack-profiles/balanced.json", "utf8")) as PackProfile;
     const profileB: PackProfile = {
       ...profileA,
       chunkSizeMiB: 10,

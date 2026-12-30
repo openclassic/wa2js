@@ -90,21 +90,39 @@ export function appShell<S extends HintSignal>(
     scope = 0;
   let history: ReturnType<typeof historyModel> | undefined;
   let play: PlayController | undefined, gallery: ReturnType<typeof galleryModel> | undefined;
+  let offGallery: (() => void) | undefined;
+  function disposeGallery() {
+    offGallery?.();
+    offGallery = undefined;
+    gallery?.dispose();
+    gallery = undefined;
+  }
+  function syncTitle(s: AppVM) {
+    const media = s.overlay === "gallery" ? gallery?.read() : undefined;
+    bgm.sync({
+      manifest: s.manifest,
+      overlay: s.overlay,
+      galleryTrack: media?.track?.url,
+      galleryMovie: media != null && media.film !== null,
+      screen:
+        s.screen === "startup" ? "title" : s.screen === "play" || s.screen === "replay" ? "game" : s.screen,
+      startupMovie: s.screen === "startup",
+      bgmVolume: s.settings.bgm,
+    });
+  }
   function update(patch: Partial<AppVM>) {
     const s = { ...state.read(), ...patch };
-    const { settings, manifest, overlay, screen } = s;
+    const { settings, manifest } = s;
     if (settings !== state.read().settings || manifest !== state.read().manifest) {
       const { bgm, se, voice, voiceMix } = settings;
       audio.mixVolumes({ bgm, se, voice }, manifest?.sound.voiceRoles, voiceMix);
       if (patch.settings) play?.settings(settings);
     }
-    bgm.sync({
-      manifest,
-      overlay,
-      screen: screen === "startup" ? "title" : screen === "play" || screen === "replay" ? "game" : screen,
-      startupMovie: screen === "startup",
-      bgmVolume: settings.bgm,
-    });
+    if (s.overlay !== state.read().overlay) {
+      offGallery?.();
+      offGallery = s.overlay === "gallery" ? gallery?.subscribe(() => syncTitle(state.read())) : undefined;
+    }
+    syncTitle(s);
     state.update(patch);
   }
   function begin(scene: string, blob?: SaveBlob | null, replay = false, restore = false) {
@@ -117,10 +135,7 @@ export function appShell<S extends HintSignal>(
     history?.dispose();
     play?.dispose();
     play = undefined;
-    if (!replay) {
-      gallery?.dispose();
-      gallery = undefined;
-    }
+    if (!replay) disposeGallery();
     const startSelection = restore ? db.pendingChoice(manifest, blob ?? null) : undefined;
     if (!replay) {
       if (!startSelection) db.clearPendingChoice();
@@ -233,8 +248,7 @@ export function appShell<S extends HintSignal>(
       case "close":
         if (!overlay) return;
         scope++;
-        gallery?.dispose();
-        gallery = undefined;
+        disposeGallery();
         update({ overlay: null });
         return;
       case "open":
@@ -313,8 +327,7 @@ export function appShell<S extends HintSignal>(
           if (s.title?.panel) update({ title: { ...s.title, panel: null } });
           play?.closePanel();
         }
-        gallery?.dispose();
-        gallery = undefined;
+        disposeGallery();
         if (s.overlay === "gallery") update({ overlay: null });
         update(updateOptions(db, audio, s.manifest, s, { type: "import" }));
         break;
@@ -447,7 +460,7 @@ export function appShell<S extends HintSignal>(
       disposed = true;
       off?.();
       input.dispose();
-      gallery?.dispose();
+      disposeGallery();
       history?.dispose();
       play?.dispose();
       bgm.stop(0);
