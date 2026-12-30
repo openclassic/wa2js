@@ -41,6 +41,8 @@ export function galleryModel(db: Persistence, m: Manifest, audio: MusicRoom, act
     { name: "游戏开场", src: movieUrl(m, 10) },
   ].filter((x) => x.src);
   let shelf = db.gallery(m, chapter);
+  const visited = db.replayGroups(m);
+  const visitedCount = visited.reduce((count, group) => count + group.scenes.length, 0);
   function list() {
     const term = query.trim().toLowerCase();
     return {
@@ -54,6 +56,17 @@ export function galleryModel(db: Persistence, m: Manifest, audio: MusicRoom, act
         (p.name + " " + p.id).toLowerCase().includes(term),
       ),
       music: filteredMusic(),
+      groups:
+        category === "replay" && term
+          ? visited
+              .map(({ name, scenes }) => ({
+                name,
+                scenes: scenes.filter(({ id, title }) =>
+                  [id, title, name].some((value) => value.toLowerCase().includes(term)),
+                ),
+              }))
+              .filter((group) => group.scenes.length)
+          : visited,
     };
   }
   let track: Track | undefined,
@@ -63,7 +76,9 @@ export function galleryModel(db: Persistence, m: Manifest, audio: MusicRoom, act
     return { track, paused, clock, number: shelf.music.indexOf(track ?? filteredMusic()[0]) + 1 };
   }
   function filteredMusic() {
-    return shelf.music.filter((t) => t.name.includes(query.trim().toLowerCase()));
+    const term = query.trim().toLowerCase();
+    // The padded display number also contains the unpadded ID.
+    return shelf.music.filter((t) => t.name.toLowerCase().includes(term));
   }
   function viewer() {
     return { zoom, film };
@@ -73,7 +88,7 @@ export function galleryModel(db: Persistence, m: Manifest, audio: MusicRoom, act
     ...viewer(),
     ...transport(),
     movies,
-    groups: db.replayGroups(m),
+    visitedCount,
   });
   function stop() {
     if (track) audio.stopBgmNow();

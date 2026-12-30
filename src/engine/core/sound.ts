@@ -57,8 +57,7 @@ export function playEvents(m:Manifest,scope:string,state:SoundState,events:BnrRe
     const crowd=together[0]?.concert && r.ev==="seCh" && r.mode===0 && r.ch===0 && r.id===3020;
     if (!crowd && (r.ev!=="seCh" || r.mode!==2)) flush();
     const ms = skip ? 0 : Math.max(0,Number(r.fade ?? 0))*1000/60;
-    const voiceCue = r.ev==="voice" || r.ev==="voiceVol";
-    const vol = voiceCue ? Math.max(0,Math.min(1,Number(r.vol ?? 255)/255)) : scriptGain(r.vol);
+    const vol = scriptGain(r.vol);
     const ch = Number(r.ch ?? 0);
     const loop = !!r.loop;
     switch(r.ev) {

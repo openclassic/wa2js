@@ -11,7 +11,7 @@ import {
 } from "../src/engine/core/sound";
 import { AudioManager, audio } from "../src/platforms/web/audio/audio";
 import { captureSound, restoreSound } from "../src/platforms/web/audio/sound";
-import { loadScene, manifest, session } from "./helpers/headlessHarness";
+import { advance, loadScene, manifest, session } from "./helpers/headlessHarness";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -286,6 +286,86 @@ test("3012:1357-1365 initial decode hold keeps newly established clock aligned e
   overflow.tick(750, frame);
   expect(overflow.runner?.clockMs).toBe(450);
   expect(overflow.wait?.elapsed).toBe(100);
+});
+
+test("voice and voiceVol use script gain once, including save and restore", () => {
+  const rec = recorder();
+  const state: SoundState = {};
+  const clip = "root/v00406";
+  const url = "assets/audio/voice/" + clip + ".ogg";
+  for (const vol of [255, 256, 128]) {
+    playEvents(manifest, "root", state, [{ ev: "voice", clip, ch: 2, vol }], false, rec.playback);
+    const gain = vol >= 255 ? 1 : (vol / 255) ** 1.75;
+    expect(rec.voicePlays.pop()).toEqual([url, 2, false, gain]);
+    expect(state.voice2?.vol).toBe(gain);
+  }
+  const gain = (80 / 255) ** 1.75;
+  playEvents(manifest, "root", state, loadScene("2001").program.audioBefore![60], false, rec.playback);
+  expect(rec.levels).toEqual([["voice2", gain, 1000]]);
+  const position = { part: 0 as const, seconds: 31 };
+  vi.spyOn(audio, "position").mockReturnValue(position);
+  vi.spyOn(audio, "stopAll").mockImplementation(() => {});
+  const play = vi.spyOn(audio, "playVoice").mockResolvedValue(undefined);
+  const restored = restoreSound(JSON.parse(JSON.stringify(captureSound(state))));
+  expect(play).toHaveBeenCalledWith(url, 2, false, gain, position);
+  expect(restored.voice2?.vol).toBe(gain);
+});
+
+test.each(["normal", "click", "restore"])(
+  "2001 background voices stop after their sync barriers during %s",
+  async (mode) => {
+    const rec = recorder();
+    const game = session({ playback: rec.playback }, { skipUnread: true });
+    await game.start("2001");
+    const barriers: number[] = [];
+    const restored: number[] = [];
+    for (let n = 0; n < 150 && game.runner!.idx < 73; n++) {
+      const idx = game.runner!.idx;
+      if (game.wait?.step.sync && (idx === 46 || idx === 69)) {
+        const key = idx === 46 ? "voice1" : "voice2";
+        expect(game.sound[key]?.vol).toBe(1);
+        expect(rec.stops.some(([k]) => k === key)).toBe(false);
+        barriers.push(game.wait.deadline);
+      }
+      if (mode === "restore" && game.line && (idx === 35 || idx === 63)) {
+        const save = game.captureSave()!;
+        await game.restoreSave(JSON.parse(JSON.stringify(save)));
+        expect(game.sound[idx === 35 ? "voice1" : "voice2"]?.vol).toBe(idx === 35 ? 1 : scriptGain(80));
+        restored.push(idx);
+      }
+      if (mode === "click" && game.wait) game.dispatch({ type: "advance" });
+      else advance(game);
+    }
+    expect(game.runner?.idx).toBe(73);
+    expect(barriers).toEqual([37000, 57000]);
+    if (mode === "restore") expect(restored).toEqual([35, 63]);
+    expect(rec.levels.filter(([key]) => key === "voice2")).toEqual([
+      ["voice2", scriptGain(80), 1000],
+      ["voice2", 1, 1000],
+    ]);
+    expect(rec.stops.filter(([key]) => key === "voice1" || key === "voice2")).toEqual([
+      ["voice1", 1500],
+      ["voice2", 2000],
+    ]);
+    expect(game.sound.voice1).toBeUndefined();
+    expect(game.sound.voice2).toBeUndefined();
+  },
+);
+
+test.each([46, 69])("2001 skip at sync %i cuts the active background channel immediately", async (idx) => {
+  const rec = recorder();
+  const game = session({ playback: rec.playback }, { skipUnread: true });
+  await game.start("2001");
+  for (let n = 0; n < 150 && !(game.wait?.step.sync && game.runner!.idx === idx); n++) advance(game);
+  const key = idx === 46 ? "voice1" : "voice2";
+  expect(game.wait?.step.sync).toBe(true);
+  expect(game.runner?.idx).toBe(idx);
+  expect(game.sound[key]).toBeDefined();
+  game.dispatch({ type: "toggleSkip" });
+  game.tick(0);
+  expect(rec.stops).toContainEqual([key, 0]);
+  expect(game.sound.voice1).toBeUndefined();
+  expect(game.sound.voice2).toBeUndefined();
 });
 
 test("2001:70-73 immediate clock -> sync propagates pendingSe and clockHold", async () => {

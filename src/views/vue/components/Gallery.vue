@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, shallowRef, watch, onUnmounted, nextTick } from "vue";
+import { ref, computed, shallowRef, watch, onMounted, onUnmounted, nextTick } from "vue";
 import GalleryPhoto from "./GalleryPhoto.vue";
 import StoryMovie from "./StoryMovie.vue";
 import { useShell, fields } from "../bridge/app";
@@ -89,6 +89,11 @@ const props = defineProps<{
   onClose: () => void;
   onExtra: (scene: string) => void;
 }>();
+// Only the initial replay return should focus a scene. Search and tabs remount rows.
+let focusReturn = props.returnScene;
+onMounted(() => {
+  focusReturn = undefined;
+});
 const chapters = ["ic", "root"] as const;
 const { field, dispatch } = fields(useShell().gallery!);
 const category = field("category", (id) => ({ type: "category", id })),
@@ -98,6 +103,7 @@ const category = field("category", (id) => ({ type: "category", id })),
   film = field("film", (src) => ({ type: "movie", src }));
 const movies = field("movies"),
   groups = field("groups"),
+  visitedCount = field("visitedCount"),
   pictures = field("pictures"),
   term = field("term"),
   music = field("music"),
@@ -117,6 +123,7 @@ const back = shallowRef<HTMLButtonElement>();
 let selected: number | null = null;
 let start: [number, number] | null = null;
 const active = computed(() => (zoom.value === null ? undefined : pictures.value[zoom.value]));
+const replayCount = computed(() => groups.value.reduce((n, group) => n + group.scenes.length, 0));
 const current = computed(() => (category.value === "music" ? music.value.length : pictures.value.length));
 watch(
   [grid, pictures, () => !!active.value],
@@ -241,9 +248,17 @@ function loaded(src: string) {
             {{ label }}
           </button>
         </div>
-        <template v-if="category !== 'movies' && category !== 'extras' && category !== 'replay'"
-          ><span aria-live="polite">{{ current }} {{ category === "music" ? "首" : "幅" }}</span>
-          <input type="search" aria-label="搜索回想" tabindex="0" placeholder="名称或编号" v-model="query"
+        <template v-if="category !== 'movies' && category !== 'extras'">
+          <span v-if="category === 'replay'" aria-live="polite"
+            >已读 {{ term ? replayCount + " / " : "" }}{{ visitedCount }} 场</span
+          >
+          <span v-else aria-live="polite">{{ current }} {{ category === "music" ? "首" : "幅" }}</span>
+          <input
+            type="search"
+            aria-label="搜索回想"
+            tabindex="0"
+            :placeholder="category === 'replay' ? '篇章、路线、日期或编号' : '名称或编号'"
+            v-model="query"
         /></template>
       </div>
       <div class="album-scroll" :key="category + chapter">
@@ -258,8 +273,12 @@ function loaded(src: string) {
           </button>
         </div>
         <template v-else-if="category === 'replay'">
-          <div v-if="!groups.length" class="album-empty">
+          <div v-if="!visitedCount" class="album-empty">
             <strong>尚无可回放的场景</strong>阅读剧情后，已读场景会自动收录在这里。
+          </div>
+          <div v-else-if="!groups.length" class="album-empty">
+            <strong>没有匹配的场景</strong>
+            <button @click="query = ''">清除搜索</button>
           </div>
           <section v-for="group in groups" :key="group.name" class="replay-group">
             <h3>{{ group.name }} <small>· {{ group.scenes.length }}</small></h3>
@@ -267,11 +286,11 @@ function loaded(src: string) {
               <button
                 v-for="scene in group.scenes"
                 :key="scene.id"
-                v-focus="returnScene === scene.id"
+                :title="scene.excerpt"
+                v-focus="focusReturn === scene.id"
                 @click="onReplay(scene.id)"
               >
-                <span>{{ scene.id }}</span><small>{{ scene.title ?? group.name }}</small
-                ><span aria-hidden="true">▷</span>
+                <span>{{ scene.id }}</span><small>{{ scene.title }}</small><span aria-hidden="true">▷</span>
               </button>
             </div>
           </section>
@@ -302,7 +321,7 @@ function loaded(src: string) {
             {{ term ? "清除搜索" : "浏览背景" }}
           </button>
         </div>
-        <div v-else-if="category === 'music'" data-grid class="album-music">
+        <div v-else-if="category === 'music'" data-grid class="album-music album-tracks">
           <button
             v-for="t in music"
             :key="t.url"
@@ -319,7 +338,14 @@ function loaded(src: string) {
           </button>
         </div>
         <div v-else data-grid class="album-grid" ref="grid" @keydown="edge">
-          <button v-for="(p, i) in pictures" type="button" :key="p.image" @click="zoom = i">
+          <button
+            v-for="(p, i) in pictures"
+            type="button"
+            :key="p.image"
+            :title="p.name"
+            :aria-label="p.name"
+            @click="zoom = i"
+          >
             <img
               alt=""
               :data-src="p.preview"
@@ -327,7 +353,6 @@ function loaded(src: string) {
               @error="($event.target as HTMLImageElement).alt = '预览加载失败'"
               @load="($event.target as HTMLImageElement).alt = ''"
             />
-            <span>{{ p.name }}</span>
           </button>
         </div>
       </div>

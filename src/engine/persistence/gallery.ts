@@ -1,6 +1,7 @@
 import type { StoragePort } from "../ports/storage.ts";
 import { chapterOf } from "../core/endings.ts";
-import { extraChapter } from "../core/extras.ts";
+import { bgmName } from "../data/bgmTitles.ts";
+import { sceneLabel } from "../data/sceneLabels.ts";
 import { bgUrl, musicUrls, type Manifest } from "../data/manifest.ts";
 import type { createSlots } from "./slots.ts";
 export type Chapter = "ic" | "root";
@@ -72,9 +73,9 @@ export function createGallery(
     }
   }
 
-  const landmarks: Record<Chapter, Record<string, string>> = {
-    ic: { b100101: "放学以后", b100401: "黄昏时分" },
-    root: { b101300: "校园", b100700: "学校走廊" },
+  const samples: Record<Chapter, string[]> = {
+    ic: ["b100101", "b100401"],
+    root: ["b101300", "b100700"],
   };
 
   function gallery(m: Manifest, chapter: Chapter) {
@@ -84,7 +85,7 @@ export function createGallery(
     const available = new Set(viewed);
     // A small, non-spoiling sample so the player can inspect the art before
     // reading. No CG or thumbnail is ever offered on a fresh profile.
-    for (const id of Object.keys(landmarks[chapter])) {
+    for (const id of samples[chapter]) {
       const image = bgUrl(m, chapter, id);
       if (image) available.add(chapter + "|" + image);
     }
@@ -115,7 +116,7 @@ export function createGallery(
       } else {
         scenes.push({
           id: name,
-          name: landmarks[chapter][name] ?? "场景 " + name.slice(1),
+          name: "背景 " + name.slice(1),
           image,
           preview: image,
         });
@@ -127,7 +128,7 @@ export function createGallery(
       .sort((a, b) => a - b)
       .map((id) => {
         const [url, tail] = musicUrls(m, chapter, id);
-        return { id, url, tail, name: "曲目 " + String(id).padStart(3, "0") };
+        return { id, url, tail, name: bgmName(id) };
       });
     return { cg, scenes, music };
   }
@@ -148,7 +149,7 @@ export function createGallery(
         name,
         scenes: visited
           .filter((id) => chapterOf(id) === name)
-          .map((id) => ({ id, title: extraChapter(id)?.chapter ?? excerpts.get(id) })),
+          .map((id) => ({ id, title: sceneLabel(id), excerpt: excerpts.get(id) })),
       }))
       .filter((group) => group.scenes.length);
   }
