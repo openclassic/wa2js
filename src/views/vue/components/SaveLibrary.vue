@@ -6,6 +6,7 @@ import {
   PAGE_SIZE,
   NOTE_LENGTH,
   DELETED_LIMIT,
+  BACKUP_LIMIT,
   type SaveBlob,
 } from "../bridge/transfer";
 import { fields, useShell } from "../bridge/app";
@@ -189,7 +190,8 @@ function focusSlot(slot: number) {
     (
       row?.querySelector<HTMLButtonElement>(".primary:enabled") ??
       list.value?.querySelector<HTMLButtonElement>(".primary:enabled") ??
-      pager.value
+      pager.value ??
+      list.value?.querySelector<HTMLButtonElement>(".save-tabs [aria-pressed=true]")
     )?.focus();
   });
 }
@@ -207,7 +209,7 @@ function undo(i: number) {
 }
 function confirm(edit: Edit) {
   if (!dispatch({ type: "confirm", id: edit.id, note: note.value })) return;
-  if (edit.action === "remove")
+  if (edit.action === "remove" && tab.value === "manual")
     nextTick(() => list.value?.querySelector<HTMLButtonElement>(".save-notice button")?.focus());
   else focusSlot(edit.slot);
 }
@@ -311,9 +313,12 @@ function closeTransfer() {
     <footer>
       <span v-if="notice" role="status" class="save-notice"
         >{{ notice }}
-        <button v-if="removed.length && notice.startsWith('已删除')" @click="undo(0)">撤销删除</button></span
+        <button v-if="removed.length && notice.startsWith('已删除存档')" @click="undo(0)">
+          撤销删除
+        </button></span
       >
       <span v-else-if="error && !edit && !transfer" role="alert">{{ error }}</span>
+      <span v-else-if="tab === 'auto'">最多保留 1 个自动档与 {{ BACKUP_LIMIT }} 个备份</span>
       <span v-else>{{
         tab === "deleted"
           ? "恢复至原存档位"
@@ -371,12 +376,19 @@ function closeTransfer() {
         <button v-if="canWrite" @click="dispatch({ type: 'load', slot: edit.slot })">读档</button>
         <button v-if="tab === 'manual'" @click="begin(edit.slot, edit.target, 'note')">备注</button>
         <button @click="download(edit.target)">导出</button>
-        <button v-if="tab === 'manual'" class="save-danger" @click="begin(edit.slot, edit.target, 'remove')">
+        <button
+          v-if="tab === 'manual' || tab === 'auto'"
+          class="save-danger"
+          @click="begin(edit.slot, edit.target, 'remove')"
+        >
           删除
         </button>
       </div>
       <div v-else class="save-confirm">
-        <p v-if="edit.action === 'remove'">删除此存档？最近删除只保留 {{ DELETED_LIMIT }} 个。</p>
+        <template v-if="edit.action === 'remove'">
+          <p v-if="tab === 'manual'">删除此存档？最近删除只保留 {{ DELETED_LIMIT }} 个。</p>
+          <p v-else>删除此自动{{ edit.slot === 0 ? "存档" : "备份" }}？删除后无法恢复。</p>
+        </template>
         <p v-else-if="edit.action === 'load'">载入并替换当前阅读进度？</p>
         <template v-else>
           <template v-if="current">

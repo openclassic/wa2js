@@ -2,6 +2,7 @@ import { test, expect, vi } from "vite-plus/test";
 import { readFileSync } from "node:fs";
 import { historyModel, type Manifest, type ReplayResult } from "../../src/engine";
 import { referenceHost, settle } from "./referenceHost";
+import { save } from "./memory";
 const open = () => referenceHost((path) => readFileSync("public/data/" + path, "utf8"));
 
 test("only the latest boot may publish, including after disposal", async () => {
@@ -242,4 +243,41 @@ test("history search keeps original rewind indices and invalidates late voice co
   expect(history.read().matches.map((r) => r.line.index)).toEqual([42]);
   expect(replayVoice).toHaveBeenCalledTimes(1);
   history.dispose();
+});
+
+test("title load library deletes auto and numbered backups independently of the manual page", async () => {
+  const { app, db, durable } = open();
+  db.writeSave(0, save);
+  db.deleteSave(0, save);
+  const bin = durable.get("wa2.deleted.v1");
+  expect(bin).toBeTruthy();
+  db.writeAuto(save);
+  db.writeCheckpoint(save);
+  const latest = { ...save, idx: 1 };
+  db.writeCheckpoint(latest);
+  await app.boot();
+  expect(app.root.read().title?.auto?.scene).toBe(save.scene);
+  app.root.send({ type: "panel", panel: "load" });
+  const { read, send } = app.library("load");
+  send({ type: "page", page: 1 });
+  for (const tab of ["quick", "deleted", "auto"] as const) {
+    send({ type: "tab", tab });
+    expect(read().rows[0].slot).toBe(0);
+  }
+  function remove(slot: number) {
+    send({ type: "edit", action: "remove", slot });
+    expect(send({ type: "confirm", id: read().edit!.id })).toBe(true);
+  }
+  remove(2);
+  expect(read().notice).toBe("已删除备份 2。");
+  expect(db.checkpoints()).toEqual([latest]);
+  expect(db.readAuto()).toEqual(save);
+  remove(0);
+  expect(read().notice).toBe("已删除自动档。");
+  expect(app.root.read().title).toMatchObject({ panel: "load", auto: null });
+  expect(db.checkpoints()).toEqual([latest]);
+  expect(durable.get("wa2.deleted.v1")).toBe(bin);
+  send({ type: "tab", tab: "manual" });
+  expect(read().page).toBe(1);
+  app.dispose();
 });

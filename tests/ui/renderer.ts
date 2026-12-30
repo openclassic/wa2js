@@ -4,6 +4,7 @@ export class ElementStub extends EventTarget {
   parent: ElementStub | null = null;
   children: ElementStub[] = [];
   props: Record<string, unknown> = {};
+  text = "";
   tag: string;
   constructor(tag: string) {
     super();
@@ -65,10 +66,15 @@ export const { createApp } = createRenderer<ElementStub, ElementStub>({
     if (node.parent) node.parent.children = node.parent.children.filter((n) => n !== node);
   },
   createElement: (tag) => new ElementStub(tag),
-  createText: () => new ElementStub("text"),
+  createText: (text) => Object.assign(new ElementStub("text"), { text }),
   createComment: () => new ElementStub("comment"),
-  setText() {},
-  setElementText() {},
+  setText(node, text) {
+    node.text = text;
+  },
+  setElementText(node, text) {
+    node.text = text;
+    node.replaceChildren();
+  },
   parentNode: (node) => node.parent,
   nextSibling: (node) => node.parent?.children[node.parent.children.indexOf(node) + 1] ?? null,
 });

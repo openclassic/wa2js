@@ -236,5 +236,6 @@
 .panel.chapter-panel {width:min(510px,100%)}
 .chapter-options button {display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:12px 16px}
 .chapter-options span+span {text-align:right;color:var(--accent);font-size:14px}
-.chapter-options span.chapter-preview {color:#ffdfa2}
+.chapter-options span.chapter-preview {flex:1;color:#ffdfa2}
+.chapter-options .chapter-preview small {word-break:keep-all;text-wrap:balance}
 .chapter-options small {display:block;color:var(--dim);font:14px Georgia,serif;margin-top:4px}

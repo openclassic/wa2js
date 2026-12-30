@@ -193,3 +193,30 @@ test("an offset update cannot roll back a different autosave", () => {
   expect(durable.writes).toBe(before);
   expect(db.readAuto()).toEqual(later);
 });
+
+test("autosave deletion checks the full snapshot before clearing durable and tab resume", () => {
+  const { db, durable, tab, events } = setup();
+  db.writeAuto(save);
+  db.rememberTab(save);
+  expect(() => db.deleteAuto({ ...save, label: "stale" })).toThrow("存档已变更，请重新选择。");
+  expect(db.readAuto()).toEqual(save);
+  expect(tab.get("wa2.resume")).toBe(JSON.stringify(save));
+  db.deleteAuto(save);
+  expect(durable.get("wa2.save.auto")).toBeNull();
+  expect(tab.get("wa2.resume")).toBeNull();
+  expect(events).toEqual(["auto wa2.save.auto", "auto wa2.save.auto"]);
+});
+
+test("checkpoint deletion finds the exact snapshot after rotation and removes the empty key", () => {
+  const { db, durable, events } = setup();
+  db.writeCheckpoint(save);
+  const next = { ...save, idx: 1 };
+  db.writeCheckpoint(next);
+  expect(() => db.deleteCheckpoint({ ...save, label: "stale" })).toThrow("存档已变更，请重新选择。");
+  expect(db.checkpoints()).toEqual([next, save]);
+  db.deleteCheckpoint(save);
+  expect(db.checkpoints()).toEqual([next]);
+  db.deleteCheckpoint(next);
+  expect(durable.get("wa2.checkpoints")).toBeNull();
+  expect(events).toEqual(Array(4).fill("auto wa2.checkpoints"));
+});

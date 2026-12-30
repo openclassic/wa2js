@@ -176,7 +176,8 @@ onMounted(() => {
           >
             <span>{{ part.name }}<small>{{ part.subtitle }}</small></span>
             <span :id="'chapter-progress-' + i" v-if="part.preview" class="chapter-preview"
-              >预览 · {{ part.count }} / {{ part.total }}<small>不计入结局收集</small></span
+              >预览 · {{ part.count }} / {{ part.total
+              }}<small>通关 CC 主线解锁 · 预览不计入收集</small></span
             >
             <span :id="'chapter-progress-' + i" v-else
               >{{ part.cleared ? "已通关" : part.name === "Coda" ? "已解锁" : "未通关"

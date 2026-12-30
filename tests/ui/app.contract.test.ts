@@ -22,7 +22,7 @@ function button(root: ElementStub, label: string): ElementStub | undefined {
     if (match) return match;
   }
 }
-test("production root restores overlay focus and rejects late events from replaced readers", async () => {
+function rootFixture() {
   const [win, doc] = environments();
   Object.assign(win, { matchMedia });
   Object.assign(doc, { body: new ElementStub("body") });
@@ -37,9 +37,10 @@ test("production root restores overlay focus and rejects late events from replac
   vi.spyOn(audio, "ensure").mockReturnValue(null);
   vi.spyOn(SceneLibrary.prototype, "load").mockImplementation(() => new Promise(() => {}));
   const host = createWebHost();
+  const { db } = setup();
   const shell = engine({
     ...host,
-    db: setup().db,
+    db,
     ready: () => {},
     navigation: () => null,
     location: () => {},
@@ -61,6 +62,31 @@ test("production root restores overlay focus and rejects late events from replac
     (el!.props.onClick as (event: object) => void)({ currentTarget: el });
     await nextTick();
   }
+  return { app, root, shell, db, click };
+}
+test("Coda explains preview until CC main route flag 21 is earned", async () => {
+  const { app, root, shell, db, click } = rootFixture();
+  try {
+    app.mount(root);
+    await nextTick();
+    await nextTick();
+    await click(button(root, "章节选择"));
+    const coda = () => button(root, "Coda 篇")!.children[1];
+    expect(coda().children.map((node) => node.text)).toEqual([
+      "预览 · 0 / 4",
+      "通关 CC 主线解锁 · 预览不计入收集",
+    ]);
+    db.unlock([21]);
+    shell.onHost({ type: "refresh" });
+    await nextTick();
+    expect(root.find("chapter-preview")).toBeUndefined();
+    expect(coda().children.map((node) => node.text)).toEqual(["已解锁", "结局 0 / 4"]);
+  } finally {
+    app.unmount();
+  }
+});
+test("production root restores overlay focus and rejects late events from replaced readers", async () => {
+  const { app, root, shell, click } = rootFixture();
   try {
     app.mount(root);
     await nextTick();

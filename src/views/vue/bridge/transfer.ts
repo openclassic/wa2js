@@ -3,7 +3,13 @@ import { DELETED_KEY, PROFILE_REVISION, BACKUPS } from "../../../engine/persiste
 import { exportSave } from "../../../engine/persistence/saveSchema";
 import type { SaveBlob } from "../../../engine";
 export type { SaveBlob };
-export { PAGE_COUNT, PAGE_SIZE, NOTE_LENGTH, DELETED_LIMIT } from "../../../engine/persistence/keys";
+export {
+  PAGE_COUNT,
+  PAGE_SIZE,
+  NOTE_LENGTH,
+  DELETED_LIMIT,
+  BACKUP_LIMIT,
+} from "../../../engine/persistence/keys";
 export { PROFILE_LIMIT } from "../../../engine/persistence/profile";
 export function watchSlots(refresh: () => void) {
   return onExternal(({ key }) => {

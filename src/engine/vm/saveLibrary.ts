@@ -7,6 +7,7 @@ import { completion } from "../core/endings.ts";
 export type LibraryMode = "save" | "load" | "journey";
 interface LibraryProps {
   save?: (slot: number) => boolean;
+  onAutoDeleted?: () => void;
   mode: LibraryMode;
   load: (blob: SaveBlob) => void;
 }
@@ -54,7 +55,7 @@ export function saveLibrary(db: Persistence, props: LibraryProps, active = () =>
   if (!writable() && data.index.recent) page = Math.floor(data.index.recent.slot / PAGE_SIZE);
   function project() {
     const { manual, index, removed } = data;
-    const first = page * PAGE_SIZE;
+    const first = tab === "manual" ? page * PAGE_SIZE : 0;
     const slots =
       tab === "manual"
         ? manual.slice(first, first + PAGE_SIZE)
@@ -118,7 +119,8 @@ export function saveLibrary(db: Persistence, props: LibraryProps, active = () =>
         const action =
           a.type === "confirm" ? state.read().edit!.action : a.type === "edit" ? a.action : a.type;
         if (tab === "manual" && !db.matchesSlot(slot, target)) throw new Error("存档已变更，请重新选择。");
-        if (action !== "load" && action !== "more" && tab !== "manual") return;
+        const autoRemoval = tab === "auto" && action === "remove";
+        if (tab !== "manual" && action !== "load" && action !== "more" && !autoRemoval) return;
         if ((action === "save" || action === "overwrite") && !writable()) return;
         if (target && a.type !== "confirm" && (a.type === "edit" || action === "save" || props.save)) {
           return state.update({
@@ -128,8 +130,17 @@ export function saveLibrary(db: Persistence, props: LibraryProps, active = () =>
         }
         if (action === "load" && target) return props.load(target);
         if (action === "remove" && target) {
-          db.deleteSave(slot, target);
-          notice = "已删除存档 " + (slot + 1) + "。";
+          if (tab === "manual") {
+            db.deleteSave(slot, target);
+            notice = "已删除存档 " + (slot + 1) + "。";
+          } else if (slot === 0) {
+            db.deleteAuto(target);
+            props.onAutoDeleted?.();
+            notice = "已删除自动档。";
+          } else {
+            db.deleteCheckpoint(target);
+            notice = "已删除备份 " + slot + "。";
+          }
         } else if (action === "note" && target && a.type === "confirm") {
           db.renameSave(slot, target, a.note ?? "");
           notice = a.note?.trim() ? "备注已保存。" : "备注已清除。";

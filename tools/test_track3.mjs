@@ -42,7 +42,7 @@ try {
   console.log("Checklist and recorded branch jump passed");
   await p.goto(base+"?chapter");
   await button("章节选择").click();
-  await p.getByText("不计入结局收集").waitFor();
+  await p.getByText("通关 CC 主线解锁 · 预览不计入收集").waitFor();
   await shot("chapters");
   await press("Escape");
   await button("回想").click();

@@ -2,7 +2,7 @@ import type { StoragePort } from "../ports/storage.ts";
 import { isQuota, type KeyValuePort } from "../ports/storage.ts";
 import type { SaveBlob } from "../core/save.ts";
 import { plainHistory } from "../core/rewind.ts";
-import { AUTO_KEY, QUICK_KEY, MANUAL_KEYS, slotId, TAB_KEY, BACKUPS } from "./keys.ts";
+import { AUTO_KEY, QUICK_KEY, MANUAL_KEYS, slotId, TAB_KEY, BACKUPS, BACKUP_LIMIT } from "./keys.ts";
 import { isSave } from "./saveSchema.ts";
 export function createSlots(host: StoragePort) {
   const { durable, tab, changed: notifyStorageChange } = host;
@@ -56,10 +56,28 @@ export function createSlots(host: StoragePort) {
   function checkpoints(): SaveBlob[] {
     try {
       const list = JSON.parse(durable.get(BACKUPS) ?? "[]");
-      return Array.isArray(list) ? list.filter(isSave).slice(0, 8) : [];
+      return Array.isArray(list) ? list.filter(isSave).slice(0, BACKUP_LIMIT) : [];
     } catch {
       return [];
     }
+  }
+
+  function deleteAuto(expected: SaveBlob) {
+    if (JSON.stringify(readAuto()) !== JSON.stringify(expected)) throw new Error("存档已变更，请重新选择。");
+    durable.remove(AUTO_KEY);
+    rememberTab(null);
+    notifyStorageChange("auto", AUTO_KEY);
+  }
+
+  function deleteCheckpoint(expected: SaveBlob) {
+    const list = checkpoints();
+    const snapshot = JSON.stringify(expected);
+    const index = list.findIndex((save) => JSON.stringify(save) === snapshot);
+    if (index < 0) throw new Error("存档已变更，请重新选择。");
+    list.splice(index, 1);
+    if (list.length) durable.set(BACKUPS, JSON.stringify(list));
+    else durable.remove(BACKUPS);
+    notifyStorageChange("auto", BACKUPS);
   }
 
   function sameStop(a: SaveBlob, b: SaveBlob) {
@@ -79,7 +97,7 @@ export function createSlots(host: StoragePort) {
     // Replacing the autosave must not roll that snapshot back to line entry.
     if (fromAuto && prior[0] && prior[0].at >= blob.at && sameStop(prior[0], blob)) return;
     const rest = prior.filter((b) => !sameStop(b, blob));
-    const next = [blob, ...rest.slice(0, 7)];
+    const next = [blob, ...rest.slice(0, BACKUP_LIMIT - 1)];
     try {
       durable.set(BACKUPS, JSON.stringify(next));
     } catch (error) {
@@ -173,6 +191,8 @@ export function createSlots(host: StoragePort) {
     rememberTab,
     resumeTab,
     checkpoints,
+    deleteAuto,
+    deleteCheckpoint,
     writeCheckpoint,
     writeSave,
     writeQuick,

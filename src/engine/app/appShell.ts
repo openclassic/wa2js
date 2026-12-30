@@ -340,7 +340,14 @@ export function appShell<S extends HintSignal>(
     }
     const model: ReturnType<typeof saveLibrary> = saveLibrary(
       db,
-      { mode, load, save: reader ? (slot) => reader.dispatch({ type: "save", slot }) === true : undefined },
+      {
+        mode,
+        load,
+        onAutoDeleted: () => {
+          if (state.read().title?.auto) onHost({ type: "refresh" });
+        },
+        save: reader ? (slot) => reader.dispatch({ type: "save", slot }) === true : undefined,
+      },
       () => active() && opened === model,
     );
     opened = model;

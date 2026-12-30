@@ -9,7 +9,7 @@ import { nonce } from "../ports/storage.ts";
 import type { OpenValidation } from "../ports/assets.ts";
 import { utf8Length } from "../data/utf8.ts";
 import { encodeBase64, decodeBase64 } from "../data/base64.ts";
-import { DELETED_KEY, MANUAL_KEYS, QUICK_KEY, PROFILE_REVISION } from "./keys.ts";
+import { BACKUP_LIMIT, DELETED_KEY, MANUAL_KEYS, QUICK_KEY, PROFILE_REVISION } from "./keys.ts";
 import { isSave, exportSave } from "./saveSchema.ts";
 import type { SaveBlob } from "../core/save.ts";
 import { SaveReads, type createValidation } from "./saveValidation.ts";
@@ -238,7 +238,7 @@ export function createProfile(
             });
           deleted = value.length;
         } else if (key === "wa2.checkpoints") {
-          check(value.length <= 8);
+          check(value.length <= BACKUP_LIMIT);
           value.forEach((item, i) =>
             validateSave(item, (save) => {
               value[i] = save;
