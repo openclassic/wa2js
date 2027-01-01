@@ -132,6 +132,9 @@ export async function transcodeFileArtifact(
         "-compression_level",
         String(spec.compressionLevel),
       ];
+      // Some WA2 Vorbis pages shift packet timestamps by 448 samples. Keep
+      // Opus granules on the decoded PCM timeline, including the loop seam.
+      if (spec.sampleTimestamps) args.push("-af", "asetpts=N/SR/TB");
       if (spec.channels) args.push("-ac", String(spec.channels));
       args.push("-f", "ogg", tmp);
       await runFfmpeg(args);

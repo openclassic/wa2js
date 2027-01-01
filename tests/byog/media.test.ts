@@ -1,4 +1,5 @@
 import { expect, test } from "vite-plus/test";
+import { bgmTracks } from "../../tools/byog/media.ts";
 import { mediaPath } from "../../src/engine/core/media.ts";
 import { audioParts, configureMedia, mediaUrl } from "../../src/platforms/web/assets/media.ts";
 import { packIntoChunks, type PackInputItem } from "../../tools/pack/chunker.ts";
@@ -57,4 +58,16 @@ test("streaming preserves chunk offsets and aliases across flushes and rejects o
   expect(streamed.summaries.map((s) => s.logicalFiles)).toEqual([2, 1]);
   for (const chunk of expected.chunks) expect(emitted.get(chunk.file)).toEqual(chunk.bytes);
   expect(() => packIntoChunks(items, { ...options, chunkSizeBytes: 4 })).toThrow(/exceeds/);
+});
+
+test("BGM suffixes determine intro and loop even when the PAK stores B first", () => {
+  const a = { name: "BGM_031_A.OGG", stem: "bgm00053" };
+  const b = { name: "BGM_031_B.OGG", stem: "bgm00052" };
+  const single = { name: "BGM_032.OGG", stem: "bgm00054" };
+  expect(bgmTracks([b, single, a])).toEqual({ 31: [a.stem, b.stem], 32: [single.stem] });
+  expect(() => bgmTracks([a])).toThrow();
+  expect(() => bgmTracks([b])).toThrow();
+  expect(() => bgmTracks([a, a, b])).toThrow();
+  expect(() => bgmTracks([a, b, { ...single, name: "BGM_31.OGG" }])).toThrow();
+  expect(() => bgmTracks([a, { ...b, name: "BGM_31_B.OGG" }])).toThrow();
 });

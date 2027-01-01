@@ -1,6 +1,6 @@
 // Manifest IDs, not CD positions. Shared IC and root files are byte-identical.
 // Matched against AQUAPLUS introductory, closing and setsuna previews.
-// 028 has no confirmed match. Use the base title for edits without a named version.
+// Native Music Room index 21 maps ID 028 to 深愛. Use the base title for edits without a named version.
 const titles: Partial<Record<number, string>> = {
   1: "冬の街路樹",
   2: "Dear Friends",
@@ -29,6 +29,7 @@ const titles: Partial<Record<number, string>> = {
   25: "After All～綴る想い～",
   26: "After All～綴る想い～ instrumental",
   27: "POWDER SNOW PIANO 2010",
+  28: "深愛",
   29: "After All～綴る想い～",
   30: "After All～綴る想い～",
   31: "Extended Winter",

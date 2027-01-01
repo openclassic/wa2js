@@ -58,6 +58,7 @@ function specFor(relPath: string, srcBuf: Buffer, profile: PackProfile): EncodeS
   } else if (category === "bgm") {
     encodeSpec = {
       kind: "opus",
+      sampleTimestamps: true,
       bitrate: profile.audio.bgm.bitrate,
       application: profile.audio.bgm.application,
       channels: profile.audio.bgm.channels,

@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import { bgmName } from "../../src/engine/data/bgmTitles";
 import { galleryModel } from "../../src/engine/vm/gallery";
 import { loadScene, manifest } from "../helpers/headlessHarness";
@@ -29,8 +29,30 @@ test("sample and visited backgrounds use the same label and are searchable by la
   }
 });
 
+test("Music Room passes every track to playback in manifest order within its chapter", () => {
+  const playBgm = vi.fn();
+  const vm = galleryModel(setup().db, manifest, {
+    playBgm,
+    stopBgmNow() {},
+    setBgmDuck() {},
+    bgmClock: () => undefined,
+  });
+  vm.send({ type: "category", id: "music" });
+  for (const id of ["ic", "root"] as const) {
+    vm.send({ type: "chapter", id });
+    const tracks = manifest.sound.bgm[id];
+    expect(vm.read().music.map((t) => t.id)).toEqual(Object.keys(tracks).map(Number));
+    for (const track of vm.read().music) {
+      const [intro, tail] = tracks[track.id].map((stem) => `assets/audio/bgm/${id}/${stem}.ogg`);
+      vm.send({ type: "music", id: track.id });
+      expect(playBgm).toHaveBeenLastCalledWith(intro, 0, tail, true, 1, undefined);
+    }
+  }
+  vm.dispose();
+});
+
 test("music lookup, fallback, title and numeric filters share the transport label", () => {
-  expect(bgmName(28)).toBe("曲目 028");
+  expect(bgmName(28)).toBe("028 · 深愛");
   expect(bgmName(999)).toBe("曲目 999");
   expect(bgmName(65)).toBe("065 · closing");
   const vm = room();

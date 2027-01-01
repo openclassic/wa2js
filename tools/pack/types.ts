@@ -71,7 +71,14 @@ export type ChunkGroup = "boot" | "media" | "volatile";
 
 export type EncodeSpec =
   | { kind: "passthrough" }
-  | { kind: "opus"; bitrate: string; application: string; channels?: number; compressionLevel: number }
+  | {
+      kind: "opus";
+      sampleTimestamps?: boolean;
+      bitrate: string;
+      application: string;
+      channels?: number;
+      compressionLevel: number;
+    }
   | { kind: "avif"; crf: number; preset: number }
   | { kind: "webp"; quality: number; effort: number }
   | {

@@ -11,6 +11,34 @@ export function write(file: string, b: Buffer | string) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, b);
 }
+// PAK indices identify files, but only the suffix determines playback order.
+export function bgmTracks(entries: { name: string; stem: string }[]) {
+  const tracks: Record<number, string[]> = {};
+  const parts = new Map<number, { digits: string; A?: string; B?: string }>();
+  for (const { name, stem } of entries) {
+    const match = /^BGM_(\d+)(?:_([AB]))?\.ogg$/i.exec(name);
+    assert(match, "Invalid BGM member " + name);
+    const [, digits, suffix] = match;
+    const id = Number(digits);
+    assert(Number.isSafeInteger(id) && !tracks[id], "Duplicate BGM " + name);
+    if (!suffix) {
+      assert(!parts.has(id), "Ambiguous BGM " + name);
+      tracks[id] = [stem];
+      continue;
+    }
+    const pair = parts.get(id) ?? { digits };
+    const part = suffix.toUpperCase() as "A" | "B";
+    assert(pair.digits === digits && !pair[part], "Ambiguous BGM " + name);
+    pair[part] = stem;
+    parts.set(id, pair);
+  }
+  for (const [id, { A, B }] of parts) {
+    assert(A && B, "Incomplete BGM " + id);
+    tracks[id] = [A, B];
+  }
+  return tracks;
+}
+
 export function media(source: string, master: string) {
   const assets = master + "/assets/",
     oracle = master + "/oracle/";
@@ -73,6 +101,7 @@ export function media(source: string, master: string) {
       packs++;
       console.log(scope, f);
       const roles = [];
+      const music = [];
       for (const { data: b, entry } of archive(file)) {
         const { index, name } = entry,
           ext = path.extname(name).toLowerCase(),
@@ -92,11 +121,11 @@ export function media(source: string, master: string) {
           if (kind === "voice") {
             voices[name] = scope + "/" + stem;
             roles.push(Number(name.match(/_(\d\d)\D*\.OGG$/)?.[1] ?? 255));
-          } else {
+          } else if (kind === "bgm") music.push({ name, stem });
+          else {
             const id = Number(name.match(/_(\d+)/)?.[1]);
             assert(Number.isInteger(id));
-            if (kind === "se") (m.sound.se[scope] ??= {})[id] = stem;
-            else ((m.sound.bgm[scope] ??= {})[id] ??= []).push(stem);
+            (m.sound.se[scope] ??= {})[id] = stem;
           }
         } else if (["fon", "fnt", "script", "ck-gal"].includes(kind)) {
           write(oracle + scope + "/" + kind + "/" + name, b);
@@ -121,6 +150,7 @@ export function media(source: string, master: string) {
         }
         inventory.push({ scope, f, ...entry, ...meta, hash: hash(b) });
       }
+      if (kind === "bgm") m.sound.bgm[scope] = bgmTracks(music);
       if (kind === "voice") m.sound.voiceRoles![scope] = Buffer.from(roles).toString("base64");
     }
     for (const name of fs.existsSync(dir + "/grp") ? fs.readdirSync(dir + "/grp") : []) {

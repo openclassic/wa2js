@@ -41,7 +41,7 @@
 | --- | --- |
 | 四标签页 Options | `src/engine/vm/options.ts` 定义“阅读与显示 / 文字与播放 / 声音 / 操作”。`Overlays.vue` 发送 `tab` 动作，以页签和详情状态重建滚动区。预览与实读共用放大判定。 |
 | Plan A 纯缩略图 | `Gallery.vue` 把图像留给网格，标题等信息由控件承载。`watchGrid()` 按滚动视口观察图片，恢复选中项时先 `focus({ preventScroll: true })`，越界才滚动。场景预览使用大图，搜索重排时要避免一次拉取多屏。 |
-| 官方 OST 曲名 | `src/engine/data/bgmTitles.ts` 用 manifest ID 对照 AQUAPLUS 试听曲目。IC 与本篇可共用音频，CD 曲序不能当资源 ID。`028` 未核实，保留兜底。 |
+| 官方 OST 曲名 | `src/engine/data/bgmTitles.ts` 用 manifest ID 对照 AQUAPLUS 试听曲目。IC 与本篇可共用音频，CD 曲序不能当资源 ID。两版 EXE 的音乐室曲目表第 22 项均将 `028` 对应到《深愛》。 |
 | 182 条防剧透回放标签 | `src/engine/data/sceneLabels.ts` 用时间、路线、章节生成短标题。IC 缺日历指令，只写到有依据的精度。`3014_` 子程序按第二张日历后的 1 月 27 日处理。检查 `tools/test_scene_library.mjs` 与 `tools/test_gallery.mjs`。 |
 
 ## 4. 防止连按空格或手柄确认键误选分支

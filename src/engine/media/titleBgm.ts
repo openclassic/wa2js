@@ -1,6 +1,7 @@
 import { musicUrls, type Manifest } from "../core/media.ts";
 
-// Official PC WHITE ALBUM 2 (IC & CC) Title Screen BGM: BGM_31_A/B.
+// WA2.exe and WA2_chs.exe share the title menu across chapters. Both
+// calls to 0x40fb80 at 0x4268b3 and 0x4277c1 request BGM_031_A/B.
 export const TITLE_BGM_TRACK = 31;
 export const TITLE_BGM_FADE_IN_MS = 1200;
 export const TITLE_BGM_FADE_OUT_MS = 300;
