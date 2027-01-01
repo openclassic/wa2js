@@ -7,7 +7,7 @@ import { beforeStop } from "./story_fixture.mjs";
 
 // Retain hard line breaks and count lengths only. The text shown in the
 // capacity probe is neutral full-width text; no scenario strings are logged.
-const data=path=>readFileSync(new URL("../public/data/"+path,import.meta.url),"utf8");
+const data=path=>readFileSync(new URL("../asset-pack/data/"+path,import.meta.url),"utf8");
 const scenes=JSON.parse(data("manifest.json")).scripts.root;
 const lines=[];
 for (const scene of scenes) {

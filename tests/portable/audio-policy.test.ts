@@ -66,7 +66,8 @@ test("pending, occupied, busy and audible are independent facts", () => {
   c.audible = false;
   expect(p.voicePlaying()).toBe(false);
   c.loop = true;
-  expect(p.channelActive("voice0")).toBe(false);
+  expect(p.channelActive("voice0")).toBe(true);
+  expect(p.voiceBusy()).toBe(false);
 });
 
 test.each([

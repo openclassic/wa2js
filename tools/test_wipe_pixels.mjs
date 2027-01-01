@@ -8,7 +8,7 @@ import {chromium} from "playwright-core";
 import { maskName } from "../src/engine/core/mask.ts";
 import {interludePlan} from "../src/engine/core/interludeScript.ts";
 
-const read=key=>JSON.parse(readFileSync("public/data/"+key+".json"));
+const read=key=>JSON.parse(readFileSync("asset-pack/data/"+key+".json"));
 const masks=new Map(),durations=new Set();
 let story=0,sky=0;
 for (const scene of read("manifest").scripts.root) {
@@ -42,7 +42,7 @@ try {
   const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844},deviceScaleFactor:2});
   const script=(await build({entryPoints:["src/platforms/web/renderer/transitions.ts"],bundle:true,write:false,format:"esm"})).outputFiles[0].text;
   const fixtures=[...masks].map(([name,code])=>({
-    name,code,src:"data:image/png;base64,"+readFileSync("public/assets/bgs/root/"+name+".png").toString("base64"),
+    name,code,src:"data:image/png;base64,"+readFileSync("asset-pack/assets/bgs/root/"+name+".png").toString("base64"),
   }));
   const rows=await page.evaluate(async ({fixtures,script})=>{
     const {Wipe}=await import("data:text/javascript,"+encodeURIComponent(script));

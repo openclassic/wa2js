@@ -8,11 +8,15 @@ export class AudioPolicy {
     this.read = read;
   }
   channelActive(key: string) {
-    return this.read().channels.some((c) => c.key === key && !c.loop);
+    return this.read().channels.some((c) => c.key === key);
   }
   private busy(key: string) {
     const f = this.read();
-    return f.running && f.channels.some((c) => c.key === key && !c.loop);
+    return (
+      f.running &&
+      (key.startsWith("voice") || f.seEnabled) &&
+      f.channels.some((c) => c.key === key && c.audible && !c.stalled)
+    );
   }
   voiceBusy(ch = 0) {
     return this.busy("voice" + ch);
@@ -24,7 +28,8 @@ export class AudioPolicy {
     const f = this.read();
     if (f.running)
       return f.channels.find(
-        (c) => c.key === "voice0" && (!url || c.url === url) && !c.loop && c.scheduled && c.audible,
+        (c) =>
+          c.key === "voice0" && (!url || c.url === url) && !c.loop && c.scheduled && c.audible && !c.stalled,
       );
   }
   voicePlaying(url?: string) {
@@ -34,12 +39,31 @@ export class AudioPolicy {
     const c = this.dialogue(url);
     if (c && !c.replay) return c.voiceWindow;
   }
+  voiceStarted(ch: number) {
+    const c = this.read().channels.find((c) => c.key === "voice" + ch && c.audible && !c.replay);
+    return c && (c.voiceWindow?.elapsed ?? 0) > 0;
+  }
+  voicePending(ch: number) {
+    const f = this.read();
+    return (
+      f.running &&
+      f.channels.some(
+        (c) => c.key === "voice" + ch && c.audible && !c.replay && (!c.scheduled || c.awaitingRender),
+      )
+    );
+  }
   effectPending(ch: number) {
     const f = this.read();
     return (
       f.running &&
       f.seEnabled &&
-      f.channels.some((c) => c.key === "se" + ch && !c.scheduled && !c.hasClock && c.concert !== "anchored")
+      f.channels.some(
+        (c) =>
+          c.key === "se" + ch &&
+          c.audible &&
+          ((!c.scheduled && !c.hasClock) || c.awaitingRender) &&
+          c.concert !== "anchored",
+      )
     );
   }
   effectLoading(ch: number) {
@@ -50,10 +74,24 @@ export class AudioPolicy {
   }
   holds() {
     const f = this.read();
-    const concertPending = f.running && f.seEnabled && f.channels.some((c) => c.concert === "waiting");
+    const concertPending =
+      f.running && f.seEnabled && f.channels.some((c) => c.audible && c.concert === "waiting");
     return {
+      startupPending:
+        f.running &&
+        f.channels.some(
+          (c) =>
+            c.audible &&
+            c.scheduled &&
+            c.awaitingRender &&
+            (c.key.startsWith("voice") || (c.key.startsWith("se") && f.seEnabled)),
+        ),
       concertPending,
-      ensemblePending: concertPending || f.channels.some((c) => c.synchronizing && c.concert === "none"),
+      ensemblePending:
+        concertPending ||
+        (f.running &&
+          f.seEnabled &&
+          f.channels.some((c) => c.audible && c.synchronizing && c.concert === "none")),
     };
   }
   get waitingForConcert() {

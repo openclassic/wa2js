@@ -91,6 +91,18 @@ function changeVoice(id: (typeof performers)[number][0], e: Event) {
                 <button @click="full = true">原尺寸查看</button>
               </div>
               <div>
+                <label v-if="state.manifest?.locales?.zh && state.manifest.locales.ja" class="slider">
+                  语言 / Language
+                  <select
+                    :value="s.locale ?? state.manifest.lang ?? 'zh'"
+                    @change="
+                      set({ locale: ($event.target as HTMLSelectElement).value === 'ja' ? 'ja' : 'zh' })
+                    "
+                  >
+                    <option value="zh">简体中文</option>
+                    <option value="ja">日本語</option>
+                  </select>
+                </label>
                 <SettingRange
                   :value="s"
                   :set="set"

@@ -25,7 +25,7 @@ globalThis.localStorage={
   },
   removeItem:key=>memory.delete(key),
 };
-const text=path=>readFileSync(new URL("../public/data/"+path,import.meta.url),"utf8");
+const text=path=>readFileSync(new URL("../asset-pack/data/"+path,import.meta.url),"utf8");
 const manifest=JSON.parse(text("manifest.json"));
 const scenes=manifest.scripts.root;
 const flags=()=>JSON.parse(memory.get("wa2.flags")??"[]");

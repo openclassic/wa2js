@@ -1,4 +1,4 @@
-import { gamepadAction, isDirection, supportsPad } from "./gamepadCore.ts";
+import { gamepadAction, isDirection, supportsPad, type PadChoiceState } from "./gamepadCore.ts";
 import type { Command, Direction, PadSample } from "./types.ts";
 import type { GameAction } from "../core/actions.ts";
 import type { InputPrefs } from "../core/inputPrefs.ts";
@@ -23,7 +23,7 @@ export function routeInput(
     return { type: key === keys.quickSave ? "quickSave" : "quickLoad" };
   if (input.key === "PageUp") return { type: "previousPage" };
   const { choices, selected } = reader;
-  if (choices.length && input.key === "PageDown") return "consume";
+  if (choices.length && (input.key === " " || input.key === "PageDown")) return "consume";
   if (choices.length && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(input.key)) {
     const index = selected + (input.key === "ArrowUp" ? -1 : input.key === "ArrowDown" ? 1 : 0);
     return index !== selected && choices[index] ? { type: "highlight", index, focus: true } : "consume";
@@ -55,6 +55,7 @@ export function routePad(
   command: Command,
   source: number,
   movieControls: boolean,
+  pad?: PadChoiceState,
 ): GameAction | "toolbar" | "movieFocus" | "movieConfirm" | undefined {
   if (reader.loading || reader.panel) return;
   if (command === "skip") return { type: "startHeldSkip", source };
@@ -63,7 +64,7 @@ export function routePad(
     if (command === "confirm") return "movieConfirm";
   }
   if (command === "down" && !reader.hidden && !reader.movie && !reader.choices.length) return "toolbar";
-  return gamepadAction(reader, command);
+  return gamepadAction(reader, command, pad);
 }
 
 export function routeDirection(reader: Reader, direction: Direction): GameAction | undefined {

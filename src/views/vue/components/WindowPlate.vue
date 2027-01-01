@@ -12,7 +12,7 @@ function tick(ms: number) {
   current.elapsed = Math.min(current.duration, current.elapsed + ms);
   current.effect.currentTime = current.elapsed;
 }
-defineExpose({ tick });
+defineExpose({ tick, active: () => !!animation && animation.elapsed < animation.duration });
 watchPostEffect(() => {
   const { frames, novel, animated } = props;
   const el = plate.value!;

@@ -6,7 +6,7 @@ import {readFileSync,existsSync} from "node:fs";
 import {build} from "esbuild";
 import {chromium} from "playwright-core";
 
-const read=name=>JSON.parse(readFileSync("public/data/"+name+".json"));
+const read=name=>JSON.parse(readFileSync("asset-pack/data/"+name+".json"));
 const name="湯煙",animation=read("manifest").animations[name];
 const scenes=[
   ["1010_030",1724,1725,1727,1729],

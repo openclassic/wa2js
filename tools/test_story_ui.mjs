@@ -31,7 +31,7 @@ try {
  console.log("opening", (await state()).line);
  assert.equal((await save()).chroma,0,"opening flashback");
  const resume=async (scene,route,n=0)=>{
-   const ops=JSON.parse(readFileSync("public/data/scenario/"+scene+".json")).ops;
+   const ops=JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json")).ops;
    const idx=ops.map((o,i)=>o.t==="choice"?i:null).filter(i=>i!==null)[n];
    const blob={scene,scope:"root",idx,route,sprites:{},bg:null,filter:null,at:"",label:""};
    await page.evaluate(b=>localStorage.setItem("wa2.save.auto",JSON.stringify(b)),blob);
@@ -46,7 +46,7 @@ try {
  assert.equal((await save()).route.g[14],2);
  assert.equal((await save()).route.g[9],1);
  // Play the final line of Chiaki Normal and verify that a previous save now sees flag 1.
- const endOps=JSON.parse(readFileSync("public/data/scenario/2413.json")).ops;
+ const endOps=JSON.parse(readFileSync("asset-pack/data/scenario/2413.json")).ops;
  const endSave={scene:"2413",scope:"root",route:newRoute(),idx:endOps.findLastIndex(o=>o.t==="line"),
    sprites:{},bg:null,filter:null,label:"",at:""};
  await page.evaluate(b=>localStorage.setItem("wa2.save.auto",JSON.stringify(b)),endSave);
@@ -98,7 +98,7 @@ try {
  await page.waitForFunction(()=>window.__wa2?.scene==="3001"&&!!window.__wa2?.line);
  assert(!(await page.evaluate(()=>JSON.parse(localStorage.getItem("wa2.flags")??"[]"))).includes(5));
  // Enter Coda from the last line of 2033. A legitimate clear must persist both flags.
- const last=JSON.parse(readFileSync("public/data/scenario/2033.json")).ops.findLastIndex(o=>o.t==="line");
+ const last=JSON.parse(readFileSync("asset-pack/data/scenario/2033.json")).ops.findLastIndex(o=>o.t==="line");
  await page.evaluate(s=>localStorage.setItem("wa2.save.auto",JSON.stringify(s)),{...endSave,scene:"2033",idx:last});
  await page.goto(base+"?real-coda");
  await page.getByRole("button",{name:/自动档/}).click();

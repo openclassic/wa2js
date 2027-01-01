@@ -15,10 +15,11 @@ export interface Settings extends SessionSettings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  bgm: 0.8,
-  se: 0.9,
-  voice: 0.9,
+  bgm: 1,
+  se: 1,
+  voice: 1,
   ...defaultSessionSettings,
+  locale: "zh",
   textSize: 100,
   fontFamily: "sans",
   lineSpacing: 100,
@@ -51,6 +52,7 @@ export function createSettings({ durable, changed: notifyStorageChange }: Storag
             : fallback;
         return {
           ...volumeSettings(saved),
+          locale: saved.locale === "ja" ? "ja" : "zh",
           textSpeed: saved.textSpeed ?? DEFAULT_SETTINGS.textSpeed,
           autoDelay: saved.autoDelay ?? DEFAULT_SETTINGS.autoDelay,
           skipUnread: saved.skipUnread === true,

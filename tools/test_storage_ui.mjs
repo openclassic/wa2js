@@ -116,7 +116,7 @@ try {
   await phone.waitForFunction(()=>!!window.__wa2?.line);
   assert.equal((await save(phone)).idx,before.idx);
   console.log("mobile invalid file and clean profile import passed");
-  const ops=JSON.parse(readFileSync("public/data/scenario/2019.json")).ops;
+  const ops=JSON.parse(readFileSync("asset-pack/data/scenario/2019.json")).ops;
   const route=newRoute();
   route.g[8]=route.g[9]=route.g[10]=3;
   const legacy={scene:"2019",scope:"root",label:"",at:"",idx:ops.findIndex(o=>o.t==="choice"),route,sprites:{},filter:null,bg:null,zoom:1.5,offsetY:-100};

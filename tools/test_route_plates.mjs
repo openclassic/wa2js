@@ -10,7 +10,7 @@ import {bgUrl} from "../src/engine/data/manifest.ts";
 import {cursorAt,isSave} from "../src/platforms/web/runtime.ts";
 import {previewFast} from "./preview_fast.mjs";
 
-const data=file=>JSON.parse(readFileSync("public/data/"+file+".json"));
+const data=file=>JSON.parse(readFileSync("asset-pack/data/"+file+".json"));
 const manifest=data("manifest");
 const cases=[];
 function fixture(scene,pc,tod,old,expected,pick=0) {

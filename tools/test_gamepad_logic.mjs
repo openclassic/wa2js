@@ -52,7 +52,8 @@ assert.equal(sample(pad([], [.4, .9]), 700).command, "down");
 none(pad([0])); // No intervening rest.
 
 const reader = {line:{}, choices:[], selected:0};
-const action = (command, patch, prefs = defaultInputs) => gamepadAction({...reader, ...patch}, command, prefs);
+const guard = {};
+const action = (command, patch) => gamepadAction({...reader, ...patch}, command, guard);
 for (const [button, type] of Object.entries({confirm:"advance", hide:"toggleHide", auto:"toggleAuto",
   skip:"toggleSkip", pageUp:"previousPage", pageDown:"replayVoice"})) {
   assert.deepEqual(action(button), {type});
@@ -67,10 +68,11 @@ assert.equal(action("skip", {movie:["opening"]}), undefined);
 assert.deepEqual(action("up"),{type:"openPanel",panel:"history"});
 assert.equal(action("down"),undefined);
 const choices = [{value:4}, {value:7}, {value:9}];
-assert.deepEqual(action("confirm", {choices, selected:1}), {type:"choose", value:7});
-for(const dir of ["left","right","up"])assert.equal(action(dir,{choices}),undefined)
+for(const dir of ["left","right","confirm"])assert.equal(action(dir,{choices}),undefined)
+assert.deepEqual(action("up",{choices}),{type:"highlight",index:0,focus:true})
 assert.deepEqual(action("down",{choices}),{type:"highlight",index:1,focus:true})
-assert.equal(action("down",{choices,selected:2}),undefined)
+assert.deepEqual(action("confirm", {choices, selected:1}), {type:"choose", value:7});
+assert.deepEqual(action("down",{choices,selected:2}),{type:"highlight",index:2,focus:true})
 const {enabled,keys,swipe}=defaultInputs
 assert.deepEqual(inputPrefs({enabled,keys,swipe}),defaultInputs)
 assert.equal(inputPrefs({...defaultInputs,rightClick:"other"}),null)

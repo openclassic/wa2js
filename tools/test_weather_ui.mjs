@@ -15,7 +15,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME??[
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "/usr/bin/google-chrome","/usr/bin/chromium",
 ].find(existsSync)});
-const read=name=>JSON.parse(readFileSync("public/data/"+name+".json","utf8"));
+const read=name=>JSON.parse(readFileSync("asset-pack/data/"+name+".json","utf8"));
 const rain="雨640x360", petals=["sakura1_2","sakura2","sakura3"];
 const atlas=read("manifest").animations[rain].frames;
 const dimensions={[rain]:[3328,2304],sakura1_2:[1536,256],sakura2:[384,64],sakura3:[192,32],weather:[64,128]};

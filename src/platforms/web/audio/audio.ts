@@ -7,7 +7,14 @@ import {
 } from "../../../engine/media/audioPolicy.ts";
 import type { AudioFacts, AudioPort, RestorePlan, ReplayResult } from "../../../engine/ports/audio.ts";
 import { delay } from "../scheduler.ts";
-import type { MusicPosition, SoundPart } from "../../../engine/core/sound.ts";
+import { updateMs } from "../../../engine/core/native.ts";
+import {
+  channelGain,
+  fadeVolume,
+  rawVolume,
+  type MusicPosition,
+  type SoundPart,
+} from "../../../engine/core/sound.ts";
 import { decodeClip } from "./codec.ts";
 import { permitsPreload } from "../assets/network.ts";
 import { voiceDuration, VoiceIntegrityError, voiceFailure } from "../../../engine/core/voiceDelivery.ts";
@@ -31,6 +38,8 @@ type StartOptions = {
   prepared?: Prepared;
 };
 interface Playing {
+  bus: "voice" | "se" | "bgm";
+  fade?: { from: number; to: number; when: number; count: number };
   url: string;
   volume: number;
   sources: AudioBufferSourceNode[];
@@ -59,6 +68,28 @@ function ramp(gain: AudioParam, value: number, ms: number, now: number) {
   gain.setValueAtTime(gain.value, now);
   if (ms > 0) gain.linearRampToValueAtTime(value, now + ms / 1000);
   else gain.setValueAtTime(value, now);
+}
+
+// Schedule integer script levels at VM boundaries on the audio timeline.
+function scriptLevel(clip: Playing, value: number, ms: number, when: number) {
+  const gain = clip.gain.gain;
+  const previous = clip.fade;
+  const from = previous
+    ? fadeVolume(
+        previous.from,
+        previous.to,
+        Math.max(0, Math.min(previous.count, Math.floor(((when - previous.when) * 1000) / updateMs))),
+        previous.count,
+      )
+    : rawVolume(clip.volume);
+  const count = Math.round(ms / updateMs),
+    to = rawVolume(value);
+  gain.cancelScheduledValues(when);
+  clip.fade = count > 0 ? { from, to, count, when } : undefined;
+  clip.volume = value;
+  for (let i = 0; i < count; i++)
+    gain.setValueAtTime(channelGain(fadeVolume(from, to, i, count), clip.bus), when + (i * updateMs) / 1000);
+  gain.setValueAtTime(channelGain(to, clip.bus), when + (count * updateMs) / 1000);
 }
 
 type VoiceProgress = (done: number, total: number) => void;
@@ -138,6 +169,14 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
   constructor() {
     super(() => this.facts());
   }
+  private readonly changes = new Set<() => void>();
+  onPlaybackChange(listener: () => void) {
+    this.changes.add(listener);
+    return () => this.changes.delete(listener);
+  }
+  private playbackChanged() {
+    this.changes.forEach((listener) => listener());
+  }
   unlock() {
     this.ensure();
     this.resume();
@@ -147,14 +186,33 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
     this.configureVoices(roles, mix);
     this.applyVolumes();
   }
+  private running() {
+    return this.ctx?.state === "running" || performance.now() < this.wakingUntil;
+  }
   facts(): AudioFacts {
     const now = this.ctx?.currentTime ?? 0;
     return {
-      running: this.ctx?.state === "running",
+      running: this.running(),
       supported: this.supported,
       seEnabled: !!this.volumes.se,
       channels: Array.from(this.channels, ([key, c]) => {
         const voice = key.startsWith("voice");
+        const audible =
+          !!c.gain.gain.value &&
+          (voice
+            ? !!this.volumes.voice && this.speakers.get(this.performer(c.url))?.gain.value !== 0
+            : !!this.volumes[key === "bgm" ? "bgm" : "se"]);
+        // Give the first scheduled, audible cue a single grace period per
+        // device. A suspended context or a silent bus cannot arm it.
+        const starting =
+          this.ctx?.state === "running" &&
+          !this.paused &&
+          now === 0 &&
+          audible &&
+          !!c.sources.length &&
+          key !== "bgm";
+        if (starting && !this.startupUntil) this.startupUntil = performance.now() + 500;
+        const awaitingRender = starting && performance.now() < this.startupUntil;
         const position = this.position(key, c.url, c.tail);
         const elapsed = c.clock ? now - c.clock.started : 0;
         return {
@@ -163,14 +221,12 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
           tail: c.tail,
           loop: c.loop,
           scheduled: !!c.sources.length,
+          awaitingRender,
+          stalled: starting && !awaitingRender,
           hasClock: !!c.clock,
           synchronizing: !!c.synchronizing,
           concert: !c.concert ? "none" : c.concert.anchor === undefined ? "waiting" : "anchored",
-          audible:
-            !!c.gain.gain.value &&
-            (voice
-              ? !!this.volumes.voice && this.speakers.get(this.performer(c.url))?.gain.value !== 0
-              : !!this.volumes[key === "bgm" ? "bgm" : "se"]),
+          audible,
           replay: !!c.complete,
           position,
           durationSec: position && c.clock?.lengths[position.part],
@@ -313,6 +369,7 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
     };
   }
   private ctx: AudioContext | null = null;
+  private startupUntil = 0;
   private buses!: Record<Bus, GainNode>;
   private musicEffects = new PcmCache(32);
   private voices = new PcmCache(12);
@@ -341,11 +398,14 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
       scheduled: c.sources.length,
       loop: c.loop,
       level: c.gain.gain.value,
+      started: c.clock?.started,
       role: key.startsWith("voice") ? this.performer(c.url) : undefined,
       mix: key.startsWith("voice") ? this.speakers.get(this.performer(c.url))?.gain.value : undefined,
     }));
     return {
       ctx: this.ctx?.state ?? null,
+      seconds: this.ctx?.currentTime,
+      fading: Array.from(this.fading, (c) => ({ url: c.url, level: c.gain.gain.value })),
       bgm: this.channels.get("bgm")?.url ?? null,
       active,
       cacheBytes: this.musicEffects.bytes + this.voices.bytes,
@@ -421,8 +481,14 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
       this.speakers.clear();
     }
     this.ctx = ctx;
+    this.idle = false;
+    this.wakingUntil = 0;
+    this.checkIdle();
+    this.startupUntil = 0;
     ctx.addEventListener?.("statechange", () => {
       if (ctx !== this.ctx) return;
+      if (ctx.state === "running" || ctx.state === "closed") this.wakingUntil = 0;
+      this.playbackChanged();
       // The platform can return audio focus without a visibility event.
       if (ctx.state !== "running") this.discardFades();
       else if (this.paused) this.suspend();
@@ -673,17 +739,20 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
     if (key === "voice0" && (result !== "failed" || clip?.complete)) this.clearVoiceLoad();
     if (!clip || !this.ctx) return;
     this.channels.delete(key);
+    this.playbackChanged();
     clip.complete?.(result);
     clip.abort.abort();
     clip.awaitingTail = false;
-    if (!clip.sources.length || this.ctx.state !== "running") {
+    if (!fadeMs || !clip.sources.length || this.ctx.state !== "running") {
       // Suspended clocks never reach a scheduled fade deadline. Sever
       // the graph immediately so unlocking cannot play a stack of tails.
       this.discard(clip);
+      this.checkIdle();
       return;
     }
     const now = this.ctx.currentTime;
-    ramp(clip.gain.gain, 0, fadeMs, now);
+    if (fadeMs >= updateMs && fadeMs % updateMs === 0) scriptLevel(clip, 0, fadeMs, now);
+    else ramp(clip.gain.gain, 0, fadeMs, now);
     this.fading.add(clip);
     for (const src of clip.sources) src.stop(now + fadeMs / 1000);
   }
@@ -700,6 +769,7 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
     this.prepared.clear();
     for (const key of this.channels.keys()) this.stop(key);
     this.discardFades();
+    this.checkIdle();
     this.lastVoice = this.lastSe = null;
   }
 
@@ -718,8 +788,10 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
       if (this.channels.get(key) === clip) {
         if (key === "voice0") this.clearVoiceLoad();
         this.channels.delete(key);
+        this.playbackChanged();
         clip.complete?.("ended");
       }
+      this.checkIdle();
     };
     return src;
   }
@@ -769,6 +841,7 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
     const gain = ctx.createGain();
     gain.connect(bus === "voice" ? this.speakerBus(url) : this.buses[bus]);
     const clip: Playing = {
+      bus,
       url,
       volume: vol,
       gain,
@@ -780,6 +853,8 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
       complete,
     };
     this.channels.set(key, clip);
+    clearTimeout(this.idleTimer);
+    if (this.idle && !this.paused) this.resume();
     const load = dialogue ? beginLoad("voice", url) : undefined;
     if (load) this.voiceLoad = load;
     const failVoice = (error: unknown) => {
@@ -810,8 +885,9 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
     let deadline = setTimeout(expire, 30000);
     try {
       const beginLevel = (when: number) => {
-        gain.gain.value = clip.pendingLevel ? vol : 0;
-        ramp(gain.gain, clip.pendingLevel?.vol ?? vol, clip.pendingLevel?.ms ?? fadeMs, when);
+        clip.volume = clip.pendingLevel ? vol : 0;
+        gain.gain.value = channelGain(rawVolume(clip.volume), bus);
+        scriptLevel(clip, clip.pendingLevel?.vol ?? vol, clip.pendingLevel?.ms ?? fadeMs, when);
       };
       const readCurrent = (source: string) => this.buffer(source, clip.abort.signal, load?.progress);
       // A save inside B can resume immediately without downloading the intro.
@@ -870,6 +946,7 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
         when += buffer.duration - seconds;
       };
       buffers.forEach(schedule);
+      this.playbackChanged();
       if ((load && this.voiceLoad === load) || (key === "voice0" && complete)) {
         this.clearVoiceLoad();
         this.watchVoice(ctx, clip);
@@ -918,10 +995,11 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
   playTogether(parts: SoundPart[]) {
     const ctx = this.ensure();
     if (!ctx || !parts.length) return;
+    if (this.idle && !this.paused) this.resume();
     const { concert, arrivals } = ensemble(
       parts.length,
       parts.some((p) => p.concert),
-      ctx.state === "running" && !!this.volumes.se,
+      this.running() && !!this.volumes.se,
       () => ctx.currentTime,
       delay,
     );
@@ -992,9 +1070,32 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
   voicesReady(urls: string[]) {
     return urls.every((url) => this.pool(url).has(url));
   }
+  // Keep short gaps between cues on the same running clock. Only park
+  // after the final source (including scheduled fade tails) has drained.
+  private idleTimer?: ReturnType<typeof setTimeout>;
+  private idle = false;
+  private wakingUntil = 0;
+  private checkIdle() {
+    clearTimeout(this.idleTimer);
+    const ctx = this.ctx;
+    if (!ctx?.suspend || this.channels.size || this.fading.size || this.paused || this.idle) return;
+    this.idleTimer = setTimeout(() => {
+      if (this.ctx !== ctx || this.channels.size || this.fading.size || ctx.state !== "running") return;
+      this.idle = true;
+      void ctx
+        .suspend()
+        .then(() => {
+          if (this.ctx === ctx && !this.idle && !this.paused) this.resume();
+        })
+        .catch(() => {
+          this.idle = false;
+        });
+    }, 1000);
+  }
   private paused = false;
   suspend() {
     this.paused = true;
+    this.wakingUntil = 0;
     const ctx = this.ctx;
     if (ctx?.state === "running")
       void ctx
@@ -1007,6 +1108,19 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
   resume() {
     if (typeof document !== "undefined" && document.hidden) return;
     this.paused = false;
+    // Only a context we parked ourselves has already passed autoplay policy.
+    // Keep cue barriers live while resume settles, even if suspend is still in flight.
+    if (this.idle) {
+      const deadline = (this.wakingUntil = performance.now() + 500);
+      setTimeout(() => {
+        if (this.wakingUntil === deadline) {
+          this.wakingUntil = 0;
+          this.playbackChanged();
+        }
+      }, 500);
+    }
+    this.idle = false;
+    this.checkIdle();
     const ctx = this.ctx?.state === "closed" ? this.ensure() : this.ctx;
     if (ctx && (ctx.state === "suspended" || String(ctx.state) === "interrupted"))
       void ctx
@@ -1014,7 +1128,12 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
         .then(() => {
           if (this.ctx === ctx && this.paused && ctx.state === "running") this.suspend();
         })
-        .catch(() => {});
+        .catch(() => {
+          if (this.ctx === ctx && this.wakingUntil) {
+            this.wakingUntil = 0;
+            this.playbackChanged();
+          }
+        });
   }
   setBgmDuck(on: boolean) {
     this.duck = on;
@@ -1023,9 +1142,10 @@ export class AudioManager extends AudioPolicy implements AudioPort<AbortSignal> 
   level(key: string, value: number, ms: number) {
     const clip = this.channels.get(key);
     if (!clip || !this.ctx) return;
-    clip.volume = value;
-    if (!clip.sources.length && !clip.clock) clip.pendingLevel = { vol: value, ms };
-    else ramp(clip.gain.gain, value, ms, this.ctx.currentTime);
+    if (!clip.sources.length && !clip.clock) {
+      clip.volume = value;
+      clip.pendingLevel = { vol: value, ms };
+    } else scriptLevel(clip, value, ms, this.ctx.currentTime);
   }
 }
 

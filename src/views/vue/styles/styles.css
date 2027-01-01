@@ -576,6 +576,7 @@ dialog.scene-status::backdrop { background: #070d1bc9; }
 }
 
 .revealed .dialogue-cue { opacity: 1; }
+.dialogue-cue[data-page] { border: 0; transform: translate(30%,30%); background-repeat: no-repeat; }
 .has-more .dialogue-cue { transform: rotate(45deg); }
 
 .story-choices {

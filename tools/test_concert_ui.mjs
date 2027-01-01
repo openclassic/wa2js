@@ -19,7 +19,7 @@ try {
       p.on("pageerror",e=>errors.push(e.message));
       // A Vite hot update would remount the reader midway through a cue.
       await p.routeWebSocket("**/*",()=>{});
-      const {ops,visuals}=JSON.parse(readFileSync("public/data/scenario/"+scene+".json"));
+      const {ops,visuals}=JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json"));
       assert.deepEqual(ops[pc].rec,{ev:"seCh",ch:2,id,fade:0,loop:0,vol:120,mode:0});
       assert.deepEqual(visuals[scene==="1008"?754:211],[{ev:"clock"}]);
       const idx=ops.findIndex(o=>o.t==="line" && o.token===token);
@@ -43,6 +43,9 @@ try {
       await p.getByRole("button",{name:/自动档/}).click();
       await p.waitForFunction(i=>window.__wa2?.idx===i && !!window.__wa2.line &&
         window.__wa2.reveal===window.__wa2.textLen,idx);
+      // Start the cold track test on a working sample clock. Chromium can
+      // take several seconds to open its output device after the gesture.
+      await p.waitForFunction(()=>window.__wa2.audioState.seconds>0,null,{timeout:45000});
       const requested=p.waitForRequest("**/"+file);
       await p.keyboard.press("Enter");
       await requested;

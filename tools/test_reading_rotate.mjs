@@ -8,7 +8,7 @@ import {previewFast} from "./preview_fast.mjs";
 const server=process.env.BASE?null:await previewFast(0);
 const base=process.env.BASE??server.resolvedUrls.local[0];
 const token=14, scene="5000";
-const idx=JSON.parse(readFileSync("public/data/scenario/5000.json","utf8")).ops
+const idx=JSON.parse(readFileSync("asset-pack/data/scenario/5000.json","utf8")).ops
   .findIndex(op=>op.t==="line" && op.token===token);
 assert(idx>=0);
 const chrome=process.env.CHROME??[

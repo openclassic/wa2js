@@ -1,3 +1,4 @@
+import { cueKey } from "./usePageCue";
 import {
   provide,
   inject,
@@ -29,6 +30,7 @@ export function usePlaySurface(props: PlayProps) {
     sample: () => sample(),
   });
   const { state, dispatch } = useViewModel(host.binding);
+  provide(cueKey, props.manifest);
   provide(readingKey, host.reading);
   provide(storyKey, host);
   const {

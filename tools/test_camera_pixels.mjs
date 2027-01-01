@@ -11,7 +11,7 @@ const shots=[
   ["2002",218,200,0,2],["2005",998,-80,10,1.2],
   ["2010",376,100,80,2.5],["2010",498,330,-80,3]
 ].map(([scene,pc,x,y,z])=>{
-  const {visuals}=JSON.parse(readFileSync("public/data/scenario/"+scene+".json"));
+  const {visuals}=JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json"));
   const cues=visuals[pc].filter(r=>["img","pan","scale"].includes(r.ev));
   const [img]=cues,pan=cues.find(r=>r.ev==="pan"),scale=cues.find(r=>r.ev==="scale");
   assert.deepEqual([img.offsetX,img.offsetY,img.zoom],[x,y,z]);

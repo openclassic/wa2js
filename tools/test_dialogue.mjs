@@ -28,7 +28,7 @@ let pos=timer.tick(0,.75,10);
 assert.equal(pos,5);
 assert.equal(timer.tick(pos,.5,10),5);
 assert.equal(timer.tick(pos,.5,10),7.5);
-const read=path=>readFileSync("public/data/"+path,"utf8");
+const read=path=>readFileSync("asset-pack/data/"+path,"utf8");
 const counts={line:0,breaks:0,ruby:0,beats:0};
 for(const scene of JSON.parse(read("manifest.json")).scripts.root.filter(s=>/^[1235]/.test(s))){
   const {ops}=JSON.parse(read("scenario/"+scene+".json"));

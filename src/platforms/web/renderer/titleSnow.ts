@@ -1,3 +1,4 @@
+import { watchCoverage } from "../host/coverage.ts";
 import { TitleSnow } from "../../../engine/render/titleSnow.ts";
 import { bgUrl, getImage, loadManifest } from "../assets/manifest.ts";
 import { lookup } from "./textures.ts";
@@ -28,7 +29,7 @@ export function mountSnow(ctx: CanvasRenderingContext2D) {
         }
         if (!motion.matches) frame = requestAnimationFrame(draw);
       };
-      let covered = !!document.querySelector(".overlay,dialog[open]");
+      let covered = true;
       const sync = () => {
         cancelAnimationFrame(frame);
         clearTimeout(retry);
@@ -38,29 +39,17 @@ export function mountSnow(ctx: CanvasRenderingContext2D) {
         if (image) draw(performance.now());
         else if (image === null) retry = window.setTimeout(sync, 100);
       };
-      // Observe only changes that can open or close a modal. No polling
-      // while a title movie, gallery or save dialog is covering the field.
-      const observer = new MutationObserver(() => {
-        const blocked = !!document.querySelector(".overlay,dialog[open]");
-        if (blocked === covered) return;
+      const unwatch = watchCoverage((blocked) => {
         covered = blocked;
         sync();
       });
-      observer.observe(document.body, {
-        subtree: true,
-        childList: true,
-        attributeFilter: ["open"],
-      });
       motion.addEventListener("change", sync);
-      document.addEventListener("visibilitychange", sync);
       window.addEventListener("online", sync);
       detach = () => {
-        observer.disconnect();
+        unwatch();
         motion.removeEventListener("change", sync);
-        document.removeEventListener("visibilitychange", sync);
         window.removeEventListener("online", sync);
       };
-      sync();
     })
     .catch(() => {}); // Decorative snow never blocks the title.
 

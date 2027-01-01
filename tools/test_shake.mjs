@@ -6,11 +6,11 @@ import { Runner } from "../src/engine/core/runner.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 
 const frame=1000/60;
-const read=name=>JSON.parse(readFileSync("public/data/"+name+".json","utf8"));
+const read=name=>JSON.parse(readFileSync("asset-pack/data/"+name+".json","utf8"));
 const cues=[];
 for (const id of read("manifest").scripts.root.filter(s=>/^[1235]/.test(s))) {
   const p=read("scenario/"+id);
-  const text=readFileSync("public/data/scripts/root/"+id+".txt","utf8");
+  const text=readFileSync("asset-pack/data/scripts/root/"+id+".txt","utf8");
   for(const [pc,op] of p.ops.entries()){
     const r=[...p.visuals?.[pc]??[],op.rec].find(rec=>rec?.ev==="shake");
     if(!r) continue;
@@ -27,7 +27,7 @@ for (const id of read("manifest").scripts.root.filter(s=>/^[1235]/.test(s))) {
     } else {
       assert.deepEqual(step,{kind:"wait",ms:r.frames*1000/60,shake:true});
       const next=runner.step(true);
-      if (id==="2002" && pc===236) assert.deepEqual(next,{kind:"wait",ms:500});
+      if (id==="2002" && pc===236) assert.deepEqual(next,{kind:"wait",ms:600,updates:30,interruptible:true});
       // 3907 has three separate impacts with the very same parameters.
       if (id==="3907" && (pc===429 || pc===431)) {
         assert.equal(runner.idx,pc+3);

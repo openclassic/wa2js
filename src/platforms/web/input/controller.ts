@@ -1,3 +1,4 @@
+import type { PadChoiceState } from "../../../engine/input/gamepadCore";
 import type { ControlsAction } from "../../../engine/vm/controls";
 import {
   acceptRepeat,
@@ -27,7 +28,7 @@ import { getInputPrefs } from "./input";
 
 // The poller outlives keyed game views. Never re-arm a held button on a
 // scene change, or retain the previous session after returning to title.
-let player: { reader: Reader; dispatch: (action: GameAction) => void } | undefined;
+let player: { reader: Reader; pad: PadChoiceState; dispatch: (action: GameAction) => void } | undefined;
 let timer: number | undefined;
 function release(source?: HoldSource) {
   if (typeof source !== "number") window.clearTimeout(timer);
@@ -35,7 +36,7 @@ function release(source?: HoldSource) {
 }
 export function bindController(reader: Reader, dispatch: (action: GameAction) => void) {
   release();
-  player = { reader, dispatch };
+  player = { reader, dispatch, pad: {} };
   return () => {
     if (player?.reader === reader) {
       release();
@@ -106,9 +107,15 @@ function listenForPad(
       release();
       samplers.clear();
     }
-    if (!frame && !document.hidden) frame = requestAnimationFrame(read);
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (document.hidden || event?.type === "blur" || event?.type === "pagehide") return;
+    if (event?.type === "gamepaddisconnected" && !samplers.size) return;
+    // Probe synchronously on attach/focus for pads already connected.
+    // Only read() with a supported pad may arm the polling loop.
+    read(performance.now());
   };
-  const events = ["gamepadconnected", "gamepaddisconnected", "blur", "focus"];
+  const events = ["gamepadconnected", "gamepaddisconnected", "blur", "focus", "pagehide", "pageshow"];
   reset();
   for (const name of events) window.addEventListener(name, reset);
   document.addEventListener("visibilitychange", reset);
@@ -356,7 +363,12 @@ export function installControls(openGuide: () => void, send: (action: ControlsAc
   }
 
   // A direction that opens a panel or advances onto a choice is consumed.
-  let repeatTarget: HTMLElement | null = null;
+  let repeatTarget: HTMLElement | Reader["choices"] | null = null;
+  const hint = document.createElement("div");
+  hint.className = "pad-hint";
+  document.body.append(hint);
+  let hintFrame = 0;
+  let previousMode = promptMode(player?.reader);
   const stopPad = listenForPad(
     () => {
       send({ type: "connected", active: false });
@@ -372,7 +384,7 @@ export function installControls(openGuide: () => void, send: (action: ControlsAc
       showHint();
       document.body.classList.add("using-pad");
       const layer = currentLayer();
-      const target = layer ?? document.querySelector<HTMLElement>(".story-choices");
+      const target = layer ?? (player?.reader.choices.length ? player.reader.choices : null);
       if (!acceptRepeat(repeat, target, repeatTarget)) return;
       repeatTarget = isDirection(command) ? target : null;
       if (command === "help") return guideKey();
@@ -387,7 +399,7 @@ export function installControls(openGuide: () => void, send: (action: ControlsAc
       }
       if (!player) return;
       const actions = player.reader.movie ? document.querySelector<HTMLElement>(".movie-actions") : null;
-      const action = routePad(player.reader, command, index, !!actions);
+      const action = routePad(player.reader, command, index, !!actions, player.pad);
       if (action === "toolbar") {
         const bar = document.querySelector<HTMLElement>(".topbar:not([hidden])");
         bar?.querySelector<HTMLElement>("[aria-expanded=false]")?.click();
@@ -408,11 +420,6 @@ export function installControls(openGuide: () => void, send: (action: ControlsAc
     },
   );
 
-  const hint = document.createElement("div");
-  hint.className = "pad-hint";
-  document.body.append(hint);
-  let hintFrame = 0;
-  let previousMode = promptMode(player?.reader);
   function refreshHint() {
     const mode = promptMode(player?.reader);
     if (mode !== previousMode && document.body.classList.contains("using-pad")) showHint();

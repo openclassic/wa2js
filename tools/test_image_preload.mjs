@@ -23,7 +23,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME??[
   "/usr/bin/chromium","/usr/bin/google-chrome"].find(existsSync)});
 
 function save({scene,idx,next,bg,width}) {
-  const {ops}=JSON.parse(readFileSync("public/data/scenario/"+scene+".json"));
+  const {ops}=JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json"));
   assert.equal(ops[idx].t,"line");
   assert.equal(ops[next].t,"line");
   assert(ops.slice(idx+1,next).every(op=>["effect","speaker"].includes(op.t)));

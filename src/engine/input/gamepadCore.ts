@@ -52,9 +52,17 @@ export function padSampler() {
   };
 }
 
-/** Only a fresh confirm can select a script value. The session owns all
- * timing, read receipts, skip protection and rewind eligibility. */
-export function gamepadAction(reader: Reader, command: Command): GameAction | undefined {
+/** One guard per reader binding. A restored prompt has a fresh choices array. */
+export interface PadChoiceState {
+  armed?: Reader["choices"];
+}
+
+export function gamepadAction(
+  reader: Reader,
+  command: Command,
+  pad: PadChoiceState = {},
+): GameAction | undefined {
+  if (reader.loading || pad.armed !== reader.choices) pad.armed = undefined;
   if (reader.loading || reader.panel) return;
   if (reader.movie) {
     if (command === "confirm" || command === "cancel" || command === "menu") return { type: "movieEnded" };
@@ -68,7 +76,9 @@ export function gamepadAction(reader: Reader, command: Command): GameAction | un
   if (choices.length && ["auto", "skip", "hide"].includes(command)) return;
   switch (command) {
     case "confirm":
-      return choices.length ? { type: "choose", value: choices[selected].value } : { type: "advance" };
+      if (!choices.length) return { type: "advance" };
+      if (pad.armed === choices) return { type: "choose", value: choices[selected].value };
+      return;
     case "cancel":
       if (reader.auto || reader.skip) return { type: "advance" };
       return { type: "openPanel", panel: "menu" };
@@ -92,6 +102,8 @@ export function gamepadAction(reader: Reader, command: Command): GameAction | un
   if (choices.length) {
     if (command === "left" || command === "right") return;
     const index = selected + (command === "up" ? -1 : 1);
-    if (choices[index]) return { type: "highlight", index, focus: true };
+    // Up at the first row (or either direction on a sole option) still focuses it.
+    pad.armed = choices;
+    return { type: "highlight", index: choices[index] ? index : selected, focus: true };
   } else if (reader.line && command === "up") return { type: "openPanel", panel: "history" };
 }

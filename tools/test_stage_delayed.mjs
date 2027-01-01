@@ -21,7 +21,7 @@ const old=32,goal=208;
 
 async function exercise(shot,mode) {
   const [scene,idx,next,target,bg,ticks]=shot;
-  const {ops,visuals}=JSON.parse(readFileSync("public/data/scenario/"+scene+".json"));
+  const {ops,visuals}=JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json"));
   if(shot===asyncPlate) {
     const [image,pan]=visuals[402];
     assert.deepEqual([image.ev,image.wait,image.fade,image.stems[0],pan.ev,ops[402].rec],

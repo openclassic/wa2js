@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageCue } from "../bridge/usePageCue";
 import { shallowRef } from "vue";
 import { readingStyle } from "../bridge/readingStyle";
 import { useReadingLayout, moveChoice } from "../bridge/useReadingLayout";
@@ -17,7 +18,16 @@ function replay(e: MouseEvent) {
 
 const { surface, group, panel, body, textHost, chapter, options, updateCue, exposed } =
   useReadingLayout(props);
-defineExpose({ ...exposed, tickWindow: (ms: number) => plate.value?.tick(ms) });
+const { cue, advanceCue } = usePageCue(props);
+defineExpose({
+  ...exposed,
+  tickPlate: (ms: number) => plate.value?.tick(ms),
+  plateActive: () => !!plate.value?.active(),
+  tickWindow: (ms: number) => {
+    plate.value?.tick(ms);
+    advanceCue(ms);
+  },
+});
 </script>
 
 <template>
@@ -79,7 +89,7 @@ defineExpose({ ...exposed, tickWindow: (ms: number) => plate.value?.tick(ms) });
           <div ref="textHost" />
         </div>
         <span v-if="line.read && !line.novel" class="dialogue-read" aria-hidden="true" />
-        <span class="dialogue-cue" aria-hidden="true" />
+        <span ref="cue" class="dialogue-cue" aria-hidden="true" />
       </template>
     </article>
     <div

@@ -9,8 +9,8 @@ import {newRoute} from "../src/engine/core/flow.ts";
 import {restoreCast} from "../src/engine/core/cast.ts";
 import {cursorAt,isSave,exportSave,importSave} from "../src/platforms/web/runtime.ts";
 
-const scenario=JSON.parse(readFileSync("public/data/scenario/1003.json"));
-const script=readFileSync("public/data/scripts/root/1003.txt","utf8");
+const scenario=JSON.parse(readFileSync("asset-pack/data/scenario/1003.json"));
+const script=readFileSync("asset-pack/data/scripts/root/1003.txt","utf8");
 const r=new Runner();
 r.load("1003",script,scenario,newRoute(),315);
 assert.equal(r.step().kind,"line");

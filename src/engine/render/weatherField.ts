@@ -14,8 +14,15 @@ export class WeatherField {
   private particles: WeatherParticles;
   private rainTick?: number;
 
-  constructor(state: Weather, animated: boolean, manifest: Manifest, scope: string, seed = 1) {
-    this.particles = new WeatherParticles(undefined, seed);
+  constructor(
+    state: Weather,
+    animated: boolean,
+    manifest: Manifest,
+    scope: string,
+    seed = 1,
+    nativeRandom = false,
+  ) {
+    this.particles = new WeatherParticles(undefined, seed, nativeRandom);
     this.state = state;
     this.animated = animated;
     this.m = manifest;

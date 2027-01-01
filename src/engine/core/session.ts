@@ -1,4 +1,5 @@
 import type { SessionPorts, Transition } from "../ports/runtime.ts";
+import { VmClock, presentationPollMs } from "./native.ts";
 import { clone } from "./clone.ts";
 import { endCard } from "./endings.ts";
 import type { GameAction, HoldSource, Panel } from "./actions.ts";
@@ -6,29 +7,36 @@ import { cameraSnapshot } from "./camera.ts";
 import { correctedStems, restoreCast, restoredPlate } from "./cast.ts";
 import { newRoute, upcomingScene, type Route } from "./flow.ts";
 import { interludePlan } from "./interludeScript.ts";
-import { assetScope, movieUrl } from "./media.ts";
+import { assetScope, movieUrl, scriptLocale, type ScriptLocale } from "./media.ts";
 import { layerTimes } from "./overlays.ts";
 import { packHistory, unpackHistory } from "./rewind.ts";
-import { Runner, type Choice, type Step } from "./runner.ts";
+import { choiceLabel, Runner, type Choice, type Step } from "./runner.ts";
 import { cursorAt, resumeIndex, resumeSpeaker, validateReturnStack, type HistoryLine, type SaveBlob } from "./save.ts";
 import { concert, playEvents, validSoundState, type SoundState } from "./sound.ts";
-import { finishPassage, passage, RevealClock, type TextRun } from "./text.ts";
+import { cleanText, finishPassage, paragraphAt, passage, RevealClock, type TextRun } from "./text.ts";
 
 export interface ReaderLine {
   skipped:boolean; read:boolean; text:string; speaker:string|null; textLen:number; runs:TextRun[];
   start:number; excerpt:string; novel:boolean; scene:string; paragraph:number; paragraphs:number;
-  readOffset?:number;
+  readOffset?:number; inlineWait?:boolean;
 }
 export type ReaderRow = { choice:Choice; prefix:string; seen:boolean };
 type WaitStep = Extract<Step,{kind:"wait"}>;
 export interface SceneWait {
   step:WaitStep; pause:boolean; chapterPause:boolean; elapsed:number; deadline:number;
   cue?:{at:number; id:number};
+  cardTick?: number;
+  stopAt?: number;
+  logo?: {start:number; end:number; timer:number; fadeTick?:number};
   pendingSe?:number[];
+  pendingVoice?:number[];
+  queuedVoice?:number;
+  concert?:boolean;
   pendingMs?:number;
 }
 const MAX_EFFECT_WAIT_MS=4500;
 export interface SessionSettings {
+  locale?:ScriptLocale;
   textSpeed:number; timedDialogue:boolean; skipUnread:boolean; autoDelay:number;
 }
 export const defaultSessionSettings:SessionSettings={
@@ -37,8 +45,8 @@ export const defaultSessionSettings:SessionSettings={
 
 /** A rendered frame has bounded visible time but an absolute music clock. */
 interface Frame {
-  paused:boolean; readingBlocked:boolean; ensemblePending:boolean; concertPending:boolean;
-  animateLayers:boolean;
+  startupPending?:boolean; paused:boolean; readingBlocked:boolean; ensemblePending:boolean; concertPending:boolean;
+  animateLayers:boolean; platePending?:boolean;
 }
 
 export class GameSession {
@@ -68,6 +76,7 @@ export class GameSession {
   private clock:RevealClock|null=null;
   reveal=0;
   shownMs=0;
+  private lastVoiceMs=0;
   timedPaused=false;
   wait:SceneWait|null=null;
   calendar:Runner["pendingCal"]=null;
@@ -117,6 +126,56 @@ export class GameSession {
   }
 
   cancel() { this.stopModes(); this.ticket++; this.loading=true; this.wait=null; this.exitMs=0; }
+
+  private banks?:Partial<Record<ScriptLocale,string[]>>;
+  private translations=new WeakMap<HistoryLine,Partial<Record<ScriptLocale,Pick<HistoryLine,"speaker"|"text">>>>();
+  get locale(){return scriptLocale(this.io.manifest,this.settings.locale);}
+  private remember(entry:HistoryLine,r:Runner,choiceToken?:number){
+    if(!this.banks)return;
+    const op=r.events[r.idx];
+    const variants:Partial<Record<ScriptLocale,Pick<HistoryLine,"speaker"|"text">>>={};
+    for(const lang of ["zh","ja"] as const){
+      const tokens=this.banks[lang];
+      if(!tokens)continue;
+      if(choiceToken!==undefined)variants[lang]={speaker:null,text:"▶ "+choiceLabel(tokens[choiceToken]).text};
+      else if(op?.t==="line"){
+        const source=tokens[op.token];
+        const {current}=paragraphAt(source,r.pages?.[r.idx]?.novel,r.paragraph);
+        variants[lang]={speaker:cleanText(tokens[r.speaker])||null,text:cleanText(current)};
+      }
+    }
+    this.translations.set(entry,variants);
+  }
+  setLocale(wanted:ScriptLocale){
+    const lang=scriptLocale(this.io.manifest,wanted);
+    this.settings={...this.settings,locale:lang};
+    const r=this.runner,tokens=this.banks?.[lang];
+    if(!r||!tokens||r.tokens===tokens)return;
+    r.tokens=tokens;
+    const op=r.events[r.idx];
+    if(this.line && op?.t==="line"){
+      const {text,runs,start,excerpt,inlineWait}=passage(r);
+      const speaker=cleanText(tokens[r.speaker])||null;
+      this.line={...this.line,text,runs,start,excerpt,inlineWait,speaker,textLen:text.length,readOffset:undefined,
+        paragraph:r.paragraph,paragraphs:r.paragraphs};
+      this.reveal=text.length;
+      this.clock=null;
+      this.liveText=speaker?speaker+"："+excerpt:excerpt;
+    }
+    if(this.choices.length && op?.t==="choice"){
+      this.rows=this.rows.map((row,i)=>{
+        const {prefix,text}=choiceLabel(tokens[op.options[i].token]);
+        return {...row,prefix,choice:{...row.choice,text}};
+      });
+      this.choices=this.choices.map(c=>this.rows[c.value-1].choice);
+      this.liveText="分支："+this.choices.map(c=>c.text).join(" · ");
+    }
+    for(const entry of this.log){
+      const variant=this.translations.get(entry)?.[lang];
+      if(variant)Object.assign(entry,variant);
+    }
+    this.io.changed?.();
+  }
 
   private async enter(id:string,blob?:SaveBlob|null,transition?:Transition,quick=false) {
     const ticket=++this.ticket;
@@ -169,6 +228,17 @@ export class GameSession {
         r.chroma=blob.chroma??(blob.filter?.toLowerCase()==="sepia" ? 0 : 256);
         r.tod=blob.tod??null;
       } else if (blob) this.io.toast?.("旧存档缺少分支记录，已从本场景开头载入");
+      this.banks=data.banks?Object.fromEntries(Object.entries(data.banks).map(([lang,body])=>[lang,body.split(",")])):undefined;
+      r.tokens=this.banks?.[this.locale]??r.tokens;
+      if(this.banks)for(const entry of this.log){
+        const p=this.points.get(entry);
+        if(p?.scene!==id||this.translations.has(entry)||program.ops[p.idx]?.t!=="line")continue;
+        const prior=new Runner();
+        prior.events=program.ops;prior.idx=p.idx;prior.pages=program.pages;
+        prior.paragraph=p.paragraph??0;prior.speaker=p.speaker??0;
+        this.remember(entry,prior);
+        Object.assign(entry,this.translations.get(entry)?.[this.locale]);
+      }
       this.runner=r;
       this.endCard=null;
       this.movie=null;
@@ -290,11 +360,13 @@ export class GameSession {
   }
 
   private commitChoice(r:Runner,c:Choice) {
+    const op=r.events[r.idx];
     r.choose(c.value);
     this.choices=[];
     this.rows=[];
     this.selected=0;
     const entry={speaker:null,text:`▶ ${c.text}`};
+    if(op?.t==="choice")this.remember(entry,r,op.options[c.value-1].token);
     this.log.push(entry);
     if (this.currentStop?.cursor?.kind==="choice") this.points.set(entry,{...this.currentStop,history:undefined});
     if (this.log.length>300) this.log.shift();
@@ -338,7 +410,7 @@ export class GameSession {
     }
     for (let guard=0;guard<400;guard++) {
       const waitAudio=!this.skip && !finishChapterPause;
-      const step=r.step(waitAudio && !this.reduced,this.skip,waitAudio);
+      const step=r.step(waitAudio && !this.reduced,this.skip,this.skip ? "protected" : waitAudio);
       const parsed=step.kind==="line" ? passage(r) : null;
       if (this.skip && !this.settings.skipUnread && (step.kind==="movie" || (parsed && !this.hasRead(r)))) {
         this.skipMode=undefined;
@@ -360,8 +432,8 @@ export class GameSession {
       switch (step.kind) {
         case "wait": this.beginWait(r,step); break;
         case "line": {
-          const {text,start,novel,runs,excerpt,beats}=parsed!;
-          this.shownMs=0;
+          const {text,start,novel,runs,excerpt,beats,inlineWait}=parsed!;
+          this.shownMs=this.lastVoiceMs=0;
           this.timedPaused=false;
           const readOffset=novel && this.resumeOffset!==undefined && this.resumeOffset<=text.length ? this.resumeOffset : undefined;
           this.resumeOffset=undefined;
@@ -370,8 +442,9 @@ export class GameSession {
           this.reveal=immediate ? text.length : start;
           const {speaker}=step;
           this.line={skipped:this.skip,read:this.hasRead(r),readOffset,runs,start,novel,scene:r.scene,paragraph:r.paragraph,
-            paragraphs:r.paragraphs,excerpt,text,speaker,textLen:text.length};
+            paragraphs:r.paragraphs,inlineWait,excerpt,text,speaker,textLen:text.length};
           const entry={speaker,text:excerpt,voice:this.sound.voice0?.url??null};
+          this.remember(entry,r);
           this.log.push(entry);
           if (this.log.length>300) this.log.shift();
           this.liveText=speaker ? `${speaker}：${excerpt}` : excerpt;
@@ -438,12 +511,26 @@ export class GameSession {
     const pause=previous?.t==="effect" && previous.rec.ev==="wait";
     const chapterPause=!!(pause && r.pendingInterlude?.script==="catch" && !actor && !plate && !sync && !close && upcomingScene(r,true));
     const hasConcert=Object.values(this.sound).some(c=>!!c && concert(c.url));
+    // Concert Wait and Wait2 counts are authored against the 60 Hz
+    // backing track. VM poll rounding would shift the next StartTimer.
+    if(hasConcert && step.updates!==undefined)
+      step={...step,ms:step.updates*1000/60,updates:undefined};
     const pendingSe=!hasConcert && step.pendingSe?.length ? step.pendingSe : undefined;
+    // StartTimer and the voice it accompanies share one origin. An older
+    // music timer must keep advancing through later voice downloads.
+    const pendingVoice=r.clockMs===0 && !hasConcert
+      ? r.sounds.filter(s=>s.ev==="voice").map(s=>Number(s.ch??0)) : [];
+    this.updates=0;
+    this.vmClock=new VmClock();
     this.wait={step,pause,chapterPause,elapsed:0,deadline:(r.clockMs??0)+step.ms,
+      ...(hasConcert ? {concert:true} : {}),
+      ...(pendingVoice.length ? {pendingVoice} : {}),
       ...(pendingSe ? {pendingSe} : {})};
     if (step.card!==undefined) {
       const plan=interludePlan(step.card);
       this.wait.cue={id:plan.sound,at:plan.soundAt*(1000/60)};
+      this.wait.stopAt=plan.stopAt*1000/60;
+      if(plan.kind==="logo")this.wait.logo={start:plan.timerAt,end:plan.fadeAt,timer:0};
     }
     const height=()=>this.io.reading?.()?.height()??0;
     if (close && (this.line || this.held)) this.held=close.frames ? {...close,height:height()} : undefined;
@@ -455,33 +542,64 @@ export class GameSession {
   private endWait(r:Runner,tapped:boolean) {
     const wait=this.wait!;
     this.wait=null;
+    if(wait.step.plate && r.transition?.tick!==undefined) delete r.transition.tick;
     const abort=tapped || this.skip;
-    if (wait.step.se!==undefined && !this.sound["se"+wait.step.se]?.loop) {
+    if (wait.step.se!==undefined && (abort || !this.sound["se"+wait.step.se]?.loop)) {
       const key="se"+wait.step.se;
       delete this.sound[key];
       if (abort || this.io.channelActive?.(key)) this.io.playback?.stop(key,tapped && !this.skip ? 120 : 0);
     }
-    if (wait.step.channel!==undefined && !this.sound["voice"+wait.step.channel]?.loop) {
+    if (wait.step.channel!==undefined && (abort || !this.sound["voice"+wait.step.channel]?.loop)) {
       const key="voice"+wait.step.channel;
       delete this.sound[key];
       if (abort || this.io.channelActive?.(key)) this.io.playback?.stop(key,tapped && !this.skip ? 120 : 0);
     }
+    if(wait.stopAt!==undefined)this.play(r,[{ev:"seChEnd",ch:3,fade:60}]);
     this.io.waitEnded?.(r,wait,tapped);
     if (tapped && this.held?.novel && this.held.frames!==undefined) this.held=undefined;
     this.run(tapped && wait.chapterPause);
   }
 
-  private tickWait(r:Runner,w:SceneWait,ms:number) {
+  private vmClock=new VmClock();
+  private updates=0;
+  private tickWait(r:Runner,w:SceneWait,ms:number,live:boolean) {
     const {channel,se,sync}=w.step;
+    const presented=live && !w.concert;
+    // Card plans use 60-unit script time. Feed only complete VM updates
+    // during live playback, keeping the absolute logo timer on its own clock.
+    const card=presented && (w.step.calendar || w.step.card!==undefined);
+    const stepped=card || (presented && r.exposing && r.clockMs===undefined);
+    const updates=w.step.updates ?? (stepped ? Math.round(w.step.ms*.06) : presented && w.step.plate ? r.plateUpdates : undefined);
+    const before=this.updates;
+    if(updates!==undefined) this.updates+=this.vmClock.advance(ms,presented ? presentationPollMs : undefined);
+    if(stepped) {
+      let tick=this.updates;
+      w.cardTick=tick;
+      const logo=w.logo;
+      if(logo && tick>=logo.start){
+        // StartTimer/GetTimer drive just the moving logo. FB and both
+        // holds on either side, including the snow, use VM updates.
+        if(before>=logo.start)logo.timer+=ms;
+        if(logo.timer>=5500 && logo.fadeTick===undefined && tick>before)logo.fadeTick=tick;
+        tick=logo.fadeTick===undefined ? logo.start+Math.min(5500,logo.timer)*.06 : logo.end+tick-logo.fadeTick;
+      }
+      ms=tick*1000/60-w.elapsed;
+    }
+    if(presented && w.step.plate && updates!==undefined && r.transition && r.transition.code>=128)
+      r.transition.tick=this.updates;
     w.elapsed+=ms;
     r.elapsed+=ms;
-    if (w.cue && w.elapsed>=w.cue.at) {
+    if (w.cue && w.elapsed+1e-7>=w.cue.at) {
       this.play(r,[{ev:"seCh",ch:3,id:w.cue.id,loop:0,vol:255}]);
       w.cue=undefined;
     }
+    if(w.stopAt!==undefined && w.elapsed+1e-7>=w.stopAt){
+      this.play(r,[{ev:"seChEnd",ch:3,fade:60}]);
+      w.stopAt=undefined;
+    }
     this.io.waitFrame?.(w,ms);
-    const pending=sync ? (r.clockMs??0)<w.deadline : w.elapsed<w.step.ms;
-    if (!this.skip && (pending || (channel!==undefined && this.io.voiceBusy?.(channel)) ||
+    const pending=stepped ? w.elapsed+1e-7<w.step.ms : sync ? (r.clockMs??0)<w.deadline : updates!==undefined ? this.updates<updates : w.elapsed<w.step.ms;
+    if ((!this.skip || w.step.interruptible===false) && (pending || (channel!==undefined && this.io.voiceBusy?.(channel)) ||
         (se!==undefined && this.io.effectBusy?.(se)))) return;
     this.endWait(r,false);
   }
@@ -521,7 +639,7 @@ export class GameSession {
         if (this.panel || this.choices.length) return;
         if (this.hidden) this.hidden=false;
         else if (this.auto || this.skip) this.stopModes();
-        else if (this.wait) { this.endWait(r,true); return; }
+        else if (this.wait) { if(this.wait.step.interruptible===false)return; this.endWait(r,true); return; }
         else if (this.line) {
           if (this.reveal<this.line.textLen) {
             this.reveal=this.line.textLen;
@@ -598,6 +716,18 @@ export class GameSession {
     this.io.changed?.();
   }
 
+  // Zero requests a frame. A static auto line owns just one deadline,
+  // and a speaking line waits for the playback adapter's next change.
+  get nextTickMs() {
+    const r=this.runner;
+    if (this.exitMs>0 || this.calendar || this.wait || r?.camera.holdFrames) return 0;
+    if (!this.line || this.hidden) return Infinity;
+    if (this.clock || this.skip ||
+        (r?.pacing && this.settings.timedDialogue && !this.reduced && !this.timedPaused)) return 0;
+    if (!this.auto || (this.sound.voice0 && this.io.voicePlaying?.(this.sound.voice0.url))) return Infinity;
+    return Math.max(1,this.settings.autoDelay-this.autoMs);
+  }
+
   /** A virtual clock may cover many frames. A browser supplies one frame at
    * a time so a late paint never runs through multiple unread passages. */
   tick(dtMs:number,frame?:Frame) {
@@ -611,7 +741,7 @@ export class GameSession {
       if (wait) {
         // The music clock keeps running behind a panel, visible time does not.
         const remaining=wait.step.sync ? wait.deadline-(this.runner.clockMs??0) : wait.step.ms-wait.elapsed;
-        if (this.skip || (wait.step.sync && remaining<=0)) {
+        if ((this.skip && wait.step.interruptible!==false) || (wait.step.sync && remaining<=0)) {
           this.tickFrame(0);
           continue;
         }
@@ -634,6 +764,33 @@ export class GameSession {
     const ms=Math.min(100,dt);
     let spent=0;
     let holdClock=false;
+    // A queued source can be silent while the output device opens. Do
+    // not consume a media cue's wait before the first audio quantum.
+    if (frame?.startupPending && !this.skip && this.wait &&
+        (this.wait.pendingSe || this.wait.pendingVoice || this.wait.pause || this.wait.step.clockHold)) return;
+    // A suspended device may open partway through a voice-timed wait.
+    // Let the silent script advance, but if the queued voice actually
+    // starts during this wait, count its updates from the first sample.
+    if (!this.skip && this.wait?.queuedVoice!==undefined && this.io.voiceStarted?.(this.wait.queuedVoice)) {
+      this.wait.queuedVoice=undefined;
+      this.wait.elapsed=0;
+      r.clockMs=0;
+      this.updates=0;
+      this.vmClock=new VmClock();
+    }
+    if (!this.skip && this.wait?.pendingVoice) {
+      const w=this.wait;
+      if (this.wait.pendingVoice.some(ch=>this.io.voicePending?.(ch))) {
+        // The web playback port expires unanswered requests after 30 s.
+        if (this.panel || frame?.paused) return;
+        w.pendingMs=(w.pendingMs??0)+dt;
+        if (w.pendingMs<30000) return;
+      }
+      if (w.step.updates!==undefined)
+        w.queuedVoice=this.wait.pendingVoice.find(ch=>this.io.voiceStarted?.(ch)===false);
+      w.pendingVoice=undefined;
+      w.pendingMs=undefined;
+    }
     if (!this.skip && this.wait?.pendingSe?.length) {
       const active=this.wait.pendingSe.some(ch=>this.io.effectPending?.(ch));
       if (!active) {
@@ -651,6 +808,7 @@ export class GameSession {
           this.wait.pendingSe=undefined;
         }
       }
+      if (!this.wait.pendingSe) this.wait.pendingMs=undefined;
     }
     if (!frame?.ensemblePending) {
       const clockDt=holdClock ? dt-spent : dt;
@@ -678,7 +836,13 @@ export class GameSession {
       }
       if (r.pacing && this.settings.timedDialogue && !this.reduced && !this.timedPaused && !this.skip && !this.wait) {
         this.shownMs+=visible;
-        if ((r.pacing==="clock" || !autoSpeaking) && !frame?.ensemblePending && r.demoReady(this.shownMs,!!this.io.voicePlaying?.()) &&
+        const busy=!!(this.io.voiceBusy?.(0)??this.io.voicePlaying?.());
+        // A streamed voice keeps the native demo caption up for roughly
+        // another 0.7–1.1 s after its decoded samples (paced DirectSound).
+        // Only apply this tail to actual playback, never absolute timers.
+        if (r.pacing==="voice" && this.io.voicePlaying?.()) this.lastVoiceMs=this.shownMs;
+        const draining=this.lastVoiceMs>0 && this.shownMs-this.lastVoiceMs<900;
+        if ((r.pacing==="clock" || !autoSpeaking) && !frame?.ensemblePending && r.demoReady(this.shownMs,busy || draining) &&
             !this.clock && !this.io.reading?.()?.hasMore()) return this.finishLine(r,true);
       }
     }
@@ -692,8 +856,14 @@ export class GameSession {
     const due=this.autoMs>=delay;
     if (due) this.autoMs%=delay;
     if (this.wait) {
+      // A fade up from black must not expose a stale plate. Keep
+      // rule wipes on their own clock, including a stalled mask.
+      if (!this.wait.pendingSe && frame?.platePending && r.exposing && !this.skip && !this.wait.concert && r.clockMs===undefined) {
+        this.wait.pendingMs=(this.wait.pendingMs??0)+dt-spent;
+        if(this.wait.pendingMs<30000) return;
+      }
       const waitMs=this.wait.pause && !this.skip && frame?.concertPending ? 0 : Math.min(ms,dt-spent);
-      return this.tickWait(r,this.wait,waitMs);
+      return this.tickWait(r,this.wait,waitMs,!!frame);
     }
     if (!line || this.hidden || frame?.readingBlocked) return;
     if (this.skip) {

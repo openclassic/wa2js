@@ -43,7 +43,7 @@ export type Paint =
   | { op: "label"; text: string; at: XY; alpha: number }
   | { op: "masked"; tex: Texture; mask: Texture; code: number; amount: number; delta: number };
 export type Wipe =
-  | { kind: "mask"; mask: Texture; reverse: boolean }
+  | { kind: "mask"; mask: Texture; reverse: boolean; shader?: number }
   | { kind: "zoom" }
   | { kind: "slide"; frames: number; steps: readonly { alphaByte: number; boundary: number }[] };
 export type Mix = {

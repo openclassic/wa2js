@@ -156,6 +156,8 @@ export function createPlayController<S extends HintSignal>(props: PlayStart, hos
         voicePlaying: (url) => policy.voicePlaying(url),
         voiceBusy: (channel) => policy.voiceBusy(channel),
         effectBusy: (channel) => policy.effectBusy(channel),
+        voiceStarted: (channel) => policy.voiceStarted(channel),
+        voicePending: (channel) => policy.voicePending(channel),
         effectPending: (channel) => policy.effectPending(channel),
         channelActive: (key) => policy.channelActive(key),
         ...progress.ports,
@@ -210,7 +212,7 @@ export function createPlayController<S extends HintSignal>(props: PlayStart, hos
         },
         waitFrame(wait, ms) {
           warmWait?.(wait.elapsed);
-          if (loop.card?.advance(ms) !== undefined) preload.releaseLogo();
+          if (loop.card?.advance(ms, wait.cardTick) !== undefined) preload.releaseLogo();
         },
         waitEnded(runner, { step, chapterPause }, tapped) {
           warmWait = undefined;
@@ -367,6 +369,7 @@ export function createPlayController<S extends HintSignal>(props: PlayStart, hos
       if (!disposed) {
         settings = next;
         session.settings = next;
+        if (next.locale) session.setLocale(next.locale);
         publish();
       }
     },
@@ -375,6 +378,14 @@ export function createPlayController<S extends HintSignal>(props: PlayStart, hos
         session.tick(ms);
         if (host.text) reading.reveal(session.reveal);
       }
+    },
+    resumeClock() {
+      loop.rebase(io.now());
+    },
+    get nextFrameMs() {
+      if (disposed || hidden || loader.pending || session.panel || !session.runner) return Infinity;
+      if (session.loading) return session.endCard ? session.nextTickMs : Infinity;
+      return loop.active ? 0 : session.nextTickMs;
     },
     frame(now: number, obscured = false) {
       if (!disposed) {

@@ -26,11 +26,12 @@ export function interludePlan(label:number) {
     const timerAt=enterAt+lightTicks(enter);
     const fadeAt=timerAt+330;
     const clearAt=fadeAt+lightTicks(exit)+120;
+    const stopAt=clearAt+imageTicks(0)+1+120+resetTicks;
     return {
       kind:"logo" as const,
       names:["catch_H","catch_V","catch_WA2","catch_IC"],
       sound:9800, soundAt, weather:snow(3,12), snowAt, enterAt, enter, exit, timerAt, fadeAt, clearAt,
-      frames:clearAt+imageTicks(0)+1+120+resetTicks+2, // B, reset weather, wait, FB, two returns
+      stopAt,frames:stopAt+2, // B, reset weather, wait, FB, two returns
     };
   }
   if (label<100 || label>102) throw new Error("Unknown CATCH label "+label);
@@ -43,11 +44,12 @@ export function interludePlan(label:number) {
   const wipeFrames=120+15;
   const fadeAt=wipeAt+imageTicks(wipeFrames)+60;
   const fadeFrames=label===101 ? 180 : 90;
+  const stopAt=fadeAt+imageTicks(fadeFrames)+(label===101 ? 240 : 180);
   return {
     kind:"sky" as const, names:["b106002","B980100",maskName(code)!],
     sound:9801,soundAt,weather:enter ? snow(4,10) : undefined,snowAt,
     enter,start,code,wipeAt,wipeFrames,fadeAt,fadeFrames,
-    frames:fadeAt+imageTicks(fadeFrames)+(label===101 ? 240 : 180)+1,
+    stopAt,frames:stopAt+1,
   };
 }
 

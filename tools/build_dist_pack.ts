@@ -1,3 +1,5 @@
+import { shell } from "./byog/serve.ts";
+import { assertCleanDist, resolvePackFile } from "./pack/files.ts";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -31,7 +33,7 @@ import type {
 } from "./pack/types.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const PUBLIC_DIR = join(REPO_ROOT, "public");
+const PACK_DIR = join(REPO_ROOT, "asset-pack");
 const DEFAULT_PROFILE = join(REPO_ROOT, "tools/pack-profiles/balanced.json");
 const DEFAULT_CACHE = join(REPO_ROOT, ".cache/transcode-cache");
 const SW_PACK_SRC = join(REPO_ROOT, "tools/pack/sw-pack.js");
@@ -331,14 +333,15 @@ function formatMiB(bytes: number): string {
 
 async function main() {
   const started = Date.now();
+  resolvePackFile(PACK_DIR, "data/manifest.json");
   const opts = parseArgs(process.argv.slice(2));
   const profile = JSON.parse(await readFile(opts.profilePath, "utf8")) as PackProfile;
-  const manifest = JSON.parse(await readFile(join(PUBLIC_DIR, "data/manifest.json"), "utf8")) as Manifest;
+  const manifest = JSON.parse(await readFile(join(PACK_DIR, "data/manifest.json"), "utf8")) as Manifest;
 
   const outDir =
     opts.outDir ?? join(REPO_ROOT, "dist-pack", opts.sample ? `${profile.name}-sample` : profile.name);
 
-  const reach = collectReachableAssets(REPO_ROOT, PUBLIC_DIR, manifest, {
+  const reach = collectReachableAssets(REPO_ROOT, PACK_DIR, manifest, {
     drop480p: profile.movies.drop480p,
   });
 
@@ -362,8 +365,8 @@ async function main() {
   }
 
   if (opts.sample) {
-    const sampleSet = selectSampleSubset(keptList, PUBLIC_DIR, manifest);
-    for (const se of await pickSampleSeTiers(keptList, PUBLIC_DIR, profile)) sampleSet.add(se);
+    const sampleSet = selectSampleSubset(keptList, PACK_DIR, manifest);
+    for (const se of await pickSampleSeTiers(keptList, PACK_DIR, profile)) sampleSet.add(se);
     keptList = keptList.filter((rel) => sampleSet.has(rel));
   }
 
@@ -390,7 +393,7 @@ async function main() {
 
   const plannedJobs = await runWithConcurrency(chunkFiles, Math.min(32, opts.jobs * 4), async (relPath) => {
     const { category, chunkGroup } = categorizeAsset(relPath);
-    const fullPath = join(PUBLIC_DIR, relPath);
+    const fullPath = join(PACK_DIR, relPath);
     const isManifest = relPath === "data/manifest.json";
     const srcBuf = isManifest ? rewrittenManifestBytes : await readFile(fullPath);
     const rawBytes = srcBuf.byteLength;
@@ -496,7 +499,7 @@ async function main() {
 
   // Plan movies (lazy HLS, never chunk-packed).
   const moviePlans = await runWithConcurrency(movieFiles, Math.min(8, opts.jobs), async (relPath) => {
-    const fullPath = join(PUBLIC_DIR, relPath);
+    const fullPath = join(PACK_DIR, relPath);
     const st = await stat(fullPath);
     const buf = await readFile(fullPath);
     const sourceHash = sha256Buffer(buf);
@@ -603,7 +606,7 @@ async function main() {
     const failedMovies: Array<{ path: string; reason: string }> = [];
     for (const m of uncachedMovies) {
       try {
-        await preflightDecodeMovie(join(PUBLIC_DIR, m.relPath));
+        await preflightDecodeMovie(join(PACK_DIR, m.relPath));
       } catch (err) {
         failedMovies.push({
           path: m.relPath,
@@ -625,6 +628,7 @@ async function main() {
     await runVitePackBuild(outDir, opts.externalSw);
   } else {
     await mkdir(outDir, { recursive: true });
+    for (const file of shell) await copyFile(join(REPO_ROOT, "public", file), join(outDir, file));
   }
 
   await mkdir(opts.cacheDir, { recursive: true });
@@ -639,7 +643,7 @@ async function main() {
       return;
     }
     const res = await transcodeFileArtifact(
-      join(PUBLIC_DIR, job.relPath),
+      join(PACK_DIR, job.relPath),
       job.encodeSpec,
       job.encodeKey,
       opts.cacheDir,
@@ -696,19 +700,13 @@ async function main() {
     await writeFile(join(outDir, "pack-sw.js"), `// pack-index: ${indexHash}\nself.PACK_INDEX_REVISION = "${indexHash}";\n${swSource}`);
   }
 
-  // Emit small root web shell files alongside index.html so browser icon/manifest work before SW claim.
-  for (const loose of ["favicon.png", "app.webmanifest"]) {
-    const src = join(PUBLIC_DIR, loose);
-    if (existsSync(src)) await copyFile(src, join(outDir, loose));
-  }
-
   // Transcode lazy HLS movies.
   let hlsMovieBytes = 0;
   const movieReports: BuildReport["movies"] = [];
   for (const m of moviePlans) {
     const outMovieDir = join(outDir, "assets/movies", m.stem);
     const res = await transcodeMovieHls(
-      join(PUBLIC_DIR, m.relPath),
+      join(PACK_DIR, m.relPath),
       m.spec,
       m.encodeKey,
       opts.cacheDir,
@@ -765,6 +763,7 @@ async function main() {
   };
 
   await writeFile(join(outDir, "build-report.json"), JSON.stringify(report, null, 2));
+  assertCleanDist(outDir);
 
   const gzipPct =
     packed.gzip.rawBytes > 0 ? ((packed.gzip.savedBytes / packed.gzip.rawBytes) * 100).toFixed(1) : "0.0";

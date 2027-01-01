@@ -6,7 +6,7 @@ import { existsSync,readFileSync } from "node:fs";
 
 import { chromium } from "playwright-core";
 
-const script=JSON.parse(readFileSync("public/data/scenario/1004.json"));
+const script=JSON.parse(readFileSync("asset-pack/data/scenario/1004.json"));
 const {transition,fade,clear}=script.ops[965].rec;
 assert.deepEqual([transition,fade,clear],[17,30,true]);
 const samples=[0,1,21,40,80,81,120,181,182,183,320,321,360,400,503,674,675,719];

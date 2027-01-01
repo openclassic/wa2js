@@ -16,7 +16,7 @@ try{
  const save=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("wa2.save.auto")));
  const rendered=()=>p.locator(".dialogue-body").textContent();
  const wait=n=>p.waitForFunction(n=>window.__wa2?.paragraph===n && !!window.__wa2.line,n);
- const parts=readFileSync("public/data/scripts/root/5000.txt","utf8").split(",")[4].split("\\k");
+ const parts=readFileSync("asset-pack/data/scripts/root/5000.txt","utf8").split(",")[4].split("\\k");
  const advance=async n=>{
    await p.keyboard.press("Space");
    await wait(n);
@@ -62,7 +62,7 @@ try{
    assert(dims.ok,JSON.stringify({width,height,...dims}));
    if(process.env.SHOTS) await p.screenshot({path:process.env.SHOTS+"/novel-"+width+".png"});
  }
- const ops=JSON.parse(readFileSync("public/data/scenario/1002.json")).ops;
+ const ops=JSON.parse(readFileSync("asset-pack/data/scenario/1002.json")).ops;
  const idx=ops.findIndex(o=>o.t==="line" && o.token===396);
  await p.goto(base+"?new-test");
  const blob={scene:"1002",idx,cursor:{kind:"line",token:396},route:newRoute(),sprites:{},bg:null,filter:null,at:"",label:"",scope:"root"};
@@ -72,9 +72,9 @@ try{
  await p.locator(".dialogue.revealed").waitFor();
  await p.keyboard.press("Space");
  await p.waitForFunction(()=>JSON.parse(localStorage.getItem("wa2.save.auto")).cursor.token===397);
- const s=readFileSync("public/data/scripts/root/1002.txt","utf8").split(",");
+ const s=readFileSync("asset-pack/data/scripts/root/1002.txt","utf8").split(",");
  assert.equal(await rendered(),cleanText(s[396]+s[397]));
- const novel=JSON.parse(readFileSync("public/data/scenario/5000.json")).ops;
+ const novel=JSON.parse(readFileSync("asset-pack/data/scenario/5000.json")).ops;
  const pc=novel.findIndex(o=>o.t==="line" && o.token===14);
  async function openPaper(paragraph) {
    await p.goto(base+"?title=1");

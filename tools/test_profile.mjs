@@ -5,7 +5,7 @@ import { newRoute } from "../src/engine/core/flow.ts";
 import { noteChoice } from "../src/platforms/web/runtime.ts";
 import { backupProfile, previousProfile, previewProfile, PROFILE_LIMIT } from "../src/platforms/web/runtime.ts";
 
-const scenes=JSON.parse(readFileSync("public/data/manifest.json")).scripts.root;
+const scenes=JSON.parse(readFileSync("asset-pack/data/manifest.json")).scripts.root;
 const data=new Map([["unrelated-key","safe"]]);
 let fail;
 Object.defineProperty(globalThis,"localStorage",{value:{
@@ -13,7 +13,7 @@ Object.defineProperty(globalThis,"localStorage",{value:{
   removeItem:k=>data.delete(k),
   setItem:(k,v)=>{if(k===fail)throw new DOMException("quota","QuotaExceededError");data.set(k,v)},
 }});
-const program=JSON.parse(readFileSync("public/data/scenario/2019.json"));
+const program=JSON.parse(readFileSync("asset-pack/data/scenario/2019.json"));
 globalThis.fetch=async path=>{assert.equal(path,"data/scenario/2019.json");return {ok:true,json:async()=>program}};
 const empty=await backupProfile(scenes);
 const idx=program.ops.findIndex(op=>op.t==="choice");

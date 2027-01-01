@@ -9,7 +9,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME??[
 import {readFileSync} from "node:fs";
 import {newRoute} from "../src/engine/core/flow.ts";
 import {cursorAt} from "../src/platforms/web/runtime.ts";
-const read=scene=>JSON.parse(readFileSync("public/data/scenario/"+scene+".json"));
+const read=scene=>JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json"));
 
 try {
   const p=await browser.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1,

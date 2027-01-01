@@ -6,6 +6,8 @@ import type { RenderFrame } from "../../../engine/ports/stage";
 export interface ReadingSurface {
   reveal(n: number): void;
   tickWindow(ms: number): void;
+  tickPlate(ms: number): void;
+  plateActive(): boolean;
   focusChoice(index: number): void;
   rects(): number[][];
   fading(): boolean;

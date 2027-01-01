@@ -10,7 +10,7 @@ import { frameFlags } from "./routing.ts";
 
 export interface Card {
   stamp?: string;
-  advance(ms: number): unknown;
+  advance(ms: number, cardTick?: number): unknown;
   paints(): Paint[];
   dispose(): void;
 }
@@ -53,7 +53,13 @@ export function frameLoop(
     const pendingArt = state.loadingLayers || state.loadingPlate;
     if (!hidden) {
       const before = game.stageTime;
-      game.tick(dt, { paused, readingBlocked, ...policy.holds(), animateLayers: state.hasLayers && !dirty });
+      game.tick(dt, {
+        paused,
+        readingBlocked,
+        ...policy.holds(),
+        platePending: state.loadingPlate && !state.frameReady,
+        animateLayers: state.hasLayers && !dirty,
+      });
       stage.output?.(game.line ? Math.floor(game.reveal) : -1, paused ? 0 : game.stageTime - before);
     }
     const r = game.runner;
@@ -99,6 +105,12 @@ export function frameLoop(
     state,
     tick,
     reset,
+    rebase(now: number) {
+      last = now;
+    },
+    get active() {
+      return !!(dirty || card || stage.recover || state.needsRedraw || state.loadingLayers);
+    },
     get card() {
       return card;
     },

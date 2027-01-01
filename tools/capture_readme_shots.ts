@@ -10,7 +10,7 @@ import type { Manifest } from "../src/engine/core/media.ts";
 import { bgUrl } from "../src/engine/data/manifest.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT_DIR = join(REPO_ROOT, "docs/screenshots");
+const OUT_DIR = join(REPO_ROOT, "work/docs-screenshots");
 const VIEWPORT = { width: 1280, height: 720 };
 
 function findChromiumExecutable(): string | undefined {
@@ -222,7 +222,7 @@ async function captureSaveFromScene(
 
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
-  const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "public/data/manifest.json"), "utf8")) as Manifest;
+  const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "asset-pack/data/manifest.json"), "utf8")) as Manifest;
 
   // Curated spoiler-safe gallery showcase: 8 distinct base IC CGs (2 complete unclipped 4-col rows).
   const icCgIds = [

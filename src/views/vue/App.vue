@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useApp } from "./bridge/app";
 import Controls from "./components/Controls.vue";
+import SetupScreen from "./components/SetupScreen.vue";
 import BootScreen from "./components/BootScreen.vue";
 import GameView from "./components/GameView.vue";
 import Title from "./components/Title.vue";
@@ -11,7 +12,8 @@ const { state, send, game, openOverlay, closeOverlay, exit, reload, begin, optio
 </script>
 <template>
   <Controls>
-    <div v-if="state.bootError && !state.manifest" class="overlay">
+    <SetupScreen v-if="state.missingManifest" @retry="send({ type: 'retryBoot' })" />
+    <div v-else-if="state.bootError && !state.manifest" class="overlay">
       <div class="panel" role="alertdialog" aria-modal="true" aria-label="载入失败">
         <h2>载入失败</h2>
         <p class="dim">{{ state.bootError }}</p>

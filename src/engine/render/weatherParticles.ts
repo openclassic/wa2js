@@ -48,7 +48,9 @@ export class WeatherParticles {
   private roll?: number;
 
   private initial: number;
-  constructor(random?: () => number, seed = 1) {
+  private readonly nativeRandom: boolean;
+  constructor(random?: () => number, seed = 1, nativeRandom = false) {
+    this.nativeRandom = nativeRandom;
     this.random = random;
     this.initial = seed >>> 0;
   }
@@ -68,6 +70,12 @@ export class WeatherParticles {
   }
 
   private int(n: number) {
+    // CATCH starts a fresh field. Match the 15-bit CRT roll at 475fd6
+    // and the integer remainder used by the native particle handlers.
+    if (this.nativeRandom) {
+      this.roll = (Math.imul(this.roll ?? this.initial, 214013) + 2531011) >>> 0;
+      return ((this.roll >>> 16) & 32767) % n;
+    }
     if (this.random) return Math.floor(this.random() * n);
     // A private random stream lets future replacement flakes follow the
     // same paths after loading, independent of other effects or UI actions.

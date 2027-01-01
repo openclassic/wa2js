@@ -15,7 +15,7 @@ const exec = promisify(execFile);
 const game = process.env.WA2_GAME;
 assert(game, "Set WA2_GAME to the client directory.");
 const tool = name => process.env[name.toUpperCase()] || name;
-const read = name => JSON.parse(readFileSync("public/data/"+name+".json"));
+const read = name => JSON.parse(readFileSync("asset-pack/data/"+name+".json"));
 const manifest = read("manifest");
 const audio = process.argv.includes("--audio");
 const options = { windowsHide:true, maxBuffer:8*1024*1024 };
@@ -107,8 +107,8 @@ for (const id of ids) {
     assert(url && /^assets\/movies\/mv\d{3}\.mp4$/i.test(url),"Expected full movie for "+n);
     assert.equal(Number(basename(url).slice(2,5)),n);
     used.add(basename(url));
-    if(!hasFastStart(join("public",url))) tailIndex.push(url);
-    files.push(join("public",url));
+    if(!hasFastStart(join("asset-pack",url))) tailIndex.push(url);
+    files.push(join("asset-pack",url));
   }
   const [hd,sd,web,low] = await Promise.all(files.map(probe));
   for (const src of [hd,sd]) {
@@ -142,8 +142,8 @@ assert.deepEqual(tailIndex, [],"Move the MP4 index to the front: ffmpeg -i input
 if (audio) for(const r of rows) {
   assert(r.hdVsSd>0.9 && r.hdVsWeb>0.9 && r.sdVsWeb>0.9, "Investigate audio envelopes "+JSON.stringify(r));
 }
-const unused = readdirSync("public/assets/movies").filter(n=>/\.mp4$/i.test(n)&&!used.has(n));
-console.log("Unreferenced MP4s",unused.length,unused.reduce((n,f)=>n+statSync(join("public/assets/movies",f)).size,0),"bytes");
+const unused = readdirSync("asset-pack/assets/movies").filter(n=>/\.mp4$/i.test(n)&&!used.has(n));
+console.log("Unreferenced MP4s",unused.length,unused.reduce((n,f)=>n+statSync(join("asset-pack/assets/movies",f)).size,0),"bytes");
 const ass = join(game,"mv000.ass");
 if (existsSync(ass)) {
   const lines = readFileSync(ass,"utf16le").split(/\r?\n/).filter(s=>s.startsWith("Dialogue:"));

@@ -9,10 +9,10 @@ import { Runner } from "../src/engine/core/runner.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 import { restoreCast } from "../src/engine/core/cast.ts";
 
-const json=name=>JSON.parse(readFileSync("public/data/"+name+".json"));
+const json=name=>JSON.parse(readFileSync("asset-pack/data/"+name+".json"));
 const m=json("manifest");
 const opening=new Runner();
-opening.load("1001",readFileSync("public/data/scripts/root/1001.txt","utf8"),json("scenario/1001"),newRoute(),19);
+opening.load("1001",readFileSync("asset-pack/data/scripts/root/1001.txt","utf8"),json("scenario/1001"),newRoute(),19);
 assert.equal(opening.chroma,256);
 assert.equal(opening.step(false).kind,"line");
 assert.equal(opening.chroma,0);
@@ -52,7 +52,7 @@ const changed=stop("1005",[982,984]);
 const replacement=stop("1005",[982,984,985]);
 const filter=json("scenario/1005").ops[983];
 assert.equal(filter.t,"filter");
-assert.equal(readFileSync("public/data/scripts/root/1005.txt","utf8").split(",")[filter.token],"sepia.AMP");
+assert.equal(readFileSync("asset-pack/data/scripts/root/1005.txt","utf8").split(",")[filter.token],"sepia.AMP");
 assert.deepEqual([evening,night,indoor,custom].map(r=>[r.bgStems[0],r.tod]),[
   ["b100401",1],["b103512",2],["b102403",3],["b207901",1],
 ]);

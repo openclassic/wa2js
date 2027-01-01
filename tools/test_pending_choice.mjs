@@ -213,10 +213,10 @@ try {
   await choose(updated,1);
   await fail(updated);
   const script="scripts/root/2019.txt";
-  const data=readFileSync("public/data/"+script,"utf8").split(",");
+  const data=readFileSync("asset-pack/data/"+script,"utf8").split(",");
   data[before.cursor.token]+="。";
   const body=data.join(",");
-  const manifest=JSON.parse(readFileSync("public/data/manifest.json"));
+  const manifest=JSON.parse(readFileSync("asset-pack/data/manifest.json"));
   manifest.integrity[script]="sha256-"+createHash("sha256").update(body).digest("base64");
   await updated.route(home+"data/manifest.json",route=>route.fulfill({json:manifest}));
   await updated.route(home+"data/"+script,route=>route.fulfill({contentType:"text/plain",body}));

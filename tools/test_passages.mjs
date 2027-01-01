@@ -10,7 +10,7 @@ Object.defineProperty(globalThis,"localStorage",{value:{
   getItem:key=>data.get(key)??null,
   setItem:(key,value)=>data.set(key,value)
 }});
-const read=f=>readFileSync("public/data/"+f,"utf8");
+const read=f=>readFileSync("asset-pack/data/"+f,"utf8");
 let novels=0, continued=0;
 let stops=0;
 for(const id of JSON.parse(read("manifest.json")).scripts.root) {

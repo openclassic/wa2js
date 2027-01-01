@@ -10,7 +10,7 @@ import {nextWipe,postMovieSong,postMovieWipe} from "../src/engine/media/lookahea
 import {previewFast} from "./preview_fast.mjs";
 import {platePaths} from "./story_fixture.mjs";
 
-const read=key=>JSON.parse(readFileSync("public/data/"+key+".json"));
+const read=key=>JSON.parse(readFileSync("asset-pack/data/"+key+".json"));
 const manifest=read("manifest");
 const logical="assets/bgs/bak/b106010.png",pattern="assets/bgs/root/f0000.png";
 const found=[],clears=[],songs=[];

@@ -13,7 +13,7 @@ const base = process.env.BASE ?? "http://127.0.0.1:"+server.httpServer.address()
 const browser = await chromium.launch({executablePath:process.env.CHROME ?? [
   "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium",
 ].find(existsSync)});
-const read = file => readFileSync(new URL("../public/"+file,import.meta.url),"utf8");
+const read = file => readFileSync(new URL("../asset-pack/"+file,import.meta.url),"utf8");
 const scenes = ["1008","2003","2019","2501"];
 const programs = new Map(scenes.map(id=>[id, JSON.parse(read("data/scenario/"+id+".json"))]));
 const scripts = new Map();

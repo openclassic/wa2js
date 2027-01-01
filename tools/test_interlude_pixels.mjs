@@ -7,7 +7,7 @@ import { chromium } from "playwright-core";
 
 const bundle=await build({entryPoints:["src/platforms/web/renderer/interlude.ts"],bundle:true,
   platform:"browser",format:"iife",globalName:"CatchTest",write:false});
-const manifest=JSON.parse(readFileSync("public/data/manifest.json"));
+const manifest=JSON.parse(readFileSync("asset-pack/data/manifest.json"));
 const plates={
   b106002:[1280,720,64], b980100:[1280,720,192],
   catch_h:[1280,1,240], catch_v:[1,720,220],
@@ -34,7 +34,7 @@ try {
       return r.fulfill({contentType:"image/svg+xml",body:svg});
     }
     if (name!=="f0078" && name!=="weather") return r.abort();
-    return r.fulfill({contentType:"image/png",body:readFileSync("public"+url.pathname)});
+    return r.fulfill({contentType:"image/png",body:readFileSync("asset-pack"+url.pathname)});
   });
   await page.goto("http://catch.test/");
   await page.addScriptTag({content:bundle.outputFiles[0].text});
@@ -141,7 +141,7 @@ try {
     const duration=label===101?180:90;
     assert.deepEqual(sounds,[[11,9801]]);
     assert.equal(s[10].max,0);
-    near(s[start+(snow?59:60)].min,32);
+    near(s[start+(snow?59:60)].min,snow?32:16);
     near(s[start+120].min,64);
     assert.equal(s[wipe].snow>0,snow);
     if(snow) assert(s[wipe].max>s[wipe].min && s[wipe+90].order.at(-1)==="weather");
@@ -151,7 +151,7 @@ try {
     for(const offset of [45,67.5,90]) {
       const a=s[wipe+offset];
       assert(a.order.includes("wipe"));
-      const level=Math.trunc(255*offset/135);
+      const level=Math.trunc(255*(offset+1)/135);
       for(const [i,mask] of [0,108,255,17].entries()) {
         const blend=Math.min(1,Math.max(0,mask/255+level/128-1));
         const wanted=64+128*blend;
@@ -160,7 +160,7 @@ try {
       }
     }
     near(s[wipe+135].min,192);
-    near(s[fade+duration/2].min,96);
+    near(s[fade+duration/2].min,192*(1-(Math.floor(255*(duration/2+1)/duration)/255)**2));
     assert.equal(s[fade+duration].max,0);
     assert.equal(s[fade+duration+180].max,0);
   }

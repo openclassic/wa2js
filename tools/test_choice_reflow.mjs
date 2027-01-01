@@ -14,7 +14,7 @@ await server?.listen();
 const base=process.env.BASE??server.resolvedUrls.local[0];
 const chrome=process.env.CHROME??["C:/Program Files/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe","/usr/bin/google-chrome","/usr/bin/chromium"].find(existsSync);
-const ops=JSON.parse(readFileSync("public/data/scenario/2019.json")).ops;
+const ops=JSON.parse(readFileSync("asset-pack/data/scenario/2019.json")).ops;
 const idx=ops.findIndex(op=>op.t==="choice");
 const cursor=cursorAt(ops[idx]);
 const screens=[[320,568],[568,320],[240,432],[432,240],[280,653],[653,280],

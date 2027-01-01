@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {Runner} from "../src/engine/core/runner.ts";
 import {newRoute} from "../src/engine/core/flow.ts";
 
-const read=path=>JSON.parse(readFileSync("public/data/"+path,"utf8"));
+const read=path=>JSON.parse(readFileSync("asset-pack/data/"+path,"utf8"));
 const black={}, counts={flash:0,exposure:0,waitSe:0};
 for (const scene of read("manifest.json").scripts.root) {
   const program=read("scenario/"+scene+".json");
@@ -28,7 +28,7 @@ for (const [id,stops] of Object.entries({
   2019:[[174,0],[1523,0]]
 })) {
   const program=read("scenario/"+id+".json");
-  const text=readFileSync("public/data/scripts/root/"+id+".txt","utf8");
+  const text=readFileSync("asset-pack/data/scripts/root/"+id+".txt","utf8");
   for (const [pc,level] of stops) for(const saved of id==="2019"?[0]:[0,undefined,level]) {
     const r=new Runner();
     r.load(id,text,program,newRoute(),pc);
@@ -43,7 +43,7 @@ const flash={ev:"flash",rgb:[255,255,255],attack:0,frames:15};
 const countsByScene={};
 for (const id of ["2010","2019","2402","2516","3109"]) {
   const program=read("scenario/"+id+".json");
-  const text=readFileSync("public/data/scripts/root/"+id+".txt","utf8");
+  const text=readFileSync("asset-pack/data/scripts/root/"+id+".txt","utf8");
   const normal=new Runner();
   normal.load(id,text,program,newRoute());
   for (;;) {

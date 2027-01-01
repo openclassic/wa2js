@@ -1,10 +1,11 @@
-/** Build only the application in memory and serve media read-only from public/. */
+import {servePack} from "./byog/serve.ts";
+/** Build only the application in memory and serve media read-only from asset-pack/. */
 import { build, preview } from "vite-plus";
 
-export async function previewFast(port = 4175, {productionMedia=false}={}) {
+export async function previewFast(port = 4175) {
   const bundle = await build({ build: { write: false }, logLevel: "error" });
   const files = new Map(bundle.output.map(output => ["/" + output.fileName, output]));
-  const outDir=productionMedia?"dist":"public";
+  const outDir="dist";
   const contentTypes = { html: "text/html", js: "text/javascript", css: "text/css",json:"application/json" };
   if (!files.has("/index.html")) throw new Error("Expected SPA entry index.html");
   return preview({
@@ -16,6 +17,7 @@ export async function previewFast(port = 4175, {productionMedia=false}={}) {
     plugins: [{
       name: "wa2-preview-memory",
       configurePreviewServer(server) {
+        server.middlewares.use(servePack);
         server.middlewares.use((req, res, next) => {
           const path = req.url?.split("?")[0];
           const file = files.get(path === "/" ? "/index.html" : path);

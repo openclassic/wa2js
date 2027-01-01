@@ -7,7 +7,7 @@ import { newRoute } from "../src/engine/core/flow.ts";
 import { cursorAt, isSave } from "../src/platforms/web/runtime.ts";
 import { previewFast } from "./preview_fast.mjs";
 
-const read=file=>JSON.parse(readFileSync(new URL("../public/data/"+file+".json",import.meta.url)));
+const read=file=>JSON.parse(readFileSync(new URL("../asset-pack/data/"+file+".json",import.meta.url)));
 const smoke=read("manifest").animations["煙"];
 function cell(ms) {
   let t=Math.floor(ms*smoke.fps/1000)%smoke.ticks;

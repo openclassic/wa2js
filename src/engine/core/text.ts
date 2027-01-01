@@ -66,6 +66,13 @@ export class RevealClock {
   }
 }
 
+export function paragraphAt(source:string,novel:boolean|undefined,index:number) {
+  const parts=novel ? source.split("\\k") : [source];
+  if (parts.length>1 && !parts[parts.length-1].trim()) parts.pop();
+  const paragraph=Math.min(index,parts.length-1);
+  return {parts,paragraph,current:parts[paragraph]};
+}
+
 /** One LSCR page can span multiple commands and multiple inline click stops.
  * Keep visible context separate from the new text used by history and speech.
  */
@@ -74,18 +81,19 @@ export function passage(runner:Runner) {
   if (op?.t!=="line") throw new Error("Not on a line");
   const page=runner.pages?.[runner.idx];
   const source=runner.tokens[op.token];
-  const parts=page?.novel ? source.split("\\k") : [source];
-  if (parts.length>1 && !parts[parts.length-1].trim()) parts.pop();
+  const {parts,paragraph,current}=paragraphAt(source,page?.novel,runner.paragraph);
   runner.paragraphs=parts.length;
-  runner.paragraph=Math.min(runner.paragraph,parts.length-1);
+  runner.paragraph=paragraph;
   const before=page?.before.map(token=>runner.tokens[token]).join("")??"";
   const prior=before+parts.slice(0,runner.paragraph).join("");
-  const current=parts[runner.paragraph];
   const parsed=dialogue(prior+current,page?.novel);
   const excerpt=cleanText(current);
   const start=Math.max(0,parsed.text.length-excerpt.length);
   const beats=parsed.beats.filter(b=>b.at>=start);
-  return {text:parsed.text,runs:parsed.runs,beats,start,excerpt,novel:!!page?.novel};
+  // A trailing click stop has no extra readable paragraph but still
+  // exits the native text parser before the terminator.
+  const inlineWait=paragraph+1<parts.length || source.trimEnd().endsWith("\\k");
+  return {inlineWait,text:parsed.text,runs:parsed.runs,beats,start,excerpt,novel:!!page?.novel};
 }
 
 export function finishPassage(runner:Runner,timed=false) {

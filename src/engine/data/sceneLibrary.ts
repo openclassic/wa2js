@@ -1,7 +1,25 @@
 import type { ScenarioPort, Cancellation } from "../ports/assets.ts";
-import type { Manifest } from "../core/media.ts";
+import type { Manifest, ScriptLocale } from "../core/media.ts";
 import type { SceneData } from "../ports/runtime.ts";
 import type { Scenario } from "../core/flow";
+/** Select a token bank independently of the shared program and its save cursor. */
+export function sceneTextPath(m: Pick<Manifest, "lang" | "locales">, id: string, locale = m.lang) {
+  const bank = locale && m.locales?.[locale];
+  if (locale && locale !== m.lang && !bank) throw new Error("Unavailable script locale " + locale);
+  return (bank ?? "scripts/root") + "/" + id + ".txt";
+}
+
+export async function readSceneText<S extends Cancellation>(
+  assets: ScenarioPort<S>,
+  m: Manifest,
+  id: string,
+  signal: S,
+  locale?: ScriptLocale,
+  priority: "low" | "auto" = "auto",
+) {
+  return assets.readText(m, sceneTextPath(m, id, locale), signal, priority);
+}
+
 async function loadSceneData<S extends Cancellation>(
   assets: ScenarioPort<S>,
   m: Manifest,
@@ -9,9 +27,11 @@ async function loadSceneData<S extends Cancellation>(
   signal: S,
   priority: "low" | "auto",
 ) {
-  const [txt, program] = await Promise.all([
-    assets.readText(m, "scripts/root/" + id + ".txt", signal, priority),
+  const other = m.lang === "ja" ? "zh" : "ja";
+  const [txt, program, alternate] = await Promise.all([
+    readSceneText(assets, m, id, signal, m.lang, priority),
     assets.readText(m, "scenario/" + id + ".json", signal, priority).then<Scenario>(JSON.parse),
+    m.lang && m.locales?.[other] ? readSceneText(assets, m, id, signal, other, priority) : undefined,
   ]);
   signal.throwIfAborted();
   if (
@@ -30,6 +50,10 @@ async function loadSceneData<S extends Cancellation>(
       (op.t === "branch" && (!Number.isInteger(op.to) || op.to < 0 || op.to > program.ops.length))
     )
       throw new Error("Invalid script reference " + id);
+  }
+  if (alternate !== undefined && m.lang) {
+    if (alternate.split(",").length !== tokens.length) throw Error("Unaligned locale " + id);
+    return { id, txt, program, banks: { [m.lang]: txt, [other]: alternate } };
   }
   return { id, txt, program };
 }

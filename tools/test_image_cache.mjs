@@ -32,8 +32,8 @@ assert.deepEqual(runner.sprites,{});
 
 {
   const url="assets/bgs/bak/b102210.png";
-  const catalog=JSON.parse(readFileSync("public/data/manifest.json"));
-  const program=JSON.parse(readFileSync("public/data/scenario/1001.json"));
+  const catalog=JSON.parse(readFileSync("asset-pack/data/manifest.json"));
+  const program=JSON.parse(readFileSync("asset-pack/data/scenario/1001.json"));
   const scan=patch=>{
     const r=new Runner();
     r.load("1001","",{...program,...patch},newRoute());
@@ -52,8 +52,8 @@ assert.deepEqual(runner.sprites,{});
 }
 
 {
-  const catalog=JSON.parse(readFileSync("public/data/manifest.json"));
-  const program=JSON.parse(readFileSync("public/data/scenario/1004.json"));
+  const catalog=JSON.parse(readFileSync("asset-pack/data/manifest.json"));
+  const program=JSON.parse(readFileSync("asset-pack/data/scenario/1004.json"));
   const dest={scene:"1004"},plate="assets/bgs/bak/b100401.png";
   const scan=(p=program)=>entryCast(catalog,dest,p,plate);
   assert.deepEqual(scan(),["assets/sprites/ic/tak001111.png","assets/sprites/ic/set001101.png"]);

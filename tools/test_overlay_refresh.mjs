@@ -7,7 +7,7 @@ import { applyOverlay, finishOverlays, layerTimes, restoreLayers } from "../src/
 import { Runner } from "../src/engine/core/runner.ts";
 import { Stage } from "../src/platforms/web/renderer/canvasStage.ts";
 
-const read=name=>readFileSync("public/data/"+name,"utf8");
+const read=name=>readFileSync("asset-pack/data/"+name,"utf8");
 const data=name=>JSON.parse(read(name+".json"));
 const manifest=data("manifest");
 const rates=[30,60,90,120,144,165,240];
@@ -75,7 +75,7 @@ for (const [pc,ops] of Object.entries(eyes.visuals)) {
 }
 
 const cells=manifest.animations["煙"].frames.flatMap(f=>Array(f[6]).fill(f.slice(0,2).join()));
-for (const [id,slot,cue,duration,hold] of [["3013",82,87,2100,2000],["3905",1108,1113,1600,1500]]) {
+for (const [id,slot,cue,duration,hold] of [["3013",82,87,2100,120],["3905",1108,1113,1600,90]]) {
   const program=data("scenario/"+id);
   const script=read("scripts/root/"+id+".txt");
   const live=restoreLayers(program,slot);
@@ -121,7 +121,7 @@ for (const [id,slot,cue,duration,hold] of [["3013",82,87,2100,2000],["3905",1108
         samples++;
         if (skip && ms>=500) {stage.finishTransition(r);break;}
       }
-      assert.deepEqual(r.step(true),{kind:"wait",ms:hold});
+      assert.deepEqual(r.step(true),{kind:"wait",ms:hold*20,updates:hold,interruptible:true});
       stage.draw(ctx,r,manifest,"root",true,now);
       assert.equal(ctx.smoke,undefined);
       assert.equal(ctx.front,255);

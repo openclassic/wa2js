@@ -117,8 +117,8 @@ try {
     await page.waitForFunction(() => window.__wa2?.scene==="2501");
     if (mobile) {
       const scene = "5000";
-      const program = JSON.parse(readFileSync("public/data/scenario/5000.json", "utf8"));
-      const tokens = readFileSync("public/data/scripts/root/5000.txt", "utf8").split(",");
+      const program = JSON.parse(readFileSync("asset-pack/data/scenario/5000.json", "utf8"));
+      const tokens = readFileSync("asset-pack/data/scripts/root/5000.txt", "utf8").split(",");
       // Stress the largest individual paragraph. The rest of this page
       // should not become readable before its authored click stops.
       const {idx,paragraph}=program.ops.flatMap((o,idx)=>o.t==="line"?
@@ -143,8 +143,8 @@ try {
       await page.waitForFunction(({idx,paragraph}) => window.__wa2.idx !== idx ||
         window.__wa2.paragraph===paragraph+1, {idx,paragraph});
       for (const [scene, tag] of [["1001", "<R机场|这里>"], ["2516", "<F28"]]) {
-        const script = readFileSync("public/data/scripts/root/" + scene + ".txt", "utf8").split(",");
-        const commands = JSON.parse(readFileSync("public/data/scenario/" + scene + ".json", "utf8")).ops;
+        const script = readFileSync("asset-pack/data/scripts/root/" + scene + ".txt", "utf8").split(",");
+        const commands = JSON.parse(readFileSync("asset-pack/data/scenario/" + scene + ".json", "utf8")).ops;
         const idx = commands.findIndex(o => o.t === "line" && script[o.token].includes(tag));
         assert(idx >= 0);
         await page.evaluate(blob => localStorage.setItem("wa2.save.auto", JSON.stringify(blob)),

@@ -6,13 +6,13 @@
   "audio": {
     "format": "opus",
     "voice": {
-      "bitrate": "16k",
+      "bitrate": "32k",
       "application": "audio",
       "channels": 1,
       "compressionLevel": 10
     },
     "bgm": {
-      "bitrate": "64k",
+      "bitrate": "128k",
       "application": "audio",
       "compressionLevel": 10
     },

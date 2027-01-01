@@ -1,4 +1,12 @@
+export type ScriptLocale = "ja" | "zh";
+export function scriptLocale(m:Pick<Manifest,"lang"|"locales">,wanted?:ScriptLocale):ScriptLocale {
+  if(wanted && m.locales?.[wanted])return wanted;
+  if(m.lang && m.locales?.[m.lang])return m.lang;
+  return m.locales?.zh?"zh":m.locales?.ja?"ja":m.lang??"zh";
+}
 export interface Manifest {
+  lang?: ScriptLocale;
+  locales?: Partial<Record<ScriptLocale, string>>;
   entryPlates?:Record<string,string | [normal:string|null,reduced:string|null]>;
   losslessPlates?:string[];
   entryPreviews?:string[];

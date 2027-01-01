@@ -5,7 +5,7 @@ import { maskName } from "../src/engine/core/mask.ts";
 import { interludeAssets } from "../src/engine/core/interludeScript.ts";
 import { weatherSheets, rainSheet } from "../src/engine/core/weather.ts";
 
-const data = key => JSON.parse(readFileSync("public/data/" + key + ".json","utf8"));
+const data = key => JSON.parse(readFileSync("asset-pack/data/" + key + ".json","utf8"));
 const m = data("manifest");
 const ids = m.scripts.root.filter(scene => /^[1235]/.test(scene));
 const counts = {}, curves = {}, archives = {}, interludes = {};
@@ -83,7 +83,7 @@ for (const scene of ids) {
       if(["goto","return","end"].includes(op.t)) break;
     }
   }
-  const tokens = readFileSync("public/data/scripts/root/"+scene+".txt","utf8").split(",");
+  const tokens = readFileSync("asset-pack/data/scripts/root/"+scene+".txt","utf8").split(",");
   const effect = (r,at) => {
     if (r?.ev==="weather" && r.set) {
       for (const name of weatherSheets(r.kind)) reference(scene,at,"weather",[name]);
@@ -135,7 +135,7 @@ for (const kind of ["bgs","sprites"]) {
       const path = "assets/"+kind+"/"+archive+"/"+name+".png";
       if (indexed.has(path)) errors.push({path,reason:"duplicate catalog entry"});
       indexed.add(path);
-      const reason = checkPng("public/"+path);
+      const reason = checkPng("asset-pack/"+path);
       if (reason) physical.push({path,reason,referenced:requested.has(path)});
     }
   }

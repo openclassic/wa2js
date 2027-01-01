@@ -70,7 +70,7 @@ async function check({urls}) {
       try {
         const data=await readFile("dist/"+url);
         files.add(url);
-        assert(data.equals(await readFile("public/"+url)),"changed recording");
+        assert(data.equals(await readFile("asset-pack/"+url)),"changed recording");
         const raw=data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength);
         const seconds=voiceDuration(raw);
         assert(seconds,"invalid Ogg pages");

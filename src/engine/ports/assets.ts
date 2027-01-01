@@ -1,6 +1,7 @@
 import type { Manifest } from "../core/media.ts";
 import type { Scenario } from "../core/flow.ts";
 
+export class MissingManifest extends Error {}
 export interface ManifestPort {
   loadManifest(): Promise<Manifest>;
 }
@@ -14,6 +15,7 @@ export interface ScenarioPort<S extends Cancellation = Cancellation> {
   prefetch(timeoutMs: number): { signal: S; abort(): void; finish(): void };
 }
 export interface ValidationPort {
+  locales?: Manifest["locales"];
   readProgram(path: string): Promise<Scenario>;
   readScript(path: string): Promise<string>;
   cancel(): void;

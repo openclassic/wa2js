@@ -7,7 +7,22 @@ type Reader = Pick<GameSession, "loading" | "movie" | "panel" | "hidden" | "choi
 
 /** Physical key bindings, including native focus and non-selecting paging guards. */
 export function bindGameKeys(reader: Reader, dispatch: (action: GameAction) => void) {
+  // A held advance can span the transition into a choice. Cancel native
+  // button activation on both edges, including repeats and layout-specific keys.
+  function guardSpace(e: KeyboardEvent) {
+    if (
+      (e.key === " " || e.code === "Space") &&
+      reader.choices.length &&
+      !reader.hidden &&
+      !reader.panel &&
+      !document.querySelector(".overlay, dialog[open]")
+    ) {
+      e.preventDefault();
+      return true;
+    }
+  }
   function onKey(e: KeyboardEvent) {
+    if (guardSpace(e)) return;
     if (
       document.querySelector("dialog[open]") ||
       e.repeat ||
@@ -43,5 +58,9 @@ export function bindGameKeys(reader: Reader, dispatch: (action: GameAction) => v
     dispatch(action);
   }
   window.addEventListener("keydown", onKey);
-  return () => window.removeEventListener("keydown", onKey);
+  window.addEventListener("keyup", guardSpace);
+  return () => {
+    window.removeEventListener("keydown", onKey);
+    window.removeEventListener("keyup", guardSpace);
+  };
 }

@@ -6,14 +6,14 @@ import { calendarFace, digits, weekdays, calendarPose } from "../src/engine/core
 import { Runner } from "../src/engine/core/runner.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 
-const read=key=>JSON.parse(readFileSync("public/data/"+key+".json","utf8"));
+const read=key=>JSON.parse(readFileSync("asset-pack/data/"+key+".json","utf8"));
 const cards=[], manifest=read("manifest");
 for (const scene of manifest.scripts.root) {
   const p=read("scenario/"+scene);
   for (const [idx,op] of p.ops.entries()) {
     if (op.rec?.ev!=="cal") continue;
     const r=new Runner();
-    r.load(scene,readFileSync("public/data/scripts/root/"+scene+".txt","utf8"),p,newRoute(),idx);
+    r.load(scene,readFileSync("asset-pack/data/scripts/root/"+scene+".txt","utf8"),p,newRoute(),idx);
     let wait;
     for(let i=0;i<10 && !r.pendingCal;i++){
       const step=r.step(true);
@@ -62,7 +62,7 @@ const sheets=new Map([
   [digits,[472,48]], [weekdays,[728,32]],
 ]);
 for(const [file,expected] of sheets){
-  const png=readFileSync("public/"+file);
+  const png=readFileSync("asset-pack/"+file);
   assert.deepEqual(atlasSize(png),expected);
   assert(manifest.bgs.root.includes(file.split("/").at(-1).split(".")[0]));
 }
@@ -91,7 +91,7 @@ if (process.argv.includes("--browser")) {
       if(!file) return route.fulfill({contentType:"text/html",body:'<!doctype html><div class="stage"></div>'});
       if(!sheets.has(file)) return route.abort();
       requested.add(file);
-      return route.fulfill({path:"public/"+file,contentType:"image/png"});
+      return route.fulfill({path:"asset-pack/"+file,contentType:"image/png"});
     });
     await page.goto("https://calendar.test/");
     await page.addStyleTag({path:"src/views/vue/styles/styles.css"});

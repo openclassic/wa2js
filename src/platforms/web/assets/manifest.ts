@@ -1,10 +1,12 @@
 /** Manifest lookup helpers: scope + file resolution for web assets. */
+import { MissingManifest } from "../../../engine/ports/assets.ts";
 import { configurePlates } from "../renderer/imageCache.ts";
 import { observeStartup } from "./network.ts";
 import type { Manifest } from "../../../engine/core/media.ts";
 export * from "../../../engine/data/manifest.ts";
 
 let cached: Manifest | null = null;
+export const scriptBanks = () => cached?.locales;
 
 // The same digest is required when playing a scene and validating a saved cursor.
 export function fetchData(
@@ -25,9 +27,11 @@ export async function loadManifest(): Promise<Manifest> {
   let data;
   try {
     const response = await fetch("data/manifest.json", { cache: "no-cache", signal: controller.signal });
+    if (response.status === 404) throw new MissingManifest("Missing game data");
     if (!response.ok) throw new Error();
     data = await response.json();
-  } catch {
+  } catch (error) {
+    if (error instanceof MissingManifest) throw error;
     throw new Error("资源清单加载失败，请检查网络后重试");
   } finally {
     clearTimeout(timeout);

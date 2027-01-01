@@ -12,7 +12,7 @@ try {
   const page=await browser.newPage({viewport:{width:1280,height:720}});
   page.setDefaultTimeout(10000);
   const script="scripts/root/2003.txt";
-  const tokens=readFileSync("public/data/"+script,"utf8").split(",");
+  const tokens=readFileSync("asset-pack/data/"+script,"utf8").split(",");
   tokens[5]="前<R東京都内|とうきょうとない>後"+ "春夏秋冬".repeat(35);
   const body=tokens.join(",");
   await page.route("**/data/"+script,r=>r.fulfill({body,contentType:"text/plain"}));

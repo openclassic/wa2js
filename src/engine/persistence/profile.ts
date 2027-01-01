@@ -61,6 +61,7 @@ function settings(s: unknown) {
   };
   for (const [key, value] of Object.entries(s)) {
     if (key === "skipUnread" || key === "timedDialogue") check(typeof value === "boolean");
+    else if (key === "locale") check(value === "ja" || value === "zh");
     else if (key === "voiceMix") check(validMix(value));
     else if (key === "fontFamily") check(value === "serif" || value === "sans");
     else if (key === "windowStyle" || key === "style") {

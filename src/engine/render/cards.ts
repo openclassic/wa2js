@@ -17,16 +17,18 @@ export class InterludePlan {
   private readonly snow?: WeatherField;
   private elapsed = 0;
   private snowTime = 0;
+  private cardTick?: number;
   private sounded = false;
   constructor(label: number, manifest: Manifest, scope: string, seed = 1) {
     this.plan = interludePlan(label);
     this.urls = cardFiles(label, manifest, scope);
-    if (this.plan.weather) this.snow = new WeatherField(this.plan.weather, true, manifest, scope, seed);
+    if (this.plan.weather) this.snow = new WeatherField(this.plan.weather, true, manifest, scope, seed, true);
   }
 
-  advance(ms: number) {
+  advance(ms: number, cardTick?: number) {
+    this.cardTick = cardTick;
     this.elapsed += ms;
-    if (!this.sounded && this.elapsed >= this.plan.soundAt * frameMs) {
+    if (!this.sounded && this.elapsed + 1e-7 >= this.plan.soundAt * frameMs) {
       this.sounded = true;
       return this.plan.sound;
     }
@@ -43,14 +45,14 @@ export class InterludePlan {
       fill(p.kind === "logo" && p.enter.from === 255 ? "#fefefe" : "#000");
       return out;
     }
-    const frame = this.elapsed / frameMs;
+    const frame = this.cardTick !== undefined && p.kind === "sky" ? this.cardTick : this.elapsed / frameMs;
     const place = (i: number, x: number, y: number, alpha: number, w?: number, h?: number) => {
       const img = images[i];
       if (!img?.width || alpha <= 0) return;
 
       out.push({ op: "image", tex: img, alpha, dst: [x, y, w ?? img.width, h ?? img.height] });
     };
-    const ticks = Math.max(0, frame - p.snowAt);
+    const ticks = Math.max(0, (this.cardTick ?? frame) - p.snowAt);
     const dt = ticks - this.snowTime;
     this.snowTime = ticks;
 
@@ -77,8 +79,10 @@ export class InterludePlan {
         });
       }
     } else if (frame >= p.start && frame < p.fadeAt + p.fadeFrames) {
-      const phase = (frame - p.wipeAt) / p.wipeFrames;
-      if (phase < 1) place(0, 0, 0, p.enter ? 1 : opacity((frame - p.start) / 120));
+      // The B updater draws its first step on dispatch. In code 1
+      // the render target and the final composite both apply alpha.
+      const phase = (frame - p.wipeAt + 1) / p.wipeFrames;
+      if (phase < 1) place(0, 0, 0, p.enter ? 1 : opacity((frame - p.start + 1) / 120) ** 2);
       const second = images[1];
 
       if (phase >= 1 && second) out.push({ op: "image", tex: second, dst: [0, 0], alpha: 1 });
@@ -97,7 +101,7 @@ export class InterludePlan {
       }
       this.snow?.above(out, lookup, dt, false);
       if (p.enter) out.push({ op: "exposure", rgb: exposureRGB(p.enter, this.elapsed - p.start * frameMs) });
-      if (frame >= p.fadeAt) fill("black", opacity((frame - p.fadeAt) / p.fadeFrames));
+      if (frame >= p.fadeAt) fill("black", opacity((frame - p.fadeAt + 1) / p.fadeFrames) ** 2);
     }
     return out;
   }

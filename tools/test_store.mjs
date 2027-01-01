@@ -12,8 +12,8 @@ Object.defineProperty(globalThis, "localStorage", { value: {
     data.set(key, value);
   },
 }});
-const scenes = JSON.parse(readFileSync("public/data/manifest.json")).scripts.root;
-const program = JSON.parse(readFileSync("public/data/scenario/2003.json"));
+const scenes = JSON.parse(readFileSync("asset-pack/data/manifest.json")).scripts.root;
+const program = JSON.parse(readFileSync("asset-pack/data/scenario/2003.json"));
 const lines = program.ops.flatMap((op,i)=>op.t==="line"?[i]:[]);
 const checkpoint = program.ops.findIndex(op=>op.t==="choice");
 const at = idx=>({
@@ -58,13 +58,13 @@ smoke.layerTimes=[{slot:0,age:1751,from:0,fadeMs:251}];
 const novel=dataFor("5000",49);
 novel.readOffset=15;
 function dataFor(scene,idx) {
-  const p=JSON.parse(readFileSync("public/data/scenario/"+scene+".json","utf8"));
+  const p=JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json","utf8"));
   return {version:1,scene,idx,scope:"root",route:newRoute(),cursor:cursorAt(p.ops[idx]),sprites:{},
     at:"",label:"",filter:null,bg:null,speaker:0};
 }
-const localScenes=new Map(["3013","5000"].map(id=>[id,JSON.parse(readFileSync("public/data/scenario/"+id+".json","utf8"))]));
+const localScenes=new Map(["3013","5000"].map(id=>[id,JSON.parse(readFileSync("asset-pack/data/scenario/"+id+".json","utf8"))]));
 const textPath="data/scripts/root/5000.txt";
-const scripts=new Map([[textPath,readFileSync("public/"+textPath,"utf8").split(",")]]);
+const scripts=new Map([[textPath,readFileSync("asset-pack/"+textPath,"utf8").split(",")]]);
 const restore=b=>importSave(exportSave(b),scenes,localScenes,scripts);
 assert.deepEqual(await restore(smoke),smoke);
 assert.deepEqual(await restore(novel),novel);

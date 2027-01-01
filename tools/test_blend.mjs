@@ -60,10 +60,10 @@ console.log("Blend factor pairs and inverse cache OK");
 if (process.argv.includes("--browser")) {
   // Decode only the isolated smoke, light and mask textures. Do not load a
   // scene or any character art. Compare byte values, with no screenshots.
-  const m=JSON.parse(readFileSync("public/data/manifest.json"));
+  const m=JSON.parse(readFileSync("asset-pack/data/manifest.json"));
   const textures=[];
   for (const [name,mode] of [["煙",4],["湯煙",4],["ライブシーン",3],["スポットライト",3],["f0040",6]]) {
-    const path="public/"+decodeURIComponent(bgUrl(m,"root",name));
+    const path="asset-pack/"+decodeURIComponent(bgUrl(m,"root",name));
     const uri="data:image/png;base64,"+readFileSync(path).toString("base64");
     textures.push({name,mode,uri,frames:m.animations[name]?.frames??[[0,0,1280,720]]});
   }

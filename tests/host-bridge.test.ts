@@ -67,10 +67,10 @@ beforeEach(() => {
   Object.defineProperty(globalThis, "sessionStorage", { value: ss, configurable: true, writable: true });
   gameFlags(); // synchronize store.ts flag session cache with fresh test storage
 
-  // Serve public/data/* for profile importSave schema verification.
+  // Serve asset-pack/data/* for profile importSave schema verification.
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const rel = String(input).replace(/^\/+/, "");
-    const text = readFileSync(`public/${rel}`, "utf8");
+    const text = readFileSync(`asset-pack/${rel}`, "utf8");
     return new Response(text, { status: 200 });
   }) as typeof fetch;
 });

@@ -1,3 +1,4 @@
+import { resolvePackFile } from "./files.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, normalize } from "node:path";
 import { calendarFiles } from "../../src/engine/core/calendar.ts";
@@ -43,7 +44,8 @@ export function collectReachableAssets(
   manifest: Manifest,
   options: { drop480p?: boolean } = {},
 ): ReachabilityResult {
-  const allPublicFiles = walkRelFiles(publicDir);
+  const allPublicFiles = ["data", "assets", "manual"].flatMap(dir => walkRelFiles(publicDir, dir));
+  for (const file of allPublicFiles) resolvePackFile(publicDir, file);
   const publicSet = new Set(allPublicFiles);
   const reachable = new Set<string>();
 
@@ -104,6 +106,8 @@ export function collectReachableAssets(
     "assets/bgs/root/calender_01.png",
     "assets/bgs/root/calender_10.png",
     "assets/bgs/root/calender_11.png",
+    "assets/bgs/root/page_01.png",
+    "assets/bgs/root/page_02.png",
   ]) {
     add(uiPath);
   }

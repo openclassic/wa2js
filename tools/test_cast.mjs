@@ -5,9 +5,9 @@ import {Runner} from "../src/engine/core/runner.ts";
 import {restoreCast,restoredPlate} from "../src/engine/core/cast.ts";
 import {characterCenter} from "../src/platforms/web/renderer/canvasStage.ts";
 import {cursorAt,isSave,importSave,exportSave} from "../src/platforms/web/runtime.ts";
-const json=s=>JSON.parse(readFileSync("public/data/"+s+".json"));
+const json=s=>JSON.parse(readFileSync("asset-pack/data/"+s+".json"));
 const read=id=>json("scenario/"+id);
-const script=id=>readFileSync("public/data/scripts/root/"+id+".txt","utf8");
+const script=id=>readFileSync("asset-pack/data/scripts/root/"+id+".txt","utf8");
 const scenes=json("manifest").scripts.root;
 const make=(scene,pc,p=read(scene))=>{
   const r=new Runner();

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { GameSession } from "../src/engine/core/session.ts";
 
-const read=path=>readFileSync(`public/data/${path}`,"utf8");
+const read=path=>readFileSync(`asset-pack/data/${path}`,"utf8");
 const manifest=JSON.parse(read("manifest.json"));
 const loadScene=id=>({id,txt:read(`scripts/root/${id}.txt`),program:JSON.parse(read(`scenario/${id}.json`))});
 const create=(ports={},settings={})=>new GameSession(
@@ -16,12 +16,12 @@ const send=type=>game.dispatch({type});
 await game.start("1001");
 assert.equal(game.getSnapshot().wait.step.plate,true);
 game.tick(17);
-game.tick(1999);
+game.tick(2399);
 assert.equal(game.getSnapshot().movie,null);
 game.tick(1);
 assert.equal(game.getSnapshot().movie[0],manifest.movies.ic010);
 send("movieEnded");
-game.tick(3100);
+game.tick(3300);
 const opening=game.getSnapshot();
 assert.equal(opening.line.text,"「啊…」");
 assert.ok(opening.reveal>0 && opening.reveal<opening.line.textLen);
@@ -149,7 +149,7 @@ for (const mode of [{type:"reducedMotion",enabled:true},{type:"toggleSkip"}]) {
 }
 
 // The music clock runs in menus. Only the time after its absolute deadline
-// counts towards the next (relative) 100 ms wait, even if already overdue.
+// counts towards the next (relative) six-update wait, even if already overdue.
 for (const paused of [975,1100]) {
   const sync=create({loadScene:id=>scene(id,[line],{0:[
     {ev:"clock"},{ev:"sync",ms:1000},{ev:"timedWait",frames:6},
@@ -158,8 +158,8 @@ for (const paused of [975,1100]) {
   sync.dispatch({type:"openPanel",panel:"menu"});
   sync.tick(paused);
   sync.dispatch({type:"closePanel"});
-  sync.tick(Math.max(0,1000-paused)+99);
-  assert.equal(sync.getSnapshot().wait.elapsed,99);
+  sync.tick(Math.max(0,1000-paused)+119);
+  assert.equal(sync.getSnapshot().wait.elapsed,119);
   sync.tick(1);
   assert.equal(sync.getSnapshot().line.text,"dialogue");
 }

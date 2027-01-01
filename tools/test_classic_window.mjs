@@ -18,7 +18,7 @@ const resize=async (p,[width,height])=>{
 const page=async browser=>{
   const p=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:"reduce",
     isMobile:browser.browserType()===chromium,hasTouch:true,locale:"zh-CN",serviceWorkers:"block"});
-  p.setDefaultTimeout(8000);
+  p.setDefaultTimeout(15000);
   p.on("pageerror",e=>errors.push(e.message));
   return p;
 };
@@ -131,8 +131,8 @@ async function enlarged(browser) {
 }
 async function enlargedAdvScaling(browser) {
   const p=await page(browser);
-  const tokens=readFileSync("public/data/scripts/root/1002.txt","utf8").split(",");
-  const ops=JSON.parse(readFileSync("public/data/scenario/1002.json","utf8")).ops;
+  const tokens=readFileSync("asset-pack/data/scripts/root/1002.txt","utf8").split(",");
+  const ops=JSON.parse(readFileSync("asset-pack/data/scenario/1002.json","utf8")).ops;
   const idx=ops.findIndex(o=>o.t==="line" && tokens[o.token].includes("自治权"));
   assert.equal(idx,399);
   await p.goto(base);

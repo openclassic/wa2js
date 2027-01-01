@@ -9,8 +9,8 @@ async function reader(id: string, ports: Partial<SessionPorts> = {}) {
   await game.start(id);
   return game;
 }
-function press(game: GameSession, command: Command) {
-  const action = gamepadAction(game, command);
+function press(game: GameSession, command: Command, pad = {}) {
+  const action = gamepadAction(game, command, pad);
   if (!action) throw new Error(`No reader action for ${command}`);
   game.dispatch(action);
 }
@@ -85,15 +85,17 @@ test("auto cadence stops at a choice; gamepad selects script values, including s
   expect(game.choices.map((c) => c.value)).toEqual([1, 2]);
   // Rewind restores the instant the prompt appeared, not time spent on it.
   const prompt = game.currentStop;
-  press(game, "down");
+  const pad = {};
+  press(game, "down", pad);
   expect(game.selected).toBe(1);
   const selected = game.choices[1];
-  press(game, "confirm");
+  press(game, "confirm", pad);
   expect(game.runner!.route.g[14]).toBe(2);
   expect(game.line?.speaker).toBe("千晶");
   expect(game.log[game.log.length - 2].text).toBe(`▶ ${selected.text}`);
   press(game, "pageUp");
   expect(game.captureSave()).toEqual(prompt);
+  expect(gamepadAction(game, "confirm", pad)).toBeUndefined();
 
   const fresh = await reader("2003", { flags: () => [0] });
   fresh.settings.skipUnread = true;
@@ -103,7 +105,9 @@ test("auto cadence stops at a choice; gamepad selects script values, including s
   expect(fresh.choices.map((c) => c.value)).toEqual([2]);
   fresh.dispatch({ type: "choose", value: 1 });
   expect(fresh.rows).toHaveLength(2);
-  press(fresh, "confirm");
+  expect(gamepadAction(fresh, "confirm", pad)).toBeUndefined();
+  press(fresh, "down", pad);
+  press(fresh, "confirm", pad);
   expect(fresh.runner!.route.g[14]).toBe(2);
 });
 

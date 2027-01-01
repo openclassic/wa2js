@@ -8,7 +8,7 @@ import {WeatherField} from "../src/platforms/web/renderer/weatherField.ts";
 import {packHistory} from "../src/engine/core/rewind.ts";
 import {previewFast} from "./preview_fast.mjs";
 
-const read=path=>JSON.parse(readFileSync("public/data/"+path+".json"));
+const read=path=>JSON.parse(readFileSync("asset-pack/data/"+path+".json"));
 const m=read("manifest");
 function stop(snow){
   const scene=snow?"2411":"5003",idx=snow?3747:253;

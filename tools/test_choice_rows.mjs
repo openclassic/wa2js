@@ -33,7 +33,7 @@ for (const engine of process.argv.includes("--all")?[chromium,firefox,webkit]:[c
     await p.goto(base+"?title=1",{waitUntil:"domcontentloaded"});
     let serial=0;
     async function open(scene,g={},flags=[],group=0) {
-      const ops=JSON.parse(readFileSync("public/data/scenario/"+scene+".json")).ops;
+      const ops=JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json")).ops;
       const idx=ops.flatMap((op,i)=>op.t==="choice"?[i]:[])[group];
       const route=newRoute(flags);
       Object.assign(route.g,g);

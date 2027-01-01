@@ -82,6 +82,7 @@ export function referenceHost(read: (path: string) => string, durable = memory()
       },
     },
     () => ({
+      locales: manifest.locales,
       readProgram: async (path) => JSON.parse(asset(path)),
       readScript: async (path) => asset(path),
       cancel: noop,

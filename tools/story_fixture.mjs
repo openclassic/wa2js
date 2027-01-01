@@ -15,7 +15,7 @@ export async function platePaths(base) {
 // Start on the line just before the selected prompt or ending. The former
 // short click loops no longer reach them after restoring the full scripts.
 export async function beforeStop(page, scene="2019", choice=0) {
-  const {ops}=JSON.parse(readFileSync(new URL("../public/data/scenario/"+scene+".json",import.meta.url)));
+  const {ops}=JSON.parse(readFileSync(new URL("../asset-pack/data/scenario/"+scene+".json",import.meta.url)));
   const stop=choice<0 ? ops.length : ops.map((op,i)=>op.t==="choice"?i:null).filter(i=>i!==null)[choice];
   const idx=ops.slice(0,stop).findLastIndex(op=>op.t==="line");
   if (idx<0 || stop==null) throw new Error("Missing stop in "+scene);

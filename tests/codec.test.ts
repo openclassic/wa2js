@@ -129,7 +129,7 @@ describe("detectOggCodec & voiceDuration", () => {
     expect(detectOggCodec(makeFakeRiff())).toBe("other");
     expect(detectOggCodec(new ArrayBuffer(8))).toBe("other");
 
-    const realVoice = readFileSync("public/assets/audio/voice/root/v00727.ogg");
+    const realVoice = readFileSync("asset-pack/assets/audio/voice/root/v00727.ogg");
     const realAb = realVoice.buffer.slice(realVoice.byteOffset, realVoice.byteOffset + realVoice.byteLength);
     expect(["opus", "vorbis"]).toContain(detectOggCodec(realAb));
     expect(voiceDuration(realAb)).toBeGreaterThan(0.5);

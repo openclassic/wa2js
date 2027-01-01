@@ -1,8 +1,9 @@
+import {integer,type BinaryOp} from "./lscr.ts";
 import type { Runner } from "./runner.ts";
 
 /** Postfix LSCR expressions are converted to trees during extraction. */
 export type Expr = number | ["pick"] | ["g" | "flag", number] |
-  ["eq" | "lt" | "gt" | "ge" | "or" | "add", Expr, Expr];
+  ["neg"|"not",Expr] | [BinaryOp, Expr, Expr];
 
 export interface Route {
   /** An early Coda preview must not mark a normal playthrough as cleared. */
@@ -25,12 +26,9 @@ export function evaluate(x: Expr, state: Route): number {
     case "pick": return state.pick;
     case "g": return state.g[x[1]] ?? 0;
     case "flag": return +state.flags.includes(x[1]);
-    case "eq": return +(evaluate(x[1], state) === evaluate(x[2], state));
-    case "lt": return +(evaluate(x[1], state) < evaluate(x[2], state));
-    case "gt": return +(evaluate(x[1], state) > evaluate(x[2], state));
-    case "ge": return +(evaluate(x[1], state) >= evaluate(x[2], state));
-    case "or": return +(!!evaluate(x[1], state) || !!evaluate(x[2], state));
-    case "add": return evaluate(x[1], state) + evaluate(x[2], state);
+    case "neg":return -evaluate(x[1],state)|0;
+    case "not":return +!evaluate(x[1],state);
+    default:return integer(x[0],evaluate(x[1],state),evaluate(x[2],state));
   }
 }
 
@@ -57,6 +55,7 @@ export interface Scenario {
   ops: Instruction[];
   inserted?: number[];
   deadlines?: Record<number, number>;
+  demoDelays?: Record<number,number>;
   demoLines?: number[];
   skipBranches?: number[];
   pages?: Record<number, {novel:boolean; before:number[]}>;

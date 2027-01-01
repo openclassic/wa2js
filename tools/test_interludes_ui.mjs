@@ -1,3 +1,5 @@
+import { presentationPollMs } from "../src/engine/core/native.ts";
+const tickMs=2*presentationPollMs;
 import {chromium} from "playwright-core";
 import assert from "node:assert/strict";
 import {beforeStop} from "./story_fixture.mjs";
@@ -22,7 +24,7 @@ try {
       const result=draw.call(this,img,...args);
       if (img.src?.includes("/catch_")) window.logos.add(img.src.split("/").pop());
       if (img.src?.endsWith("/catch_WA2.png")) window.logoBottom.push(args[1]+args[3]);
-      if (img.src?.endsWith("/weather.png")) window.sky.snow++;
+      if ((window.sky.first || window.logos.size) && img.src?.endsWith("/weather.png")) window.sky.snow++;
       // Count only a completed F0078 -> clipped sky -> stage draw. The
       // two halves use complementary alpha and normal alpha respectively.
       if (img.src?.endsWith("/f0078.png")) {
@@ -79,7 +81,7 @@ try {
   // script clock must continue independently while the sky remains gated.
   for (const [scene,idx] of [["1002",345],["1010_030",2014]]) {
     const snow=scene==="1010_030";
-    const program=JSON.parse(readFileSync("public/data/scenario/"+scene+".json"));
+    const program=JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json"));
     const blob={scene,idx,scope:"root",route:newRoute(),version:1,at:"",label:"sky",
       cursor:cursorAt(program.ops[idx]),sprites:{},bg:null,filter:null,positions:{}};
     assert(isSave(blob));
@@ -99,8 +101,8 @@ try {
       const requested=p.waitForRequest(maskPath);
       await p.waitForFunction(()=>window.__wa2.reveal>=window.__wa2.textLen);
       // Both scenes lead into the card with a separate 120-tick WAIT.
-      started=await p.evaluate(()=>performance.now()+2000);
-      const start=performance.now()+2000;
+      started=await p.evaluate(()=>performance.now())+120*tickMs;
+      const start=performance.now()+120*tickMs;
       await p.keyboard.press("Space");
       await requested;
       await p.waitForTimeout(600);
@@ -114,7 +116,7 @@ try {
     assert.equal(state.mask,1);
     assert(state.early>0,"first half of sky wipe missing");
     assert.equal(state.snow>0,snow);
-    const expected=(snow?167:162)*1000/60;
+    const expected=(snow?167:162)*tickMs;
     assert(state.first-started>=550,"sky displayed before delayed texture was available");
     assert(state.second-started>=expected-75 && state.second-started<expected+450,
       "sky wipe drifted relative to the script: "+(state.second-started));
@@ -124,7 +126,7 @@ try {
     const ms=await p.evaluate(start=>performance.now()-start,started);
     if(!snow) {
       assert(await p.evaluate(()=>window.sky.late>0),"second half of sky wipe missing");
-      assert(ms>10350 && ms<11000,"unexpected 630-tick sky duration "+ms);
+      assert(ms>630*tickMs-150 && ms<630*tickMs+500,"unexpected 630-tick sky duration "+ms);
     }
     console.log(scene,"delayed mask, independent SE and snow passed, ms from cue",Math.round(ms),snow?"tap":"full");
     p.off("request",requests);

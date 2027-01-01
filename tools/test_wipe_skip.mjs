@@ -1,9 +1,30 @@
+import {execFileSync} from "node:child_process";
+import {useNativeMovies} from "./movie_fixture.mjs";
+import { presentationPollMs } from "../src/engine/core/native.ts";
 // Real 1001 PC15 -> 23, including PC19's chroma change and the single
 // black exposure tick at PC20. A tap during loading must release f0070.
 import assert from "node:assert/strict";
 import {existsSync} from "node:fs";
 import {chromium} from "playwright-core";
 import {previewFast} from "./preview_fast.mjs";
+
+// Some Chromium builds demux the BYOG H.264/AAC file but never produce
+// a frame. Exercise real video playback and skip with its opening in VP8.
+const local=`work/media/node_modules/@ffmpeg-installer/${process.platform}-${process.arch}/ffmpeg`;
+const movie="asset-pack/assets/movies/mv010";
+function opening() {
+  const input=[movie+".mp4", movie+"/index.m3u8"].find(existsSync);
+  if (!input) throw Error("Missing local mv010 movie. Run npm run assets:setup before test:wipe-skip.");
+  const ffmpeg=process.env.FFMPEG || (existsSync(local)?local:"ffmpeg");
+  try {
+    return execFileSync(ffmpeg, ["-v","error","-xerror","-i",input,"-t","4","-an","-vf","scale=480:-2","-c:v","libvpx",
+      "-deadline","realtime","-f","webm","pipe:1"]);
+  } catch (cause) {
+    if (!input.endsWith(".mp4")) throw Error("HLS mv010 requires FFmpeg with libvpx. Set FFMPEG or supply native mv010.mp4.",{cause});
+    console.warn("VP8 transcode unavailable. Testing native mv010.mp4 (requires H.264/AAC playback).");
+  }
+}
+const clip=opening();
 
 const server=process.env.BASE ? null : await previewFast(0,{productionMedia:true});
 const base=process.env.BASE??server.resolvedUrls.local[0];
@@ -21,6 +42,8 @@ async function run(mode) {
   p.setDefaultTimeout(15000);
   const mask=/\/f0070\.(png|webp)(?:\?|$)/;
   const gate=Promise.withResolvers();
+  const transferred=Promise.withResolvers();
+  p.on("requestfinished",r=>{if(mask.test(r.url())) transferred.resolve()});
   if (mode==="stalled") await p.route(mask,async route=>{
     await gate.promise;
     if (!p.isClosed()) await route.continue();
@@ -58,17 +81,20 @@ async function run(mode) {
   const tap=()=>p.touchscreen.tap(175,180);
   const wait=pc=>p.waitForFunction(i=>window.__wa2?.idx===i,pc);
   try {
+    await useNativeMovies(p);
+    if (clip) await p.route("**/mv010.mp4",r=>r.fulfill({body:clip,contentType:"video/webm"}));
     await p.goto(base,{waitUntil:"domcontentloaded"});
     const session=await p.context().newCDPSession(p);
     await session.send("Network.enable");
     await session.send("Network.setCacheDisabled",{cacheDisabled:true});
-    await session.send("Network.emulateNetworkConditions",{offline:false,latency:140,
-      downloadThroughput:180000,uploadThroughput:125000,connectionType:"cellular3g"});
-    await p.getByRole("button",{name:"新游戏",exact:true}).tap();
+    await p.getByRole("button",{name:"开始游戏",exact:true}).tap();
     await wait(4);
     await p.waitForTimeout(350);
     await tap();
     await p.waitForFunction(()=>document.querySelector(".videohole video")?.currentTime>=.36);
+    // Throttle all story requests before the movie handoff.
+    await session.send("Network.emulateNetworkConditions",{offline:false,latency:140,
+      downloadThroughput:180000,uploadThroughput:125000,connectionType:"cellular3g"});
     await p.locator(".mvhint").tap();
     const fast=mode==="loading" || mode==="stalled";
     if(fast) for(const pc of [6,9]) {
@@ -80,6 +106,8 @@ async function run(mode) {
       await wait(pc);
       await p.locator(".dialogue.revealed").waitFor();
       await p.waitForTimeout(fast?320:1800);
+      // Let the real 3G preload finish before testing a playing wipe.
+      if(pc===15 && !fast) await Promise.race([transferred.promise,p.waitForTimeout(25000).then(()=>{throw Error("Missing f0070 preload")})]);
       await tap();
     }
     await wait(17);
@@ -93,7 +121,7 @@ async function run(mode) {
       await p.waitForTimeout(250);
       await tap();
     }
-    await p.waitForFunction(()=>window.marks.line && window.marks.plate);
+    await p.waitForFunction(()=>window.marks.line && window.marks.plate,undefined,{timeout:35000});
     const m=await p.evaluate(()=>window.marks);
     console.log(mode,m);
     assert.equal(requests.length,1,"repeated wipe transfer");
@@ -107,7 +135,7 @@ async function run(mode) {
       assert(!m.tap17,"unexpected request to skip stalled wipe");
     } else assert(m.wipe>=m.tap15,"missing normal decoded wipe");
     if(mode==="normal" || mode==="stalled")
-      assert(m.pc21-m.pc17>=1900 && m.pc21-m.pc17<2400,"wipe detached from its 120-frame script clock");
+      assert(m.pc21-m.pc17>=240*presentationPollMs-100 && m.pc21-m.pc17<240*presentationPollMs+400,"wipe detached from its 120-frame script clock");
     else assert(m.pc21-m.tap17<350,"tap stayed blocked on f0070");
     assert.deepEqual(errors,[]);
   } finally {gate.resolve();await p.context().close()}

@@ -12,8 +12,8 @@ const base=process.env.BASE??server.resolvedUrls.local[0];
 const browser=await chromium.launch({executablePath:process.env.CHROME??[
   "C:/Program Files/Google/Chrome/Application/chrome.exe","/usr/bin/chromium","/usr/bin/google-chrome"
 ].find(existsSync)});
-const manifest=JSON.parse(readFileSync("public/data/manifest.json"));
-const runner=(scene,idx)=>({scene,idx,events:JSON.parse(readFileSync("public/data/scenario/"+scene+".json")).ops});
+const manifest=JSON.parse(readFileSync("asset-pack/data/manifest.json"));
+const runner=(scene,idx)=>({scene,idx,events:JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json")).ops});
 const r=runner("1001",4),plan=postMovieWipe(manifest,r,true);
 assert.equal(plan.ambient,soundUrl(manifest,assetScope(manifest,r.scene),8160));
 assert.equal(plan.after,soundUrl(manifest,assetScope(manifest,r.scene),8159));

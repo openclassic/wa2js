@@ -5,14 +5,14 @@ import {newRoute} from "../src/engine/core/flow.ts";
 import {Runner} from "../src/engine/core/runner.ts";
 import {validSoundState} from "../src/engine/core/sound.ts";
 
-const read = f=>readFileSync("public/data/"+f,"utf8");
+const read = f=>readFileSync("asset-pack/data/"+f,"utf8");
 const m=JSON.parse(read("manifest.json"));
 assert.deepEqual(m.scripts.root.filter(id=>assetScope(m,id)==="ic").sort(),[...m.icScenes].sort());
 const roles=Object.fromEntries(Object.entries(m.sound.voiceRoles).map(([bank,ids])=>[bank,atob(ids)]));
 const files=new Set();
 for(const kind of ["voice","bgm","se"]) for(const bank of ["ic","root"]) {
   const dir="assets/audio/"+kind+"/"+bank;
-  for(const f of readdirSync("public/"+dir)) files.add(dir+"/"+f);
+  for(const f of readdirSync("asset-pack/"+dir)) files.add(dir+"/"+f);
 }
 const clips=new Set(), songs=new Set(), effects=new Set(), counts={};
 const present=(url,kind)=>{
@@ -66,14 +66,14 @@ while(voices.length<8){
     else sound.push(r.ev);
   }
   if(step.kind==="wait"){
-    waits.push(step.ms);
+    waits.push(step.updates ?? Math.round(step.ms*.06));
     pictures.push(runner.bgStems);
   }else{
     assert.equal(step.kind,"line");
     runner.afterLine();
   }
 }
-assert.deepEqual(waits.map(ms=>Math.round(ms*.06)),[1,181,30,90,60,60,30]);
+assert.deepEqual(waits,[1,181,30,90,60,60,30]);
 assert.equal(pictures[1],null,"date precedes the school grounds");
 assert(pictures[3].some(n=>n.includes("101300")));
 assert(pictures[5].some(n=>n.includes("100700")));

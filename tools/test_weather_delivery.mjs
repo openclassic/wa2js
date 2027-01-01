@@ -15,7 +15,7 @@ const chrome=process.env.CHROME??[
   "/usr/bin/google-chrome","/usr/bin/chromium"].find(existsSync);
 async function exercise(browser,extra) {
   const snow=extra==="actor",scene=snow?"2411":"5003",idx=snow?3747:253,next=snow?3750:254;
-  const {ops,visuals}=JSON.parse(readFileSync("public/data/scenario/"+scene+".json"));
+  const {ops,visuals}=JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json"));
   const weather=updateWeather(null,ops[snow?3713:247].rec);
   const bgStems=(snow?ops[3712].rec:visuals[247][0]).stems;
   const sprites=snow?{set:ops[3744].rec.file}:{};

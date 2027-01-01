@@ -14,7 +14,7 @@ const chrome=process.env.CHROME??[
   "/usr/bin/google-chrome","/usr/bin/chromium",
 ].find(existsSync);
 const scene="5000",token=14;
-const idx=JSON.parse(readFileSync("public/data/scenario/5000.json","utf8")).ops
+const idx=JSON.parse(readFileSync("asset-pack/data/scenario/5000.json","utf8")).ops
   .findIndex(op=>op.t==="line" && op.token===token);
 assert(idx>0);
 

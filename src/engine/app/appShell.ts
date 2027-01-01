@@ -1,6 +1,6 @@
 import type { Manifest } from "../core/media.ts";
 import type { SaveBlob } from "../core/save.ts";
-import type { HintSignal, ManifestPort } from "../ports/assets.ts";
+import { MissingManifest, type HintSignal, type ManifestPort } from "../ports/assets.ts";
 import type { AudioPort } from "../ports/audio.ts";
 import type { Persistence } from "../persistence/index.ts";
 import { TitleBgmController } from "../media/titleBgm.ts";
@@ -48,6 +48,7 @@ export interface AppVM extends OptionsVM {
   returnScene: string;
   failed: boolean;
   bootError: string | null;
+  missingManifest?: boolean;
 }
 export type AppAction =
   | TitleAction
@@ -180,7 +181,7 @@ export function appShell<S extends HintSignal>(
   async function boot() {
     if (disposed || state.read().manifest) return;
     const id = ++attempt;
-    update({ bootError: null });
+    update({ bootError: null, missingManifest: false });
     try {
       const manifest = await host.loadManifest();
       if (disposed || attempt !== id) return;
@@ -196,7 +197,11 @@ export function appShell<S extends HintSignal>(
       const title = titleModel(db, manifest);
       update({ manifest, title, screen: title.automatic && title.startup ? "startup" : "title" });
     } catch (e) {
-      if (!disposed && attempt === id) update({ bootError: e instanceof Error ? e.message : String(e) });
+      if (!disposed && attempt === id)
+        update({
+          bootError: e instanceof Error ? e.message : String(e),
+          missingManifest: e instanceof MissingManifest,
+        });
     }
   }
   function send(a: AppAction): void | boolean {

@@ -76,7 +76,7 @@ function webStage(props: PlayStart & { prepared?: SceneLibrary }, exit: () => vo
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       ctx.save();
       try {
-        renderer ??= new CanvasRenderer();
+        renderer ??= new CanvasRenderer(() => events?.wake());
         renderer.bind(ctx, manifest);
         images.draw(paint);
       } finally {
@@ -95,7 +95,7 @@ function webStage(props: PlayStart & { prepared?: SceneLibrary }, exit: () => vo
     },
     output(reveal, delta) {
       if (reveal >= 0) surface.reading()?.reveal(reveal);
-      if (delta) surface.reading()?.tickWindow(delta);
+      if (delta) surface.reading()?.tickPlate(delta);
     },
     presented(plan, scope) {
       const cv = surface.canvas()!;

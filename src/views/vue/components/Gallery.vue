@@ -180,8 +180,17 @@ const toggle = () => dispatch({ type: "toggle" });
 const change = (delta: number) => dispatch({ type: "next", delta });
 watch([track, paused], ([active, held], _, cleanup) => {
   if (!active || held) return;
-  const timer = setInterval(() => dispatch({ type: "tick" }), 200);
-  cleanup(() => clearInterval(timer));
+  let timer: number | undefined;
+  const sync = () => {
+    clearInterval(timer);
+    if (!document.hidden) timer = window.setInterval(() => dispatch({ type: "tick" }), 200);
+  };
+  sync();
+  document.addEventListener("visibilitychange", sync);
+  cleanup(() => {
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", sync);
+  });
 });
 function edge(e: KeyboardEvent) {
   if (e.key !== "Home" && e.key !== "End") return;

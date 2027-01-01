@@ -13,7 +13,7 @@ const chrome=process.env.CHROME??[
   "/usr/bin/google-chrome","/usr/bin/chromium",
 ].find(existsSync);
 const scene="5000",token=14;
-const idx=JSON.parse(readFileSync("public/data/scenario/5000.json","utf8")).ops
+const idx=JSON.parse(readFileSync("asset-pack/data/scenario/5000.json","utf8")).ops
   .findIndex(op=>op.t==="line" && op.token===token);
 const history=Array.from({length:195},(_,i)=>({speaker:i%2?"旅人":"路人",
   text:"记录 "+i+" "+"从早到晚，缓缓穿行在长街两侧的屋檐下。".repeat(i===100?38:3+i%3)}));

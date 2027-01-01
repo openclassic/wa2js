@@ -5,10 +5,10 @@ import { WeatherParticles } from "../src/platforms/web/renderer/weatherParticles
 import { titleSnow } from "../src/engine/core/weather.ts";
 import { bgUrl } from "../src/engine/data/manifest.ts";
 
-const m=JSON.parse(readFileSync("public/data/manifest.json"));
+const m=JSON.parse(readFileSync("asset-pack/data/manifest.json"));
 globalThis.Image=class {
   set src(url) {
-    const data=readFileSync("public/"+url);
+    const data=readFileSync("asset-pack/"+url);
     this.name=url.split("/").pop().slice(0,-4);
     [this.naturalWidth,this.naturalHeight]=atlasSize(data);
     this.complete=true;

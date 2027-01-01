@@ -31,7 +31,7 @@ try {
     await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector(".window-plate")).opacity)===1);
   };
   const seed=async(scene,idx)=>{
-    const {ops}=JSON.parse(readFileSync("public/data/scenario/"+scene+".json"));
+    const {ops}=JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json"));
     const blob={version:1,scope:"root",scene,idx,route:newRoute(),sprites:{},positions:{},
       bg:null,bgStems:["b103200"],filter:null,at:new Date().toISOString(),label:"window",
       cursor:cursorAt(ops[idx]),history:[],...(scene==="5000"?{paragraph:3}:{})};

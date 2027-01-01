@@ -7,13 +7,13 @@ import { chromium } from "playwright-core";
 import { previewFast } from "./preview_fast.mjs";
 
 const scene="2003";
-const json=name=>JSON.parse(readFileSync("public/data/"+name+".json"));
+const json=name=>JSON.parse(readFileSync("asset-pack/data/"+name+".json"));
 const cue=json("scenario/"+scene).ops.find(o=>o.rec?.ev==="bgm").rec;
 const tracks=json("manifest").sound.bgm.root[cue.track].map(stem=>"assets/audio/bgm/root/"+stem+".ogg");
 assert.equal(tracks.length,2);
 assert(cue.loop);
 const media=tracks.map(url=>{
-  const bytes=readFileSync("public/"+url);
+  const bytes=readFileSync("asset-pack/"+url);
   return {size:bytes.length,sha:createHash("sha256").update(bytes).digest("hex")};
 });
 const server=process.env.BASE?null:await previewFast(0);

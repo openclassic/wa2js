@@ -5,13 +5,20 @@ import { calendarFrames,type CalendarCard } from "./calendar.ts";
 import { cameraSnapshot, neutralCamera } from "./camera.ts";
 import { applyOverlay, finishOverlays, restoreLayers, type Layers, type LayerTime } from "./overlays.ts";
 import { exposureFrames, exposureRGB, exposureTint, overlayRGB, restoreExposure, type Exposure, type ExposureRGB } from "./exposure.ts";
+import { flagValue,integer } from "./lscr.ts";
+import { updateMs } from "./native.ts";
 import { cleanText } from "./text.ts";
 import { applySprite, type SpriteStyle } from "./cast.ts";
 import { available, evaluate, newRoute, type Route, type Scenario } from "./flow.ts";
 
+export function choiceLabel(source:string) {
+  const label=cleanText(source);
+  const prefix=label.match(/^[０-９0-9]+[．.]\s*/)?.[0]??"";
+  return {prefix,text:label.slice(prefix.length)};
+}
 export type Choice = { text: string; value: number };
 export type Step =
-  | { kind: "wait"; ms: number; channel?: number; card?: number; se?:number; sync?:boolean;
+  | { kind: "wait"; ms: number; updates?:number; interruptible?:boolean; channel?: number; card?: number; se?:number; sync?:boolean;
       pendingSe?:number[]; clockHold?:boolean;
       calendar?:CalendarCard; actor?:boolean; plate?:boolean; shake?:boolean; close?:{novel:boolean; frames:number} }
   | { kind: "line"; speaker: string | null; text: string }
@@ -19,6 +26,15 @@ export type Step =
   | { kind: "movie"; id: number }
   | { kind: "goto"; target: string; idx?: number; label?: number }
   | { kind: "end" };
+
+function nativeWait(r:BnrRec) {
+  const interruptible=r.interruptible!==false && (r.ev!=="timedWait" || r.allowInput!==false);
+  if(r.durationMs!==undefined) return {ms:Number(r.durationMs),interruptible};
+  // The first poll arms the counter, even for zero or one. The next
+  // poll can release it and the following update resumes the script.
+  const updates=Math.max(2,Number(r.frames));
+  return {updates,ms:updates*updateMs,interruptible};
+}
 
 export class Runner {
   scene = "";
@@ -46,13 +62,13 @@ export class Runner {
   // In silent demo captions the adjacent WAIT is the display duration.
   // Only consume it when playback has already shown the whole interval.
   demoReady(shownMs:number,voiceBusy:boolean) {
-    if (shownMs<800) return false;
+    if (shownMs<(this.program?.demoDelays?.[this.idx]??0)*updateMs) return false;
     switch (this.pacing) {
       case "clock": return this.clockMs! >= this.dialogueDeadline!;
       case "voice": return !voiceBusy;
       case "hold": {
         const next=this.events[this.idx+1];
-        return next.t==="effect" && shownMs>=Number(next.rec.frames)*1000/60;
+        return next.t==="effect" && shownMs>=nativeWait(next.rec).ms;
       }
       default: return false;
     }
@@ -122,6 +138,11 @@ export class Runner {
   layers: Layers = {};
   layerMs=0;
   private waitingForLayers=false;
+  // Overlay timers already specify milliseconds. Only image transitions
+  // consume a numbered sequence of presentation updates.
+  get plateUpdates() {
+    return this.waitingForLayers ? undefined : Math.round(this.bgFadeMs*60/1000);
+  }
   weather: Weather | null = null;
   sounds: BnrRec[] = [];
   private audioBefore: Record<number,BnrRec[]> = {};
@@ -130,6 +151,7 @@ export class Runner {
   exposure = 128;
   private program?:Scenario;
   private lighting?:Exposure;
+  get exposing() { return !!this.lighting && this.elapsed<this.exposureMs; }
   private releaseFrames=0;
   private exposureMs = 0;
   elapsed = 0;
@@ -189,7 +211,7 @@ export class Runner {
   pendingCal: CalendarCard | null = null;
   /** bg crossfade duration in ms, set by img records with fade (frames @60fps) */
   bgFadeMs = 0;
-  transition?: {code:number;frames:number};
+  transition?: {code:number;frames:number;shader?:number;tick?:number};
 
 
   load(scene: string, script: string, program: Scenario, route: Route, idx?: number, label = 0) {
@@ -243,6 +265,7 @@ export class Runner {
         // A -1 transition is committed on the next client frame. Its
         // nominal duration operand is ignored by both supplied versions.
         this.transition={code,frames:code===-1 ? 1 : Math.max(1,Number(r.fade??0))};
+        if (r.shader===1 || r.shader===2 || r.shader===3) this.transition.shader=r.shader;
         // The native image updater releases local weather on a full layer
         // replacement. BC retains both actors and weather (2019 PC 111).
         if (this.weather?.enabled && !this.weather.persistent && r.sprClear!==false)
@@ -332,7 +355,10 @@ export class Runner {
 
 
   /** Keep the cursor on the visible instruction so a save resumes without replaying side effects. */
-  step(present = false, skipping = false, waitAudio = present): Step {
+  step(present = false, skipping = false, waitAudio:boolean|"protected" = present): Step {
+    // A route scan suppresses all waits. Live skip still polls commands
+    // whose native hold bit disables interruption.
+    const protectedWait=(r:BnrRec)=>waitAudio==="protected" && r.interruptible===false;
     this.sounds.length = 0;
     if (!present || this.shake?.wait) this.shake=undefined;
     // Advancing through a wait (including a tap to finish it) commits its target.
@@ -370,7 +396,7 @@ export class Runner {
         if (cue && Number(cue.afterVisual??0)<=this.nextVisual) {
           this.nextAudio++;
           if (cue.ev==="waitSe") {
-            if (waitAudio) return {kind:"wait",ms:0,se:Number(cue.ch)};
+            if (waitAudio===true || protectedWait(cue)) return {kind:"wait",ms:0,se:Number(cue.ch),interruptible:cue.interruptible!==false};
             if (skipping) this.sounds.push({ev:"seChEnd",ch:Number(cue.ch),fade:0});
           } else this.sounds.push(cue);
           continue;
@@ -399,9 +425,9 @@ export class Runner {
           continue;
         }
         if (r.ev==="timedWait") {
-          if (present) {
+          if (present || protectedWait(r)) {
             const pendingSe=startedSe();
-            return {kind:"wait",ms:Number(r.frames)*1000/60,
+            return {kind:"wait",...nativeWait(r),
               ...(pendingSe ? {pendingSe} : {}),...(clockStarted && pendingSe ? {clockHold:true} : {})};
           }
           continue;
@@ -478,7 +504,6 @@ export class Runner {
       // child wait so returning (or skipping it) cannot replay those cues.
       if (this.resumeCall) {
         this.resumeCall = false;
-        if (call?.script === "catch") this.sounds.push({ev:"seChEnd",ch:3,fade:60});
       } else if (call) {
         // CATCH replaces the underlying plate with B(0), including on a
         // skip. Otherwise 1001's incoming white plate leaks into 1002.
@@ -507,16 +532,16 @@ export class Runner {
         case "speaker": this.speaker = op.token; break;
         case "filter": this.filter = this.tokens[op.token].replace(/\.amp$/i, "") || null; break;
         case "effect":
-          if (present && op.rec.ev === "wait" && Number(op.rec.frames)>0) {
+          if ((present || protectedWait(op.rec)) && op.rec.ev === "wait" && Number(op.rec.durationMs??op.rec.frames)>=0) {
             this.idx++;
             const pendingSe=startedSe();
-            return {kind:"wait", ms:Number(op.rec.frames)*1000/60,
+            return {kind:"wait", ...nativeWait(op.rec),
               ...(pendingSe ? {pendingSe} : {}),...(clockStarted && pendingSe ? {clockHold:true} : {})};
           }
           if (op.rec.ev === "waitVoice") {
-            if (waitAudio) {
+            if (waitAudio===true || protectedWait(op.rec)) {
               this.idx++;
-              return {kind:"wait", ms:0, channel:Number(op.rec.ch ?? 0)};
+              return {kind:"wait", ms:0, channel:Number(op.rec.ch ?? 0),interruptible:op.rec.interruptible!==false};
             }
             if (skipping) this.sounds.push({ev:"voiceStop",ch:Number(op.rec.ch ?? 0),fade:0});
             break;
@@ -553,12 +578,13 @@ export class Runner {
           }
           break;
         case "set":
-          state.g[op.key] = (op.add ? state.g[op.key] : 0) + evaluate(op.value, state);
+          state.g[op.key] = integer("add",op.add ? state.g[op.key] : 0,evaluate(op.value,state));
           break;
         case "flag": {
           const key = evaluate(op.key, state);
-          if (op.value && !state.flags.includes(key)) state.flags.push(key);
-          if (!op.value) state.flags = state.flags.filter(f => f !== key);
+          const value=flagValue(key,op.value);
+          if (value && !state.flags.includes(key)) state.flags.push(key);
+          if (!value) state.flags = state.flags.filter(f => f !== key);
           break;
         }
         case "choice": {
@@ -566,16 +592,15 @@ export class Runner {
           // separate from the dense list used by input and route traversal.
           const options: Choice[] = [];
           const rows = op.options.map((o, i) => {
-            const label = cleanText(this.tokens[o.token]);
-            const prefix = label.match(/^[０-９0-9]+[．.]\s*/)?.[0] ?? "";
-            const choice = { text: label.slice(prefix.length), value: i + 1 };
+            const {prefix,text}=choiceLabel(this.tokens[o.token]);
+            const choice = { text, value: i + 1 };
             if (available(o, state)) options.push(choice);
             return { choice, prefix };
           });
           if (!options.length) throw new Error("No available option at " + this.scene + "/" + this.idx);
           return { kind: "choice", options, rows };
         }
-        case "decrement": state.pick--; break;
+        case "decrement": state.pick=integer("sub",state.pick,1); break;
         case "call":
           state.stack.push({ scene: this.scene, idx: this.idx + 1, pick: state.pick });
           state.pick = 0;

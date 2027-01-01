@@ -7,7 +7,7 @@ import { cleanText } from "../src/engine/core/text.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 import { MAX_LINES,MAX_UNITS,packHistory,unpackHistory } from "../src/engine/core/rewind.ts";
 
-const read=path=>readFileSync("public/"+path,"utf8");
+const read=path=>readFileSync("asset-pack/"+path,"utf8");
 const scene="5000", scope="root";
 const program=JSON.parse(read("data/scenario/5000.json"));
 const tokens=read("data/scripts/root/5000.txt").split(",");

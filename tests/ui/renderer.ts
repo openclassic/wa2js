@@ -97,13 +97,14 @@ export function environments() {
   vi.stubGlobal("document", doc);
   vi.stubGlobal("NodeFilter", { SHOW_TEXT: 4 });
   vi.stubGlobal("getComputedStyle", () => ({ lineHeight: "30px", getPropertyValue: () => "0" }));
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
+  for (const name of ["ResizeObserver", "MutationObserver"])
+    vi.stubGlobal(
+      name,
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
   vi.stubGlobal(
     "requestAnimationFrame",
     vi.fn(() => 1),

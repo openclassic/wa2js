@@ -42,10 +42,8 @@ function close() {
 }
 watchPostEffect((cleanup) => {
   const video = player.value!;
-  let frame = 0;
   const check = () => {
     if (video.currentTime >= 11.5) credit.value = true;
-    else frame = requestAnimationFrame(check);
   };
   const key = (e: KeyboardEvent) => {
     if (e.key === "Escape" && !e.repeat) {
@@ -56,9 +54,10 @@ watchPostEffect((cleanup) => {
   };
   duckMovie(true);
   window.addEventListener("keydown", key, true);
-  frame = requestAnimationFrame(check);
+  video.addEventListener("timeupdate", check);
+  check();
   cleanup(() => {
-    cancelAnimationFrame(frame);
+    video.removeEventListener("timeupdate", check);
     duckMovie(false);
     window.removeEventListener("keydown", key, true);
   });

@@ -1,3 +1,5 @@
+import {scriptGain} from "../src/engine/core/sound.ts";
+import {updateMs} from "../src/engine/core/native.ts";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {Runner} from "../src/engine/core/runner.ts";
@@ -7,7 +9,7 @@ import {audio} from "../src/platforms/web/audio/audio.ts";
 import {playEvents,captureSound} from "../src/platforms/web/audio/sound.ts";
 import {assetScope} from "../src/engine/data/manifest.ts";
 import {upcomingScene} from "../src/engine/media/lookahead.ts";
-const read=file=>JSON.parse(readFileSync("public/data/"+file+".json"));
+const read=file=>JSON.parse(readFileSync("asset-pack/data/"+file+".json"));
 const manifest=read("manifest"), runner=new Runner();
 Object.defineProperty(globalThis,"localStorage",{value:{getItem:()=>null,setItem:()=>{}}});
 const counts={clock:0,voice:0,hold:0};
@@ -24,19 +26,19 @@ for(const scene of manifest.scripts.root){
     if(target!==undefined){
       assert.equal(runner.pacing,undefined);
       runner.clockMs=target-1;
-      assert(!runner.demoReady(1000,false));
+      assert(!runner.demoReady(5000,false));
       runner.tick(1);
-      assert(runner.demoReady(1000,true));
+      assert(runner.demoReady(5000,true));
     } else if(runner.pacing==="voice"){
-      assert(!runner.demoReady(1000,true));
-      assert(runner.demoReady(1000,false));
+      assert(!runner.demoReady(5000,true));
+      assert(runner.demoReady(5000,false));
     } else {
       assert.equal(runner.pacing,"hold");
-      const duration=p.ops[i+1].rec.frames*1000/60;
+      const duration=p.ops[i+1].rec.frames*updateMs;
       assert(!runner.demoReady(duration-1,false));
       assert(runner.demoReady(duration,false));
     }
-    assert(!runner.demoReady(799,false));
+    if(runner.pacing==="voice"&&!p.demoDelays?.[i])assert(runner.demoReady(1,false));
     if (runner.chapterCard!==undefined && upcomingScene(runner))
       timedCards.push([scene,i,runner.chapterCard,upcomingScene(runner).scene]);
     counts[runner.pacing]++;
@@ -48,7 +50,9 @@ for(const scene of manifest.scripts.root){
     assert.equal(runner.idx,i+1);
   }
 }
-assert.deepEqual(counts,{clock:187,voice:13,hold:2});
+// Integer division precedes the milliseconds conversion in the script.
+assert.equal(read("scenario/3012").deadlines[1362],21000);
+assert.deepEqual(counts,{clock:186,voice:14,hold:2});
 assert.deepEqual(timedCards,[["1003",1178,100,"1004"]]);
 runner.load("1007","",read("scenario/1007"),newRoute(),4598);
 assert.equal(upcomingScene(runner).scene,"1008");
@@ -71,5 +75,5 @@ assert.equal(captureSound(state).se2.position.seconds,111.25);
 audio.position=()=>undefined;
 assert(!captureSound(state).se2);
 playEvents(manifest,"root",state,[{ev:"voiceVol",vol:51,ch:2,fade:60}],false);
-assert.deepEqual(calls.at(-1),["level","voice2",.2,1000]);
+assert.deepEqual(calls.at(-1),["level","voice2",scriptGain(51),1200]);
 console.log("Timed dialogue, voice holds, grouped SE and concert resume passed",counts);

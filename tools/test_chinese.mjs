@@ -5,7 +5,7 @@ import { cleanText } from "../src/engine/core/text.ts";
 const root = new URL("../", import.meta.url);
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const read = name => utf8.decode(readFileSync(new URL(name, root)));
-const data = name => read("public/data/" + name);
+const data = name => read("asset-pack/data/" + name);
 const scripts = JSON.parse(data("manifest.json")).scripts.root;
 const cells = new Set(read("tools/chinese.txt").replace(/[\r\n]/g, ""));
 const count = { scripts: scripts.length, scenes: 0, line: 0, characters: 0, speaker: 0, choice: 0 };

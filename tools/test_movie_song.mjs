@@ -8,7 +8,7 @@ import {previewFast} from "./preview_fast.mjs";
 
 const server=process.env.BASE?null:await previewFast(0,{productionMedia:true});
 const base=process.env.BASE??server.resolvedUrls.local[0];
-const serial=readFileSync("public/assets/audio/bgm/ic/bgm00012.ogg").readUInt32LE(14);
+const serial=readFileSync("asset-pack/assets/audio/bgm/ic/bgm00012.ogg").readUInt32LE(14);
 const browser=await chromium.launch({args:["--mute-audio"],executablePath:process.env.CHROME??[
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",

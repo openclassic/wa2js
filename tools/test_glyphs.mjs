@@ -5,7 +5,7 @@ import {chromium,firefox,webkit} from "playwright-core";
 import {createServer} from "vite-plus";
 import {readFileSync,existsSync} from "node:fs";
 import {cleanText} from "../src/engine/core/text.ts";
-const data=path=>readFileSync("public/data/"+path,"utf8");
+const data=path=>readFileSync("asset-pack/data/"+path,"utf8");
 const glyphs=new Map();
 const ids=JSON.parse(data("manifest.json")).scripts.root;
 for (const id of ids) {

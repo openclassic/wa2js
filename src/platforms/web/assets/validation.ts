@@ -1,5 +1,5 @@
 import type { OpenValidation } from "../../../engine/ports/assets.ts";
-import { fetchData } from "./manifest.ts";
+import { fetchData, scriptBanks } from "./manifest.ts";
 export const openValidation: OpenValidation = () => {
   const batch = new AbortController();
   async function read<T>(path: string, decode: (r: Response) => Promise<T>) {
@@ -19,6 +19,7 @@ export const openValidation: OpenValidation = () => {
   }
 
   return {
+    locales: scriptBanks(),
     cancel: () => batch.abort(),
     readProgram: (path) => read(path, (r) => r.json()),
     readScript: (path) => read(path, (r) => r.text()),

@@ -7,7 +7,7 @@ const { outputFiles } = await build({
   entryPoints: ["src/engine/index.ts"], bundle: true, platform: "neutral", target: "es2022",
   format: "iife", globalName: "engine", write: false,
 });
-const read = path => readFileSync("public/data/" + path, "utf8");
+const read = path => readFileSync("asset-pack/data/" + path, "utf8");
 const lines = await runInNewContext(outputFiles[0].text + `
   (async () => {
     if (typeof document !== "undefined" || typeof window !== "undefined" || typeof structuredClone !== "undefined")

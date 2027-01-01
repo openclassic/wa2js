@@ -8,7 +8,7 @@ const server=process.env.BASE?null:await previewFast(0);
 const base=process.env.BASE??server.resolvedUrls.local[0];
 const chrome=process.env.CHROME??["C:/Program Files/Google/Chrome/Application/chrome.exe",
   "/usr/bin/google-chrome","/usr/bin/chromium"].find(existsSync);
-const {ops}=JSON.parse(readFileSync("public/data/scenario/2003.json"));
+const {ops}=JSON.parse(readFileSync("asset-pack/data/scenario/2003.json"));
 const saves=Array.from({length:60},(_,i)=>{
   const idx=i===59?18:15;
   return {version:1,scene:"2003",scope:"root",idx,cursor:cursorAt(ops[idx]),route:newRoute(),

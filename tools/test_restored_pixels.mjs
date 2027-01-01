@@ -42,7 +42,7 @@ try {
     const response=p.waitForResponse(new URL(path,base).href);
     await p.getByRole("button",{name:/自动档/}).click();
     const raw=await (await response).body();
-    assert.equal(sha(raw),sha(readFileSync("public/"+path)));
+    assert.equal(sha(raw),sha(readFileSync("asset-pack/"+path)));
     await p.waitForFunction(idx=>window.__wa2?.idx===idx && !!window.__wa2?.line,idx);
     const pixels=await p.evaluate(async ({encoded,center})=>{
       const img=new Image();

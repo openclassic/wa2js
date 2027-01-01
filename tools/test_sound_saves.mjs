@@ -17,7 +17,7 @@ Object.defineProperty(globalThis,"localStorage",{value:{
   removeItem:k=>data.delete(k),
   setItem:(k,v)=>data.set(k,v),
 }});
-const read=path=>readFileSync("public/"+path,"utf8");
+const read=path=>readFileSync("asset-pack/"+path,"utf8");
 const manifest=JSON.parse(read("data/manifest.json"));
 const program=JSON.parse(read("data/scenario/2003.json"));
 const tokens=read("data/scripts/root/2003.txt").split(",");

@@ -9,7 +9,7 @@ try {
   const errors=[];
   p.on("pageerror",error=>errors.push(error.message));
   const base=process.env.BASE??"http://localhost:4174/";
-  const program=JSON.parse(readFileSync("public/data/scenario/1008.json"));
+  const program=JSON.parse(readFileSync("asset-pack/data/scenario/1008.json"));
   const idx=program.ops.findIndex(op=>op.t==="line" && op.token===402);
   const blob={scene:"1008",idx,version:1,cursor:{kind:"line",token:402},scope:"root",route:newRoute(),
     sprites:{},bg:null,filter:null,label:"Test",at:"",clockMs:11000};

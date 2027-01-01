@@ -7,7 +7,7 @@ import { drawOverlays, prepareOverlays } from "../src/platforms/web/renderer/dra
 import { applyOverlay, finishOverlays, restoreLayers, layerTimes } from "../src/engine/core/overlays.ts";
 import { Runner } from "../src/engine/core/runner.ts";
 
-const read = name => readFileSync("public/data/"+name,"utf8");
+const read = name => readFileSync("asset-pack/data/"+name,"utf8");
 const m = JSON.parse(read("manifest.json"));
 const counts = {};
 const scenarios = {};
@@ -21,7 +21,7 @@ for (const id of m.scripts.root) {
     counts[action] = (counts[action] ?? 0)+1;
     if (action === "show") {
       const url = bgUrl(m,assetScope(m,id),r.name);
-      assert(url && existsSync("public/"+decodeURIComponent(url)),id+" missing "+r.name);
+      assert(url && existsSync("asset-pack/"+decodeURIComponent(url)),id+" missing "+r.name);
       active.add(r.slot);
       if (r.atlas) {
         const anim = m.animations[r.name];
@@ -138,14 +138,14 @@ for (const time of [0, 237, 1333, 1950, 2517, 60983, 3600524]) {
   for(const delta of [0,117,663,2500])
     assert.deepEqual(draws(restored,delta),draws(live,time+delta));
 }
-for(const [scene,idx,ms,hold] of [["3013",87,2100,2000],["3905",1113,1600,1500]]) {
+for(const [scene,idx,ms,hold] of [["3013",87,2100,120],["3905",1113,1600,90]]) {
   const s=new Runner(),p=scenarios[scene];
   s.load(scene,read("scripts/root/"+scene+".txt"),p,newRoute(),idx-1);
   s.layers=restoreLayers(p,idx-2);
   assert.deepEqual(s.step(true),{kind:"wait",ms,plate:true});
   assert.equal(s.layers[0].fades[0].duration,ms);
   assert.equal(s.layers[0].fades[0].timer,true);
-  assert.deepEqual(s.step(true),{kind:"wait",ms:hold});
+  assert.deepEqual(s.step(true),{kind:"wait",ms:hold*20,updates:hold,interruptible:true});
   assert.deepEqual(s.layers,{});
 }
 console.log("Story overlays",counts,"waits",waits);

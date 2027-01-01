@@ -11,8 +11,8 @@ Object.defineProperty(globalThis,"localStorage",{value:{
   getItem:k=>memory.get(k)??null,
   setItem:(k,v)=>{if(blocked)throw new DOMException("quota","QuotaExceededError");memory.set(k,v)},
 }});
-const json=JSON.parse(readFileSync("public/data/scenario/2019.json"));
-const script=readFileSync("public/data/scripts/root/2019.txt","utf8");
+const json=JSON.parse(readFileSync("asset-pack/data/scenario/2019.json"));
+const script=readFileSync("asset-pack/data/scripts/root/2019.txt","utf8");
 const idx=json.ops.findIndex(op=>op.t==="choice");
 function snapshot(runner) {
   return {version:1,idx:runner.idx,scene:"2019",label:"分支",scope:"root",sprites:{},bg:null,

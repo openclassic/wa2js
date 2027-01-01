@@ -27,11 +27,11 @@ try {
       if (url.origin!=="http://snow.test") return r.abort();
       if (url.pathname==="/") return r.fulfill({contentType:"text/html",body:"<!doctype html><main></main>"});
       if (url.pathname==="/data/manifest.json") {
-        return r.fulfill({contentType:"application/json",body:readFileSync("public/data/manifest.json")});
+        return r.fulfill({contentType:"application/json",body:readFileSync("asset-pack/data/manifest.json")});
       }
       if (url.pathname==="/assets/bgs/root/weather.png") {
         requests++;
-        return r.fulfill({contentType:"image/png",body:readFileSync("public"+url.pathname)});
+        return r.fulfill({contentType:"image/png",body:readFileSync("asset-pack"+url.pathname)});
       }
       return r.abort();
     });

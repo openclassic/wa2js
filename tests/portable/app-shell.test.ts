@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { historyModel, type Manifest, type ReplayResult } from "../../src/engine";
 import { referenceHost, settle } from "./referenceHost";
 import { save } from "./memory";
-const open = () => referenceHost((path) => readFileSync("public/data/" + path, "utf8"));
+const open = () => referenceHost((path) => readFileSync("asset-pack/data/" + path, "utf8"));
 
 test("only the latest boot may publish, including after disposal", async () => {
   const { host, app, manifest } = open();

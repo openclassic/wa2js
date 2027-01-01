@@ -9,7 +9,7 @@ import {Runner} from "../src/engine/core/runner.ts";
 import {packHistory,unpackHistory} from "../src/engine/core/rewind.ts";
 import {previewProfile} from "../src/platforms/web/runtime.ts";
 
-const read=path=>readFileSync(new URL("../public/"+path,import.meta.url),"utf8");
+const read=path=>readFileSync(new URL("../asset-pack/"+path,import.meta.url),"utf8");
 const scene="3103",scenes=[scene];
 const program=JSON.parse(read("data/scenario/3103.json"));
 const source=read("data/scripts/root/3103.txt");

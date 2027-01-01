@@ -4,7 +4,7 @@ import { Runner } from "../src/engine/core/runner.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 import { cleanText } from "../src/engine/core/text.ts";
 
-const read = path => readFileSync("public/data/" + path, "utf8");
+const read = path => readFileSync("asset-pack/data/" + path, "utf8");
 const ids = JSON.parse(read("manifest.json")).scripts.root.filter(id => /^[1235]/.test(id));
 const programs = new Map(), scripts = new Map(), short = new Map();
 let lineCount = 0, groups = 0;

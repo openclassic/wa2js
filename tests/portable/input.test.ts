@@ -30,10 +30,38 @@ test("held stick waits for neutral, repeats after 450/100 and retains a disabled
   expect(gridMove(tiles, tiles[0], "down")).toBe(tiles[1]);
   expect(gridMove(tiles, tiles[1], "down", 15)).toBe(tiles[4]);
 });
+test.each([
+  { count: 2, direction: "up", index: 0 },
+  { count: 2, direction: "down", index: 1 },
+  { count: 1, direction: "up", index: 0 },
+  { count: 1, direction: "down", index: 0 },
+] as const)(
+  "pad requires navigation on each prompt ($count rows, $direction)",
+  ({ count, direction, index }) => {
+    const reader = session();
+    const pad = {};
+    const press = (command: "up" | "down" | "left" | "confirm") => routePad(reader, command, 0, false, pad);
+    expect(press("confirm")).toEqual({ type: "advance" });
+    reader.choices = [
+      { text: "first", value: 3 },
+      { text: "second", value: 5 },
+    ].slice(0, count);
+    for (let prompt = 0; prompt < 2; prompt++) {
+      reader.choices = [...reader.choices];
+      reader.selected = 0;
+      expect(press("left")).toBeUndefined();
+      for (let i = 0; i < 20; i++) expect(press("confirm")).toBeUndefined();
+      expect(press(direction)).toEqual({ type: "highlight", index, focus: true });
+      reader.selected = index;
+      expect(press("confirm")).toEqual({ type: "choose", value: reader.choices[index].value });
+    }
+  },
+);
+
 test("only confirm chooses a script value and repeat or long contacts cannot advance", () => {
   const reader = session();
   reader.choices = [{ text: "answer", value: 3 }];
-  expect(routePad(reader, "confirm", 1, false)).toEqual({ type: "choose", value: 3 });
+  expect(routePad(reader, "confirm", 1, false)).toBeUndefined();
   expect(routeDirection(reader, "down")).toBeUndefined();
   expect(routeContext(reader, "hide")).toEqual({ type: "openPanel", panel: "menu" });
   expect(
@@ -57,4 +85,16 @@ test("a passive connection leaves touch active and disconnect restores it", () =
   expect(controls.read(defaultInputs).device).toBe("gamepad");
   controls.send({ type: "connected", active: false });
   expect(controls.read(defaultInputs).device).toBe("touch");
+});
+test("Space advances text but cannot confirm a story choice, including focused buttons", () => {
+  const reader = session();
+  const press = (key: string, button = false, overlay = false) =>
+    routeInput(reader, defaultInputs.keys, { key, button, overlay, blockEscape: false });
+  expect(press(" ")).toEqual({ type: "advance" });
+  reader.choices = [{ text: "answer", value: 3 }];
+  expect(press(" ")).toBe("consume");
+  expect(press(" ", true)).toBe("consume");
+  expect(press(" ", true, true)).toBeUndefined();
+  expect(press("Enter")).toEqual({ type: "choose", value: 3 });
+  expect(press("Enter", true)).toBeUndefined();
 });

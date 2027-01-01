@@ -390,8 +390,8 @@ async function main() {
       assert.equal(check.rangeEncoding, null, `${label} Range must omit Content-Encoding`);
       assert.equal(check.rangeMatchesFull, true, `${label} Range body must equal full decoded text`);
     }
-    const rawScenarioBytes = readFileSync(join(REPO_ROOT, "public/data/scenario/1001.json")).byteLength;
-    const rawScriptBytes = readFileSync(join(REPO_ROOT, "public/data/scripts/root/1001.txt")).byteLength;
+    const rawScenarioBytes = readFileSync(join(REPO_ROOT, "asset-pack/data/scenario/1001.json")).byteLength;
+    const rawScriptBytes = readFileSync(join(REPO_ROOT, "asset-pack/data/scripts/root/1001.txt")).byteLength;
     assert.equal(swAndImages.scenarioGzipCheck.decodedBytes, rawScenarioBytes, "Decoded 1001.json byte count");
     assert.equal(swAndImages.scriptGzipCheck.decodedBytes, rawScriptBytes, "Decoded 1001.txt byte count");
 

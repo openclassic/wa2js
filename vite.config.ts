@@ -1,13 +1,14 @@
 import { defineConfig } from "vite-plus";
 import vue from "@vitejs/plugin-vue";
-import { cpSync, constants } from "node:fs";
+import { servePack, shell } from "./tools/byog/serve.ts";
+import { copyFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { returnSites } from "./tools/return_sites.mjs";
 
-export default defineConfig(({ command, isPreview }) => ({
+export default defineConfig(() => ({
   // Runtime assets are addressed directly. Vite's public-file index and
   // chokidar would otherwise enumerate tens of thousands of voice clips.
-  publicDir: command === "build" || isPreview ? "public" : false,
+  publicDir: false,
   base: process.env.WA2_PACK_BUILD === "1" ? "./" : "/",
   resolve: { alias: { "vitest-environment-vue-client": resolve("tests/ui/client.ts") } },
   test: { include: ["tests/**/*.test.ts"], environment: "node", silent: false },
@@ -19,7 +20,8 @@ export default defineConfig(({ command, isPreview }) => ({
       "public/**",
       "dist/**",
       "dist-pack/**",
-      ".work",
+      "work/**",
+      "asset-pack/**",
       "docs/**",
       "*.md",
       "src/**/*.css",
@@ -29,7 +31,7 @@ export default defineConfig(({ command, isPreview }) => ({
     ],
   },
   lint: {
-    ignorePatterns: ["public/**", "dist/**", "dist-pack/**", ".work"],
+    ignorePatterns: ["public/**", "dist/**", "dist-pack/**", "work/**", "asset-pack/**"],
     rules: {
       // Save snapshots deliberately omit transient fields via rest destructuring.
       "no-unused-vars": ["error", { ignoreRestSiblings: true }],
@@ -59,38 +61,49 @@ export default defineConfig(({ command, isPreview }) => ({
       apply: "build",
       writeBundle({ dir }) {
         if (!dir) throw new Error("Missing build directory");
-        if (process.env.WA2_PACK_BUILD === "1") return;
-        cpSync("public", dir, { recursive: true, mode: constants.COPYFILE_FICLONE });
+        for (const file of shell) copyFileSync("public/" + file, resolve(dir, file));
       },
     },
     {
       name: "wa2-dev-assets",
       configureServer(server) {
-        server.middlewares.use((req, _res, next) => {
-          if (
-            req.url &&
-            /^\/(?:assets\/|data\/|manual\/|favicon\.png\b|app\.webmanifest\b|vorbis-worker-source\.zip\b|third-party-audio\.txt\b)/.test(
-              req.url,
-            )
-          )
-            req.url = "/public" + req.url;
-          next();
-        });
+        server.middlewares.use(servePack);
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use(servePack);
       },
     },
   ],
   optimizeDeps: { entries: ["index.html"] },
   define: {
-    __RETURN_SITES__: JSON.stringify(returnSites(resolve("public/data"))),
+    __RETURN_SITES__: JSON.stringify(
+      existsSync("asset-pack/data/manifest.json") ? returnSites(resolve("asset-pack/data")) : {},
+    ),
     __PACK_MODE__: JSON.stringify(process.env.WA2_PACK_BUILD === "1"),
     __EXTERNAL_SW__: JSON.stringify(process.env.WA2_EXTERNAL_SW === "1"),
   },
   build: {
-    // Resolve CSS URLs against public/, but let wa2-static-assets copy the tree once.
+    // Media is served independently from the app shell.
     copyPublicDir: false,
+    rolldownOptions: { external: [/^\/assets\/bgs\//] },
     chunkSizeWarningLimit: 4096,
   },
   server: {
-    watch: { ignored: ["**/public/**"] },
+    watch: { ignored: ["**/public/**", "**/work/**", "**/asset-pack/**", "**/dist-pack/**"] },
+    fs: {
+      deny: [
+        ".env",
+        ".env.*",
+        "*.{crt,pem,key,p12,pfx,cer,der}",
+        ".npmrc",
+        ".yarnrc.yml",
+        "**/.git/**",
+        "**/work/**",
+        "**/asset-pack/**",
+        "**/dist-pack/**",
+        "**/oracle/**",
+        "**/public/**",
+      ],
+    },
   },
 }));

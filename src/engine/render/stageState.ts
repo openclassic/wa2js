@@ -2,7 +2,7 @@ import { bgUrl, type Manifest } from "../data/manifest.ts";
 import type { RenderScene } from "./scene.ts";
 import type { StageAssets, Texture, RenderFrame, Pass, Paint, Wipe, Presented } from "../ports/stage.ts";
 import { plateKey, arrangeActors, actorLight } from "./plates.ts";
-import { mix, builtin, transitionProgress } from "./transitions.ts";
+import { mix, builtin, wipeProgress } from "./transitions.ts";
 import { platePass, type Plate } from "./composition.ts";
 import type { Chroma } from "../core/types.ts";
 import { shakeOffset } from "./shake.ts";
@@ -198,7 +198,7 @@ export class RenderState {
           ? assets.interimPlate?.(background)
           : undefined;
     const bg = preview === null ? null : preview || original;
-    const active = transitionProgress(now - at, duration) < 1;
+    const active = wipeProgress(now - at, duration, cue?.tick) < 1;
     const mask = active && cue?.frames ? maskName(cue.code) : null;
     const maskURL = mask && bgUrl(m, scope, mask);
     const pattern = maskURL ? getImage(maskURL) : undefined;
@@ -246,7 +246,13 @@ export class RenderState {
     // A pan issued after a fixed hold starts on the existing plate. It must
     // not trigger the plate's previous fade a second time (2001/2024/2503).
     const cameraOnly = newCamera && !!this.camera && this.transition === r.transition && key === this.key;
-    const previous = this.fading ? transitionProgress(now - this.started, this.duration) : 1;
+    const previous = this.fading
+      ? wipeProgress(
+          now - this.started,
+          this.duration,
+          this.wipe?.kind === "mask" ? this.transition?.tick : undefined,
+        )
+      : 1;
     const interrupted = previous < 1;
     if (reset || !animated || !interrupted || !field?.behindActors) this.sharedRear = undefined;
     if (changed && !cameraOnly) {
@@ -299,7 +305,7 @@ export class RenderState {
       this.wipe = !this.duration
         ? undefined
         : pattern?.width && cue
-          ? { kind: "mask", mask: pattern, reverse: !!(cue.code & 256) }
+          ? { kind: "mask", mask: pattern, shader: cue.shader, reverse: !!(cue.code & 256) }
           : mask
             ? undefined
             : builtin(cue?.code, cue?.frames);
@@ -446,7 +452,11 @@ export class RenderState {
     const light = r.light;
     this.held = { runner: runnerId, light };
     if (!animated) this.duration = 0;
-    const alpha = transitionProgress(now - this.started, this.duration);
+    const alpha = wipeProgress(
+      now - this.started,
+      this.duration,
+      this.wipe?.kind === "mask" ? this.transition?.tick : undefined,
+    );
     if (!this.field && !this.moving && !this.shaking && alpha === 1 && !stack.some((item) => item.image)) {
       const tone = light.join(",");
       if (

@@ -7,7 +7,7 @@ import { previewFast } from "./preview_fast.mjs";
 import { cursorAt,isSave } from "../src/platforms/web/runtime.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 
-const program=JSON.parse(readFileSync("public/data/scenario/1004.json","utf8"));
+const program=JSON.parse(readFileSync("asset-pack/data/scenario/1004.json","utf8"));
 const server=process.env.BASE?null:await previewFast(0);
 const base=process.env.BASE??server.resolvedUrls.local[0];
 let browser;

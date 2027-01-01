@@ -154,7 +154,7 @@ async function exercise(browser,mobile) {
 
   // Reuse the reader's real paging and save offsets in a multi-screen novel.
   const scene="5000",token=14;
-  const idx=JSON.parse(readFileSync("public/data/scenario/5000.json","utf8")).ops
+  const idx=JSON.parse(readFileSync("asset-pack/data/scenario/5000.json","utf8")).ops
     .findIndex(op=>op.t==="line" && op.token===token);
   const blob={scene,idx,scope:"root",cursor:{kind:"line",token},route:newRoute(),
     sprites:{},bg:null,filter:null,at:"",label:""};

@@ -9,6 +9,8 @@ export interface ChannelFact {
   tail?: string;
   loop: boolean;
   scheduled: boolean;
+  awaitingRender?: boolean;
+  stalled?: boolean;
   hasClock: boolean;
   synchronizing: boolean;
   concert: "none" | "waiting" | "anchored";

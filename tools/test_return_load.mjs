@@ -8,7 +8,7 @@ import {previewFast} from "./preview_fast.mjs";
 
 const server=process.env.BASE?null:await previewFast(0);
 const base=process.env.BASE??server.resolvedUrls.local[0];
-const get=id=>JSON.parse(readFileSync("public/data/scenario/"+id+".json")).ops;
+const get=id=>JSON.parse(readFileSync("asset-pack/data/scenario/"+id+".json")).ops;
 const engines=process.argv.includes("--all")?[chromium,firefox,webkit]:[chromium];
 const chrome=process.env.CHROME??["C:/Program Files/Google/Chrome/Application/chrome.exe","/usr/bin/chromium"].find(existsSync);
 async function check(engine){

@@ -33,10 +33,15 @@ function layer(restored: () => void) {
 }
 
 export class CanvasRenderer implements StagePort {
+  private readonly wake?: () => void;
+  constructor(wake?: () => void) {
+    this.wake = wake;
+  }
   private buffersDirty = false;
   private restoreBuffers = () => {
     this.buffersDirty = true;
     this.recover = true;
+    this.wake?.();
   };
   recover = false;
   private ctx?: CanvasRenderingContext2D;
@@ -128,7 +133,10 @@ export class CanvasRenderer implements StagePort {
     const { wipe, amount, alphaByte } = plan;
     if (this.stageMask?.descriptor !== wipe) this.stageMask = undefined;
     if (wipe?.kind === "mask") {
-      this.stageMask ??= { descriptor: wipe, wipe: new MaskWipe(bitmap(wipe.mask), wipe.reverse ? 256 : 0) };
+      this.stageMask ??= {
+        descriptor: wipe,
+        wipe: new MaskWipe(bitmap(wipe.mask), wipe.reverse ? 256 : 0, wipe.shader),
+      };
       return this.stageMask.wipe.paint(ctx, front, amount, plan.delta);
     }
     if (wipe) {

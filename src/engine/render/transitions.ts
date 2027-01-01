@@ -30,9 +30,23 @@ export function offset(amount: number) {
   return Math.round(255 * (step / 128 - 1));
 }
 
-export function maskAlpha(level: number, amount: number, reverse: boolean) {
-  const alpha = (reverse ? 255 - level : level) + offset(amount);
-  return amount >= 1 ? 255 : Math.max(0, Math.min(255, alpha));
+// 40bff1..40c048 uses constants 1.5, 1.25 and 1.125. pf03
+// follows add_x4 with add_x4 r0.a,r0.a,r0.a (another factor of 8).
+export function maskAlpha(level: number, amount: number, reverse: boolean, shader = 0) {
+  if (amount >= 1) return 255;
+  const mask = reverse ? 255 - level : level;
+  const bias = shader === 0 ? offset(amount) : 255 * ((alphaAt(amount) / 256) * (1 + 1 / (1 << shader)) - 1);
+  const gain = shader === 3 ? 32 : 1 << shader;
+  return Math.max(0, Math.min(255, Math.round((mask + bias) * gain)));
+}
+
+// The image updater increments before drawing (40b8ce). LSCR's first
+// busy poll is one update after dispatch. Wall time is the fallback for
+// nonblocking cues and hosts that do not supply a VM clock.
+export function wipeProgress(elapsed: number, duration: number, tick?: number) {
+  return tick === undefined || !duration
+    ? transitionProgress(elapsed, duration)
+    : Math.min(1, ((tick + 1) * FRAME) / duration);
 }
 
 export function builtin(code?: number, frames = 30): Wipe | undefined {

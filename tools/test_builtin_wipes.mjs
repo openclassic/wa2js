@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { makeBuiltinWipe } from "../src/platforms/web/renderer/builtinWipe.ts";
 import { maskName } from "../src/engine/core/mask.ts";
 
-const load=key=>JSON.parse(readFileSync("public/data/"+key+".json","utf8"));
+const load=key=>JSON.parse(readFileSync("asset-pack/data/"+key+".json","utf8"));
 const counts={},zooms={},durations={},slides=[],reverse={};
 const add=(totals,id)=>totals[id]=(totals[id]??0)+1;
 for(const id of load("manifest").scripts.root.filter(s=>/^[1235]/.test(s))){

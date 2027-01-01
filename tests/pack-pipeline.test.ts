@@ -295,7 +295,7 @@ describe("chunker, compact pack-index, dedup, slicing & cache isolation", () => 
       compressionLevel: 10,
     });
     expect(profile.audio.bgm).toEqual({
-      bitrate: "56k",
+      bitrate: "96k",
       application: "audio",
       compressionLevel: 10,
     });
@@ -345,7 +345,7 @@ describe("chunker, compact pack-index, dedup, slicing & cache isolation", () => 
       chunkSizeMiB: 10,
       audio: {
         ...profileA.audio,
-        bgm: { ...profileA.audio.bgm, bitrate: "96k" },
+        bgm: { ...profileA.audio.bgm, bitrate: "128k" },
       },
     };
 
@@ -393,7 +393,7 @@ describe("chunker, compact pack-index, dedup, slicing & cache isolation", () => 
 
 describe("reachability pruner UI, Gallery & legacy IC backup coverage", () => {
   test("pruner keeps UI, Gallery, Calendar, Manual, Manifest, and legacy IC Gallery art", () => {
-    const reach = collectReachableAssets(resolve("."), resolve("public"), manifest, { drop480p: true });
+    const reach = collectReachableAssets(resolve("."), resolve("asset-pack"), manifest, { drop480p: true });
     const opening = manifest.movies["000"];
     expect(opening).toBeOneOf(["assets/movies/mv000.mp4", "assets/movies/mv000/index.m3u8"]);
     expect(reach.reachable).toContain(opening);

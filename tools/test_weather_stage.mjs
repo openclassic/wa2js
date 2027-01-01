@@ -7,7 +7,7 @@ import { newRoute } from "../src/engine/core/flow.ts";
 
 // Record the composited order, including writes to offscreen backing plates.
 // Use mock art for the scene and actor, actual atlas metadata for rain.
-const manifest=JSON.parse(readFileSync("public/data/manifest.json"));
+const manifest=JSON.parse(readFileSync("asset-pack/data/manifest.json"));
 manifest.bgs.root.push("old","new");
 manifest.sprites.root.push("actor");
 let now=1000,seed=30;
@@ -181,7 +181,7 @@ for (const [scene,weather,before,after] of [
   ["2019",210,208,226],["2411",3038,null,3041],["2411",3097,3106,3110],
   ["2322",117,null,122],["2322",117,122,133]
 ]) {
-  const {ops,visuals}=JSON.parse(readFileSync("public/data/scenario/"+scene+".json"));
+  const {ops,visuals}=JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json"));
   const castAt=i=>[...(visuals?.[i]??[]),ops[i].rec].find(rec=>rec?.ev==="spr");
   const cue=castAt(after), initial=before===null?[]:[castAt(before)];
   const label=scene+" PC"+after;
@@ -288,7 +288,7 @@ for (const kind of [0,1,3,4,6]) for (const filled of [true,false]) {
 // 1010_030: PCs 918-920 put a character on an overlay at z=5, with no
 // ordinary actors. Real program records, mock images, no artwork is decoded.
 {
-  const program=JSON.parse(readFileSync("public/data/scenario/1010_030.json"));
+  const program=JSON.parse(readFileSync("asset-pack/data/scenario/1010_030.json"));
   const runner=new Runner(),stage=new Stage();
   runner.load("1010_030",",".repeat(program.ops[920].token)+"test",program,newRoute(),918);
   assert.equal(runner.step().kind,"line");
@@ -325,7 +325,7 @@ for (const kind of [0,1,3,4,6]) for (const filled of [true,false]) {
   assert(overlaps>10,"test never exercised sustained near/far occlusion");
 }
 function sceneStart(id,from,line,scope) {
-  const program=JSON.parse(readFileSync("public/data/scenario/"+id+".json"));
+  const program=JSON.parse(readFileSync("asset-pack/data/scenario/"+id+".json"));
   const runner=new Runner(),stage=new Stage();
   runner.load(id,",".repeat(program.ops[line].token)+"test",program,newRoute(),from);
   const draw=ms=>{

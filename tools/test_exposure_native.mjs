@@ -4,7 +4,7 @@ import { exposureFrames, exposureRGB, exposureTint, overlayRGB } from "../src/en
 
 const gray = n => [n,n,n];
 const ms = i => i*1000/60;
-const load = key => JSON.parse(readFileSync("public/data/"+key+".json","utf8"));
+const load = key => JSON.parse(readFileSync("asset-pack/data/"+key+".json","utf8"));
 const counts = {flash:0,exposure:0,overlayWait:0};
 const dynamic = {};
 let updates = 0;

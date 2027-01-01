@@ -20,6 +20,16 @@ export function checkSceneManifest(m) {
   assert.deepEqual([...m.icScenes].sort(), [...icScenes].sort());
   assert(m.icScenes.every(id => ids.has(id)));
   const paths = m.scripts.root.flatMap(id => [`scripts/root/${id}.txt`, `scenario/${id}.json`]);
+  if (m.locales) {
+    assert(["ja","zh"].includes(m.lang));
+    assert.equal(m.locales[m.lang],"scripts/root");
+    for (const [lang,bank] of Object.entries(m.locales)) {
+      if (lang===m.lang) continue;
+      assert(["ja","zh"].includes(lang));
+      assert.equal(bank,"locales/"+lang);
+      for (const id of ids) paths.push(bank+"/"+id+".txt");
+    }
+  }
   assert.deepEqual(Object.keys(m.integrity).sort(), paths.sort());
   return paths;
 }

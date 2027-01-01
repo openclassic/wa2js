@@ -31,7 +31,7 @@ try {
     '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'}));
   await p.goto(base);
   const seed=async(scene,idx,width,height,reduced=false)=>{
-    const op=JSON.parse(readFileSync("public/data/scenario/"+scene+".json","utf8")).ops[idx];
+    const op=JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json","utf8")).ops[idx];
     assert.equal(op.t,"line");
     const blob={version:1,scope:"root",scene,idx,route:newRoute(),sprites:{},positions:{},
       bg:null,bgStems:["b103200"],filter:null,at:new Date().toISOString(),label:"shake",history:[],

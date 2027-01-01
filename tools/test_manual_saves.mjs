@@ -17,7 +17,7 @@ Object.defineProperty(globalThis,"localStorage",{value:{
   removeItem:k=>{if(k===denyDelete) throw new DOMException("blocked","SecurityError");data.delete(k)},
 }});
 const scene="2003",scenes=[scene];
-const program=JSON.parse(readFileSync("public/data/scenario/2003.json"));
+const program=JSON.parse(readFileSync("asset-pack/data/scenario/2003.json"));
 const indices=program.ops.flatMap((o,i)=>o.t==="line"?[i]:[]);
 globalThis.fetch=async path=>{
   assert.equal(path,"data/scenario/2003.json");

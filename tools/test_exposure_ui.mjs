@@ -29,8 +29,8 @@ const scenes=[
 ];
 const plate=[255,170,85],errors=[];
 async function exercise({scene,before,reset,viewport,dpr,stops}) {
-  const ops=JSON.parse(readFileSync("public/data/scenario/"+scene+".json","utf8")).ops;
-  const script=readFileSync("public/data/scripts/root/"+scene+".txt","utf8").split(",");
+  const ops=JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json","utf8")).ops;
+  const script=readFileSync("asset-pack/data/scripts/root/"+scene+".txt","utf8").split(",");
   const p=await browser.newPage({viewport,deviceScaleFactor:dpr,isMobile:dpr>1,hasTouch:true,
     serviceWorkers:"block",locale:"zh-CN",reducedMotion:"reduce"});
   p.on("pageerror",e=>errors.push(e.message));

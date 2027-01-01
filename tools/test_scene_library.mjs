@@ -1,6 +1,6 @@
 /** node tools/test_scene_library.mjs
  * Deterministic network handoff tests, then real LSCR-derived scripts.
- * No browser, real server, timers for simulating latency or writes to public/. */
+ * No browser, real server, timers for simulating latency or writes to asset-pack/. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
@@ -316,7 +316,7 @@ function voicedExits(manifest,sources) {
 }
 
 async function scripts() {
-  const dir=new URL("../public/data/",import.meta.url);
+  const dir=new URL("../asset-pack/data/",import.meta.url);
   const manifest=JSON.parse(readFileSync(new URL("manifest.json",dir)));
   const dest=await mkdtemp(join(tmpdir(),"wa2-unpack-"));
   try {
@@ -335,7 +335,7 @@ async function scripts() {
   assert.deepEqual(ids.sort(),[...manifest.scripts.root].sort());
   const reads=new Set(),sources=new Map(),returns=new Map();
   globalThis.fetch=async (url,{integrity})=>{
-    const bytes=readFileSync(new URL("../public/"+url,import.meta.url));
+    const bytes=readFileSync(new URL("../asset-pack/"+url,import.meta.url));
     assert.equal(integrity,digest(bytes),url);
     assert(!reads.has(url),"duplicate "+url);
     reads.add(url);
@@ -350,7 +350,7 @@ async function scripts() {
       returns.set(op.scene,{scene:id,idx:idx+1,pick:2});
     }
   }
-  assert.equal(reads.size,ids.length*2);
+  assert.equal(reads.size,ids.length*(1+Object.keys(manifest.locales).length));
   manifest.entryPlates=await indexPlates(fileURLToPath(new URL("../",dir)),manifest);
   voicedExits(manifest,sources);
   let verified=0;

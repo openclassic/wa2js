@@ -17,7 +17,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME ?? [
   "/usr/bin/google-chrome","/usr/bin/chromium",
 ].find(existsSync)});
 const errors=[];
-const read=id=>JSON.parse(readFileSync(new URL("../public/data/scenario/"+id+".json",import.meta.url)));
+const read=id=>JSON.parse(readFileSync(new URL("../asset-pack/data/scenario/"+id+".json",import.meta.url)));
 const near=(actual,wanted,tolerance,label)=>assert(Math.abs(actual-wanted)<=tolerance,
   label+" expected "+wanted+" ± "+tolerance+", got "+actual);
 

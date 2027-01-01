@@ -5,7 +5,7 @@ import { chromium, firefox, webkit } from "playwright-core";
 import { SHELF_KEY } from "../src/platforms/web/runtime.ts";
 import { previewFast } from "./preview_fast.mjs";
 
-const manifest=JSON.parse(readFileSync("public/data/manifest.json"));
+const manifest=JSON.parse(readFileSync("asset-pack/data/manifest.json"));
 const paths=manifest.bgs.bak.filter(id=>/^b[12]\d{5}$/.test(id)).sort()
   .map(id=>"/assets/bgs/bak/"+id+".png");
 assert(paths.length>300);

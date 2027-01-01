@@ -6,13 +6,13 @@ import {cursorAt,exportSave,importSave,resumeIndex,resumeSpeaker,validateReturnS
 import {returnSites} from "./return_sites.mjs";
 import {cleanText} from "../src/engine/core/text.ts";
 
-const read=path=>readFileSync("public/data/"+path,"utf8");
+const read=path=>readFileSync("asset-pack/data/"+path,"utf8");
 const scenes=JSON.parse(read("manifest.json")).scripts.root;
 const programs=new Map(scenes.map(id=>[id,JSON.parse(read("scenario/"+id+".json"))]));
 const scripts=new Map();
 const script=scene=>{
   const path="data/scripts/root/"+scene+".txt";
-  if(!scripts.has(path)) scripts.set(path,readFileSync("public/"+path,"utf8").split(","));
+  if(!scripts.has(path)) scripts.set(path,readFileSync("asset-pack/"+path,"utf8").split(","));
   return scripts.get(path);
 };
 const load=save=>importSave(exportSave(save),scenes,programs,scripts);
@@ -152,7 +152,7 @@ function walk(scene,state,idx,label=0) {
   }
 }
 for (const flags of [[21],[4,21]]) walk("3001",newRoute(flags));
-const sites=returnSites("public/data");
+const sites=returnSites("asset-pack/data");
 assert.equal(Object.values(sites).flat().length,calls);
 assert.equal(arrivals.length,1544);
 const combinations=new Set();

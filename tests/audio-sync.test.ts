@@ -14,6 +14,7 @@ import { captureSound, restoreSound } from "../src/platforms/web/audio/sound";
 import { advance, loadScene, manifest, session } from "./helpers/headlessHarness";
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -137,16 +138,29 @@ test("1002:407-408 skip before waitSe(2) stops SE 9764; click/skip inside waitSe
   }
 });
 
-test("AudioManager.effectBusy and effectPending track per-channel fetch/decode and playback", async () => {
+function mockAudio() {
   const sources: { onended: (() => void) | null }[] = [];
-  class MockAudioContext {
+  const contexts: MockAudioContext[] = [];
+  const starts: number[] = [];
+  class MockAudioContext extends EventTarget {
+    constructor() {
+      super();
+      contexts.push(this);
+    }
     currentTime = 1;
     state: AudioContextState = "running";
     createGain() {
       return {
         connect() {},
         disconnect() {},
-        gain: { value: 1, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} },
+        gain: {
+          value: 1,
+          cancelScheduledValues() {},
+          setValueAtTime(value: number) {
+            this.value = value;
+          },
+          linearRampToValueAtTime() {},
+        },
       };
     }
     createBufferSource() {
@@ -157,7 +171,9 @@ test("AudioManager.effectBusy and effectPending track per-channel fetch/decode a
         connect() {},
         disconnect() {},
         stop() {},
-        start() {},
+        start(when: number) {
+          starts.push(when);
+        },
       };
       sources.push(node);
       return node;
@@ -167,13 +183,153 @@ test("AudioManager.effectBusy and effectPending track per-channel fetch/decode a
     }
   }
 
-  let resolveFetch!: (response: Response) => void;
-  const gate = new Promise<Response>((resolve) => {
-    resolveFetch = resolve;
-  });
   vi.stubGlobal("window", {
     AudioContext: MockAudioContext,
     setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms).unref(),
+  });
+  return { sources, starts, context: () => contexts[0], MockAudioContext };
+}
+
+async function idleAudio() {
+  vi.useFakeTimers();
+  const { MockAudioContext, context, starts, sources } = mockAudio();
+  vi.stubGlobal("fetch", async () => new Response(new Uint8Array(4)));
+  const resume = vi.fn(() => new Promise<void>(() => {}));
+  Object.assign(MockAudioContext.prototype, {
+    async suspend(this: InstanceType<typeof MockAudioContext>) {
+      this.state = "suspended";
+      this.dispatchEvent(new Event("statechange"));
+    },
+    resume,
+  });
+  const manager = new AudioManager();
+  manager.unlock();
+  await vi.advanceTimersByTimeAsync(1000);
+  const ctx = context();
+  expect(ctx.state).toBe("suspended");
+  expect(manager.facts().running).toBe(false);
+  return { ctx, manager, resume, starts, sources };
+}
+
+test.each(["voice", "se"])("idle wake keeps the %s barrier through decode and playback", async (bus) => {
+  const { ctx, manager, sources } = await idleAudio();
+  const voice = bus === "voice";
+  const game = new GameSession({
+    manifest,
+    voiceBusy: (ch) => manager.voiceBusy(ch),
+    effectBusy: (ch) => manager.effectBusy(ch),
+    loadScene: (id) => ({
+      id,
+      txt: ",done",
+      program: {
+        entry: { 0: 0 },
+        ops: voice
+          ? [
+              { t: "effect", rec: { ev: "waitVoice", ch: 1 } },
+              { t: "line", token: 1 },
+            ]
+          : [{ t: "line", token: 1 }],
+        audioBefore: voice ? undefined : { 0: [{ ev: "waitSe", ch: 1 }] },
+      },
+    }),
+  });
+  const cue = voice ? manager.playVoice("mock.ogg", 1) : manager.playSe("mock.ogg", 1);
+  expect(voice ? manager.voicePending(1) : manager.effectPending(1)).toBe(true);
+  await game.start("1002");
+  game.tick(16);
+  expect(game.wait).toBeTruthy();
+  await cue;
+  game.tick(16);
+  expect(game.wait).toBeTruthy();
+  ctx.state = "running";
+  ctx.dispatchEvent(new Event("statechange"));
+  sources[0].onended?.();
+  game.tick(16);
+  expect(game.line?.text).toBe("done");
+  ctx.state = "suspended";
+  expect(manager.facts().running).toBe(false);
+});
+
+test("idle concert waits for both stems before sharing a start time", async () => {
+  const { ctx, manager, starts, resume } = await idleAudio();
+  const cue = manager.playTogether(
+    [1, 2].map((ch) => ({
+      url: ch + ".ogg",
+      ch,
+      concert: true,
+      loop: false,
+      vol: 1,
+      fadeMs: 0,
+    })),
+  );
+  expect(resume).toHaveBeenCalledTimes(1);
+  expect(manager.waitingForConcert).toBe(true);
+  ctx.currentTime = 2;
+  await cue;
+  expect(starts).toEqual([2.02, 2.02]);
+});
+
+test.each(["timeout", "rejection"])("idle wake releases on %s", async (failure) => {
+  const { manager, resume } = await idleAudio();
+  if (failure === "rejection") resume.mockRejectedValueOnce(new Error("unavailable"));
+  manager.resume();
+  expect(manager.facts().running).toBe(true);
+  await vi.advanceTimersByTimeAsync(failure === "timeout" ? 500 : 0);
+  expect(manager.facts().running).toBe(false);
+});
+
+test.each(["voice", "se"])(
+  "%s startup only holds running audible playback until the first sample or deadline",
+  async (bus) => {
+    const { context } = mockAudio();
+    const now = vi.spyOn(performance, "now").mockReturnValue(0);
+    vi.stubGlobal("fetch", async () => new Response(new Uint8Array(4)));
+    const manager = new AudioManager();
+    manager.unlock();
+    const ctx = context();
+    ctx.currentTime = 0;
+    ctx.state = "suspended";
+    if (bus === "voice") await manager.playVoice("mock.ogg", 1);
+    else await manager.playSe("assets/audio/se/ic/se00809.ogg", 1);
+    const held = () => [
+      manager.facts().channels[0].awaitingRender,
+      manager.holds().startupPending,
+      bus === "voice" ? manager.voicePending(1) : manager.effectPending(1),
+      bus === "voice" ? manager.voiceBusy(1) : manager.effectBusy(1),
+    ];
+    expect(held()).toEqual([false, false, false, false]);
+    ctx.state = "running";
+    if (bus === "voice") manager.volumes.voice = 0;
+    else manager.volumes.se = 0;
+    expect(held()).toEqual([false, false, false, false]);
+    now.mockReturnValue(5000);
+    manager.volumes.voice = manager.volumes.se = 1;
+    expect(held()).toEqual([true, true, true, true]);
+    now.mockReturnValue(5600);
+    expect(held()).toEqual([false, false, false, false]);
+    ctx.currentTime = 0.003;
+    expect(held()).toEqual([false, false, false, true]);
+  },
+);
+
+test("the first audio quantum releases the startup hold immediately", async () => {
+  const { context } = mockAudio();
+  vi.stubGlobal("fetch", async () => new Response(new Uint8Array(4)));
+  const manager = new AudioManager();
+  manager.unlock();
+  context().currentTime = 0;
+  await manager.playSe("assets/audio/se/ic/se00809.ogg", 1);
+  expect(manager.holds().startupPending).toBe(true);
+  context().currentTime = 0.003;
+  expect(manager.holds().startupPending).toBe(false);
+  expect(manager.effectPending(1)).toBe(false);
+});
+
+test("AudioManager.effectBusy and effectPending track per-channel fetch/decode and playback", async () => {
+  const { sources } = mockAudio();
+  let resolveFetch!: (response: Response) => void;
+  const gate = new Promise<Response>((resolve) => {
+    resolveFetch = resolve;
   });
   vi.stubGlobal("fetch", () => gate);
 
@@ -215,12 +371,19 @@ test("1008:749-754 slow crowd SE 3020 does not stall or shift the established 97
   expect(game.sound.se2?.url).toContain("se00826.ogg");
   expect(game.wait?.pause).toBe(true);
   expect(game.wait?.pendingSe).toBeUndefined();
-  game.tick(1000);
+  const frame = {
+    paused: false,
+    readingBlocked: false,
+    ensemblePending: false,
+    concertPending: false,
+    animateLayers: true,
+  };
+  for (let i = 0; i < 10; i++) game.tick(100, frame);
   expect(game.runner?.idx).toBe(753);
   expect(game.sound.se0?.url).toContain("se00308.ogg");
   expect(game.wait?.pause).toBe(true);
   expect(game.wait?.pendingSe).toBeUndefined();
-  game.tick(1000);
+  for (let i = 0; i < 10; i++) game.tick(100, frame);
   expect(game.runner?.idx).toBe(755);
   expect(game.runner?.clockMs).toBe(0);
 });
@@ -238,13 +401,14 @@ test("2031:1366-1369 one stalled SE consumes the 4.5s decode allowance at most o
   game.tick(4500);
   expect(game.wait?.elapsed).toBe(0);
   expect(game.wait?.pendingSe).toBeUndefined();
-  game.tick(3000);
+  expect(game.wait?.pendingMs).toBeUndefined();
+  game.tick(3600);
   expect(game.runner?.idx).toBe(1369);
   expect(game.wait?.pendingSe).toBeUndefined();
-  game.tick(3000);
+  game.tick(3600);
   expect(game.runner?.idx).toBe(1370);
   expect(game.wait?.pendingSe).toBeUndefined();
-  game.tick(6000);
+  game.tick(7200);
   expect(game.runner?.idx).toBe(1371);
   expect(game.line).not.toBeNull();
 });
@@ -272,9 +436,11 @@ test("3012:1357-1365 initial decode hold keeps newly established clock aligned e
   expect(game.wait?.elapsed).toBe(0);
   expect(game.runner?.clockMs).toBe(0);
   pending = false;
-  game.tick(3000);
+  game.tick(0, frame);
+  expect(game.wait?.pendingMs).toBeUndefined();
+  game.tick(3600);
   expect(game.runner?.idx).toBe(1360);
-  expect(game.runner?.clockMs).toBeCloseTo(3000, 3);
+  expect(game.runner?.clockMs).toBeCloseTo(3600, 3);
 
   const overflow = session({ effectPending: (ch) => ch === 0 });
   await overflow.start("3012", stopAt("3012", 1352));
@@ -295,13 +461,13 @@ test("voice and voiceVol use script gain once, including save and restore", () =
   const url = "assets/audio/voice/" + clip + ".ogg";
   for (const vol of [255, 256, 128]) {
     playEvents(manifest, "root", state, [{ ev: "voice", clip, ch: 2, vol }], false, rec.playback);
-    const gain = vol >= 255 ? 1 : (vol / 255) ** 1.75;
+    const gain = scriptGain(vol);
     expect(rec.voicePlays.pop()).toEqual([url, 2, false, gain]);
     expect(state.voice2?.vol).toBe(gain);
   }
-  const gain = (80 / 255) ** 1.75;
+  const gain = scriptGain(80);
   playEvents(manifest, "root", state, loadScene("2001").program.audioBefore![60], false, rec.playback);
-  expect(rec.levels).toEqual([["voice2", gain, 1000]]);
+  expect(rec.levels).toEqual([["voice2", gain, 1200]]);
   const position = { part: 0 as const, seconds: 31 };
   vi.spyOn(audio, "position").mockReturnValue(position);
   vi.spyOn(audio, "stopAll").mockImplementation(() => {});
@@ -340,12 +506,12 @@ test.each(["normal", "click", "restore"])(
     expect(barriers).toEqual([37000, 57000]);
     if (mode === "restore") expect(restored).toEqual([35, 63]);
     expect(rec.levels.filter(([key]) => key === "voice2")).toEqual([
-      ["voice2", scriptGain(80), 1000],
-      ["voice2", 1, 1000],
+      ["voice2", scriptGain(80), 1200],
+      ["voice2", 1, 1200],
     ]);
     expect(rec.stops.filter(([key]) => key === "voice1" || key === "voice2")).toEqual([
-      ["voice1", 1500],
-      ["voice2", 2000],
+      ["voice1", 1800],
+      ["voice2", 2400],
     ]);
     expect(game.sound.voice1).toBeUndefined();
     expect(game.sound.voice2).toBeUndefined();
@@ -432,10 +598,10 @@ test("3209:1190-1193 delayed synchronized ensemble timedWait pauses cleanly for 
   game.tick(500);
   expect(game.wait?.elapsed).toBe(0);
   pending.delete(2);
-  game.tick(14500);
+  game.tick(17400);
   expect(game.runner?.idx).toBe(1195);
-  expect(rec.stops).toContainEqual(["se1", 500]);
-  expect(rec.stops).toContainEqual(["se2", 500]);
+  expect(rec.stops).toContainEqual(["se1", 600]);
+  expect(rec.stops).toContainEqual(["se2", 600]);
 });
 
 test("1002:1520-1524 suspended waitVoice barrier discards queued non-looping voice without leaving it pending", async () => {
@@ -511,8 +677,8 @@ test("1008:783-785 Auto mode respects absolute lyric deadlines via demoReady()",
 test("scriptGain + 1002:945-951 crossfade and non-unity bgmVol captureSound -> JSON -> restoreSound round-trip without double-scaling", () => {
   expect(scriptGain(0)).toBe(0);
   expect(scriptGain(255)).toBe(1);
-  expect(scriptGain(256)).toBe(1);
-  expect(scriptGain(128)).toBeCloseTo((128 / 255) ** 1.75, 6);
+  expect(scriptGain(256)).toBe(10 ** (3 / 2000));
+  expect(scriptGain(128)).toBeCloseTo(10 ** (-598 / 2000), 6);
   expect(scriptGain(40)).toBeGreaterThan(0.03);
 
   const { program } = loadScene("1002");
@@ -551,4 +717,37 @@ test("scriptGain + 1002:945-951 crossfade and non-unity bgmVol captureSound -> J
   expect(parts.find((p) => p.ch === 3)?.vol).toBe(1);
   expect(restored.bgm?.vol).toBe(state.bgm!.vol);
   expect(restored.se2?.vol).toBe(state.se2!.vol);
+});
+
+test("2001 keeps both first media waits intact while Chromium is opening its output device", async () => {
+  let started = false;
+  const game = session({ voiceStarted: (ch) => ch === 1 && started });
+  await game.start("2001");
+  const frame = {
+    paused: false,
+    readingBlocked: false,
+    ensemblePending: false,
+    concertPending: false,
+    animateLayers: true,
+    startupPending: true,
+  };
+  for (let i = 0; i < 50 && game.runner!.idx < 31; i++) advance(game);
+  expect(game.runner!.idx).toBe(31);
+  game.tick(200, frame);
+  expect(game.wait?.elapsed).toBe(0);
+  for (let i = 0; i < 120; i++) game.tick(22, { ...frame, startupPending: false });
+  expect(game.runner!.idx).toBe(32);
+  // While autoplay is blocked the script advances. If the queued voice
+  // starts mid-wait, the next cue is timed from its first rendered sample.
+  frame.startupPending = false;
+  for (let i = 0; i < 300; i++) game.tick(22, frame);
+  expect(game.runner!.clockMs).toBe(6600);
+  started = true;
+  game.tick(0, frame);
+  expect(game.runner!.clockMs).toBe(0);
+  for (let i = 0; i < 1499; i++) game.tick(22, frame);
+  expect(game.sound.voice0).toBeUndefined();
+  game.tick(22, frame);
+  expect(game.sound.voice0?.url).toContain("v00082");
+  expect(game.runner!.clockMs).toBe(33000);
 });

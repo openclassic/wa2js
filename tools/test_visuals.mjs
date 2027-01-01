@@ -7,7 +7,7 @@ import { newRoute } from "../src/engine/core/flow.ts";
 import { grade, characterCenter } from "../src/platforms/web/renderer/canvasStage.ts";
 import { sampleCamera, cameraSnapshot, cameraRect } from "../src/engine/core/camera.ts";
 
-const data = name => JSON.parse(readFileSync("public/data/"+name+".json"));
+const data = name => JSON.parse(readFileSync("asset-pack/data/"+name+".json"));
 const manifest = data("manifest");
 const references = new Set();
 let backdrops=0, sprites=0,pan=0,scale=0;
@@ -31,7 +31,7 @@ for (const scene of manifest.scripts.root.filter(id=>/^[1235]/.test(id))) {
     references.add(url);
   }
 }
-for (const url of references) assert(existsSync("public/"+decodeURIComponent(url)),url);
+for (const url of references) assert(existsSync("asset-pack/"+decodeURIComponent(url)),url);
 assert(backdrops>3400 && sprites>14000);
 assert.deepEqual([pan,scale],[479,87]);
 const c={x:-80,y:10,zoom:1.2,pan:{x:80,y:10,frames:3000},scale:{zoom:1,frames:1800}};

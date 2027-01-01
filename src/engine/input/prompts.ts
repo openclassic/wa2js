@@ -55,7 +55,7 @@ export function padPrompt(style: InputPrefs["prompts"], state: PromptContext) {
   }
   if (state.mode === "movie") return a + " " + (state.movieAction || "跳过影片") + " · " + b + " 跳过";
   if (state.mode === "hidden") return a + " 恢复";
-  if (state.mode === "choice") return a + " 选择";
+  if (state.mode === "choice") return "↑ ↓ 选择 · " + a + " 确认";
   if (state.mode === "auto") return a + " 暂停自动阅读";
   if (state.mode === "skip") return a + " 暂停跳过";
   return a + " 继续 · " + lb + " 自动 · " + rb + " 按住跳过";
@@ -72,7 +72,7 @@ export function guideSections(coarse: boolean, { enabled, swipe, keys, rightClic
       "键盘与鼠标",
       [
         ["单击 / 空格 / 回车 / →", "显示整句、翻页或继续。自动与跳过模式中可暂停。"],
-        ["↑ ↓ / 回车", "移动焦点并确认选项。菜单中也可用 Tab 切换。"],
+        ["↑ ↓ / 回车", "移动焦点，按回车确认选项。空格不会选择分支。菜单中也可用 Tab 切换。"],
         ["Page Up / Page Down", "翻回上一页或向前阅读。遇到分支会停下，回退后可以重新选择。"],
         ["右键", rightClick === "hide" ? "隐藏或恢复对白与工具栏。" : "打开菜单。"],
         ["下滚 / 按住 Ctrl", "继续阅读 / 暂时跳过。"],
@@ -103,9 +103,9 @@ export function guideSections(coarse: boolean, { enabled, swipe, keys, rightClic
     [
       "手柄",
       [
-        ["十字键 / 左摇杆", "移动焦点、选择分支；左右调节滑块或切换选项。按住可连续移动。"],
+        ["十字键 / 左摇杆", "移动焦点，左右调节滑块或切换选项。按住可连续移动。"],
         ["阅读方向", "上查看历史，下进入工具栏。"],
-        [a, "显示整句、继续、确认选择或跳过影片。"],
+        [a, "显示整句、继续或跳过影片。分支出现后，先按上或下再确认，连按确认不会误选。"],
         [b, "恢复对白、停止自动或快进、打开菜单。窗口内返回，影片中跳过。"],
         [x + " / " + y, "打开历史或更多操作 / 隐藏或恢复对白。"],
         [lb + " / " + rb, "切换自动阅读 / 按住跳过（默认保护未读剧情）。窗口内切换标签页。"],

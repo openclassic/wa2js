@@ -5,7 +5,12 @@ import type { SaveBlob } from "../core/save.ts";
 import type { SceneWait } from "../core/session.ts";
 import type { Playback, SoundState } from "../core/sound.ts";
 
-export type SceneData = { id: string; txt: string; program: Scenario };
+export type SceneData = {
+  id: string;
+  txt: string;
+  banks?: Partial<Record<"zh" | "ja", string>>;
+  program: Scenario;
+};
 export type Transition = { route: Route; idx?: number; label?: number; chroma: Runner["chroma"] };
 
 /** All ports except script data and media metadata are optional. Playback
@@ -43,6 +48,8 @@ export interface SessionPorts {
   voicePlaying?(url?: string): boolean;
   voiceBusy?(channel: number): boolean;
   effectBusy?(channel: number): boolean;
+  voiceStarted?(channel: number): boolean | undefined;
+  voicePending?(channel: number): boolean;
   effectPending?(channel: number): boolean;
   channelActive?(key: string): boolean;
   weather?(runner: Runner): Runner["weather"];

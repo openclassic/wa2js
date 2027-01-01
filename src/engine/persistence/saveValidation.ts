@@ -7,7 +7,8 @@ import {
   type HistoryLine,
 } from "../core/save.ts";
 import { available, type Scenario } from "../core/flow.ts";
-import { cleanText, dialogue } from "../core/text.ts";
+import { cleanText, dialogue, paragraphAt } from "../core/text.ts";
+import { choiceLabel } from "../core/runner.ts";
 import { isSave } from "./saveSchema.ts";
 import type { OpenValidation, ValidationPort } from "../ports/assets.ts";
 function check(valid: unknown): asserts valid {
@@ -42,7 +43,14 @@ function validateFields(value: SaveBlob) {
   }
   for (const line of value.history ?? []) fields(line, "speaker text voice stop");
   for (const [key, cue] of Object.entries(value.sound ?? {}))
-    fields(cue, key === "bgm" ? "url tail loop vol position" : "url loop vol position");
+    fields(
+      cue,
+      key === "bgm"
+        ? "url tail loop vol position"
+        : key.startsWith("voice")
+          ? "url loop vol position chr savedVolume"
+          : "url loop vol position",
+    );
   for (const item of [value.bg, value.filter, ...(value.bgStems ?? []), ...Object.values(value.sprites)])
     check(!item || !/[\\/:]/.test(item));
 }
@@ -55,6 +63,9 @@ export class SaveReads {
   private source: ValidationPort;
   constructor(open: OpenValidation) {
     this.source = open();
+  }
+  scriptBanks() {
+    return new Set(["scripts/root", ...Object.values(this.source.locales ?? {})]);
   }
   cancel() {
     this.source.cancel();
@@ -117,66 +128,78 @@ export function createValidation(open: OpenValidation) {
         );
       });
       if (!row && point.paragraph === undefined && point.readOffset === undefined) return;
-      const path = "data/scripts/root/" + point.scene + ".txt";
-      let tokens = scripts.get(path);
-      if (!tokens) {
-        tokens = await reads.read(path, async (r) => (await r.readScript(path)).split(","));
-        scripts.set(path, tokens);
+      if (op.t === "choice" && legacy && row) {
+        // The old history stored only the displayed answer, not its option ID.
+        delete row.stop;
+        return;
       }
-      if (op.t === "choice") {
-        if (legacy && row) {
-          // The old history stored only the displayed answer, not its option ID.
-          delete row.stop;
+      // History can span language changes. Match the complete row in one
+      // bank and only fetch alternate text if the primary did not match.
+      let validParagraph = false;
+      let matchedClampedRow = false;
+      for (const bank of reads.scriptBanks()) {
+        const path = "data/" + bank + "/" + point.scene + ".txt";
+        let tokens = scripts.get(path);
+        if (!tokens) {
+          tokens = await reads.read(path, async (r) => (await r.readScript(path)).split(","));
+          scripts.set(path, tokens);
+        }
+        if (op.t === "choice") {
+          check(row);
+          if (
+            op.options.some(
+              (o) => available(o, route) && row.text === "▶ " + choiceLabel(tokens[o.token]).text,
+            )
+          )
+            return;
+          continue;
+        }
+        check(op.t === "line");
+        const page = program.pages?.[point.idx];
+        const index = point.paragraph ?? 0;
+        const { parts, paragraph, current } = paragraphAt(tokens[op.token], page?.novel, index);
+        const clamped = index !== paragraph;
+        if (!clamped) validParagraph = true;
+        if (point.readOffset !== undefined) {
+          check(page?.novel);
+          const before = page.before.map((t) => tokens[t]).join("");
+          if (point.readOffset > dialogue(before + parts.slice(0, paragraph + 1).join(""), true).text.length)
+            continue;
+        }
+        if (!row) {
+          if (!clamped) return;
+          continue;
+        }
+        const text = cleanText(current);
+        if (legacy) {
+          check(!clamped);
+          row.text = text;
+          row.speaker = cleanText(tokens[speaker]) || null;
+          point.label = text.slice(0, 48);
           return;
         }
-        check(
-          row &&
-            op.options.some(
-              (o) =>
-                available(o, route) &&
-                row.text === "▶ " + cleanText(tokens[o.token]).replace(/^[０-９0-9]+[．.]\s*/, ""),
-            ),
-        );
-      } else {
-        check(op.t === "line");
-        const source = tokens[op.token];
-        const parts = program.pages?.[point.idx]?.novel ? source.split("\\k") : [source];
-        if (parts.length > 1 && !parts[parts.length - 1].trim()) parts.pop();
-        const paragraph = point.paragraph ?? 0;
-        check(paragraph < parts.length);
-        if (point.readOffset !== undefined) {
-          const page = program.pages?.[point.idx];
-          check(page?.novel);
-          const before = page.before.map((t) => tokens![t]).join("");
-          check(
-            point.readOffset <= dialogue(before + parts.slice(0, paragraph + 1).join(""), true).text.length,
-          );
+        if (row.speaker !== (cleanText(tokens[oldSpeaker]) || null)) continue;
+        // The old Chinese patch substituted 隙 for 罅 in this one narration.
+        // Match the entire previous line, never a substring of imported text.
+        if (
+          point.scene === "3103" &&
+          op.token === 473 &&
+          paragraph === 0 &&
+          oldSpeaker === 0 &&
+          row.text !== text &&
+          row.text === text.replace("之间的罅隙", "之间的隙隙")
+        ) {
+          if (point.label === row.text.slice(0, 48)) point.label = text.slice(0, 48);
+          row.text = text;
         }
-        if (row) {
-          const text = cleanText(parts[paragraph]);
-          if (legacy) {
-            row.text = text;
-            row.speaker = cleanText(tokens[speaker]) || null;
-            point.label = text.slice(0, 48);
-            return;
-          }
-          // The old Chinese patch substituted 隙 for 罅 in this one narration.
-          // Match the entire previous line, never a substring of imported text.
-          if (
-            point.scene === "3103" &&
-            op.token === 473 &&
-            paragraph === 0 &&
-            oldSpeaker === 0 &&
-            row.text !== text &&
-            row.text === text.replace("之间的罅隙", "之间的隙隙")
-          ) {
-            if (point.label === row.text.slice(0, 48)) point.label = text.slice(0, 48);
-            row.text = text;
-          }
-          check(row.text === text && row.speaker === (cleanText(tokens[oldSpeaker]) || null));
-          if (speaker !== oldSpeaker) row.speaker = cleanText(tokens[speaker]) || null;
-        }
+        if (row.text !== text) continue;
+        if (speaker !== oldSpeaker) row.speaker = cleanText(tokens[speaker]) || null;
+        if (!clamped) return;
+        // A translated row may keep the original rewind cursor. That
+        // cursor must still exist in at least one installed bank.
+        matchedClampedRow = true;
       }
+      check(validParagraph && matchedClampedRow);
     };
     await validateStop(save);
     for (const row of save.history ?? []) if (row.stop) await validateStop(row.stop, row);

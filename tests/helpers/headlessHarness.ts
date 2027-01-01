@@ -12,7 +12,7 @@ import type { Runner } from "../../src/engine/core/runner";
 import { weatherSheets } from "../../src/engine/core/weather";
 import { bgUrl, spriteUrl } from "../../src/engine/data/manifest";
 
-const read = (path: string) => readFileSync(`public/data/${path}`, "utf8");
+const read = (path: string) => readFileSync(`asset-pack/data/${path}`, "utf8");
 export const manifest: Manifest = JSON.parse(read("manifest.json"));
 const scenes = new Map<string, SceneData>();
 export function loadScene(id: string) {
@@ -28,8 +28,8 @@ let nonempty: Set<string> | undefined;
 function assetIndex() {
   if (nonempty) return nonempty;
   const files = new Set<string>();
-  for (const path of readdirSync("public/assets", { recursive: true, encoding: "utf8" })) {
-    const stat = statSync(`public/assets/${path}`);
+  for (const path of readdirSync("asset-pack/assets", { recursive: true, encoding: "utf8" })) {
+    const stat = statSync(`asset-pack/assets/${path}`);
     if (stat.isFile() && stat.size > 0) files.add(`assets/${path.replace(/\\/g, "/")}`);
   }
   nonempty = files;

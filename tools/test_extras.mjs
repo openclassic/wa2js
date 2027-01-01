@@ -4,7 +4,7 @@ import { chromium } from "playwright-core";
 import { extraChapter, extraSeries } from "../src/engine/core/extras.ts";
 import { previewFast } from "./preview_fast.mjs";
 
-const read = path => readFileSync(new URL("../public/" + path, import.meta.url), "utf8");
+const read = path => readFileSync(new URL("../asset-pack/" + path, import.meta.url), "utf8");
 assert.equal(extraChapter("1001"), null);
 assert.equal(extraChapter("5005"), null);
 assert.equal(extraSeries.length, 2);

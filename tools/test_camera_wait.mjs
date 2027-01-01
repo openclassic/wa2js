@@ -6,7 +6,7 @@ import { Stage } from "../src/platforms/web/renderer/canvasStage.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 import { cursorAt, exportSave, importSave, isSave } from "../src/platforms/web/runtime.ts";
 
-const read=key=>JSON.parse(readFileSync("public/data/"+key+".json","utf8"));
+const read=key=>JSON.parse(readFileSync("asset-pack/data/"+key+".json","utf8"));
 const cases={"2001":1200,"2024":400,"2033":1750,"2503":400,"3003":900};
 const found={};
 const ms=frames=>frames*1000/60;
@@ -27,7 +27,7 @@ for(const id of read("manifest").scripts.root) {
     const start=Number(source[0]);
     assert.equal(source[1].find(r=>r.ev==="pan").frames,frames);
     found[id]=frames;
-    const script=readFileSync("public/data/scripts/root/"+id+".txt","utf8");
+    const script=readFileSync("asset-pack/data/scripts/root/"+id+".txt","utf8");
     const runner=new Runner();
     const stage=new Stage();
     runner.load(id,script,program,newRoute(),start);
@@ -63,7 +63,7 @@ for(const id of read("manifest").scripts.root) {
     // separate fixed hold from the original 194 instruction still follows.
     const next=runner.step(true);
     assert.equal(next.kind,"wait");
-    assert.equal(next.ms,ms(program.ops[at].rec.frames));
+    assert.equal(next.ms,program.ops[at].rec.frames*20);
     const final=stage.snapshot(runner);
     assert.deepEqual([final.x,final.y],[runner.camera.pan.x,runner.camera.pan.y]);
     assert.equal(final.pan,undefined);
@@ -100,7 +100,7 @@ for (const elapsed of [600,2500]) {
 }
 console.log("WSZ camera waits, intermediate dialogue, skip and restored motion passed",found);
 
-const scriptFor=id=>readFileSync("public/data/scripts/root/"+id+".txt","utf8");
+const scriptFor=id=>readFileSync("asset-pack/data/scripts/root/"+id+".txt","utf8");
 // StopSZR pauses seven in-flight pans. Two have explicit release calls and
 // five end at a new plate. Run real ops with an identical mid-pan test pose.
 for(const [id,at,release] of [

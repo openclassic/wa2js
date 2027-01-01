@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { gallery, rememberArtwork, SHELF_KEY } from "../src/platforms/web/runtime.ts";
 
-const manifest=JSON.parse(readFileSync("public/data/manifest.json"));
+const manifest=JSON.parse(readFileSync("asset-pack/data/manifest.json"));
 const storage=new Map();
 let writes=0;
 globalThis.localStorage={ getItem:k=>storage.get(k)??null, setItem:(k,v)=>{storage.set(k,v); writes++;} };

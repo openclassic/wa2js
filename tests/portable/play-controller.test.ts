@@ -90,12 +90,13 @@ async function open(replay = false) {
     }),
     scroll: () => 0,
   };
+  const exit = vi.fn();
   const play = createPlayController(
     { playId: 4, startScene: "1001", manifest, settings: { ...DEFAULT_SETTINGS, skipUnread: true }, replay },
     {
       db: memory.db,
       now: () => at,
-      exit: noop,
+      exit,
       preload,
       audio,
       library,
@@ -138,6 +139,7 @@ async function open(replay = false) {
   expect(play.binding.read().movie).toBeNull();
   return {
     ...memory,
+    exit,
     play,
     audio,
     frames,
@@ -147,6 +149,26 @@ async function open(replay = false) {
     frame: (ms: number, blocked = false) => play.frame((now += ms), blocked),
   };
 }
+
+test("a loading ending card requests frames until automatic exit at 1800 ms", async () => {
+  const { play, library, frame, exit } = await open();
+  vi.spyOn(library, "load").mockResolvedValueOnce({
+    id: "2001",
+    txt: "",
+    program: { entry: { 0: 0 }, ops: [{ t: "end" }] },
+  });
+  await play.session.start("2001");
+  expect(play.session.loading).toBe(true);
+  expect(play.session.endCard).toBe("END");
+  for (let elapsed = 0; elapsed < 1800; elapsed += 20) {
+    expect(exit).not.toHaveBeenCalled();
+    expect(play.nextFrameMs).toBe(0);
+    frame(20);
+  }
+  expect(exit).toHaveBeenCalledTimes(1);
+  expect(play.nextFrameMs).toBe(Infinity);
+  play.dispose();
+});
 
 test("movie handoff, panel and modal pause, hidden suspend and resume without catch-up", async () => {
   const { play, audio, frames, frame, send, tab } = await open();

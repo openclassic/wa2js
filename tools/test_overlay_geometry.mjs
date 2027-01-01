@@ -48,7 +48,7 @@ function draw(layer, tick, animate=true) {
 
 let samples=0;
 for (const [scene,count] of [[1002,4],[1007,2],[1013,3],[2001,10]]) {
-  const program=JSON.parse(readFileSync(`public/data/scenario/${scene}.json`,"utf8"));
+  const program=JSON.parse(readFileSync(`asset-pack/data/scenario/${scene}.json`,"utf8"));
   const moves=Object.values(program.visuals).flat().filter(r=>r.action==="move");
   assert.equal(moves.length,count);
   for (const [index,r] of moves.entries()) {

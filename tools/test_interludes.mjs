@@ -5,7 +5,7 @@ import {Runner} from "../src/engine/core/runner.ts";
 import {interludeAssets,interludePlan,logoPose} from "../src/engine/core/interludeScript.ts";
 import {newRoute} from "../src/engine/core/flow.ts";
 import {assetScope,bgUrl,soundUrl} from "../src/engine/data/manifest.ts";
-const read = path=>readFileSync("public/data/"+path,"utf8");
+const read = path=>readFileSync("asset-pack/data/"+path,"utf8");
 const manifest=JSON.parse(read("manifest.json"));
 let pauses=0, cards=0, prefixes=0;
 for(const scene of manifest.scripts.root){
@@ -47,7 +47,7 @@ for(const scene of manifest.scripts.root){
       for(const name of interludeAssets(step.card)){
         const url=bgUrl(manifest,scope,name);
         assert(url);
-        const png=readFileSync("public/"+url);
+        const png=readFileSync("asset-pack/"+url);
         if(name.startsWith("catch_") && name.length>7) assert.equal(atlasSize(png)[0],512);
       }
       cards++;
@@ -75,7 +75,7 @@ assert.equal(prefixes,5);
   for (const frames of [0,120,61]) {
     const s=r.step(true);
     assert.equal(s.kind,"wait");
-    assert.equal(s.ms,frames*1000/60);
+    assert.equal(s.ms,s.updates ? frames*20 : frames*1000/60);
     assert.equal(!!r.layers[0],frames!==61);
   }
   assert.equal(r.pendingCal,null);
@@ -137,7 +137,7 @@ for(const [from,pc,to,line,expected] of [
       load(to);
     } else {
       assert.equal(s.kind,"wait");
-      frames.push(Math.round(s.ms*.06));
+      frames.push(s.updates ?? Math.round(s.ms*.06));
     }
   }
   assert.equal(r.scene,to);

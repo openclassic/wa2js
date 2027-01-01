@@ -4,11 +4,11 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { checkSceneManifest } from "./scene_manifest.mjs";
 
-const root=new URL("../public/data/",import.meta.url);
+const root=new URL("../asset-pack/data/",import.meta.url);
 export const manifest=JSON.parse(readFileSync(new URL("manifest.json",root)));
 const paths=checkSceneManifest(manifest);
 assert.deepEqual(readdirSync(new URL("scripts/",root)),["root"]);
-for (const dir of ["scripts/root/","scenario/"]) {
+for (const dir of new Set(paths.map(p=>p.slice(0,p.lastIndexOf("/")+1)))) {
   assert.deepEqual(readdirSync(new URL(dir,root)).sort(),
     paths.filter(p=>p.startsWith(dir)).map(p=>p.slice(dir.length)));
 }

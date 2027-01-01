@@ -16,7 +16,7 @@ try{
   await p.goto(base);
   let visit=0;
   const seed=async(scene,token,extra={},timedDialogue=true)=>{
-    const ops=JSON.parse(readFileSync("public/data/scenario/"+scene+".json")).ops;
+    const ops=JSON.parse(readFileSync("asset-pack/data/scenario/"+scene+".json")).ops;
     const idx=ops.findIndex(o=>o.t==="line" && o.token===token);
     const blob={scene,idx,version:1,cursor:{kind:"line",token},scope:"root",route:newRoute(),
       sprites:{},bg:null,filter:null,label:"",at:"",...extra};

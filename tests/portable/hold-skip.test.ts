@@ -150,7 +150,7 @@ test("controller prompts follow device, mode, movie, choice and topmost overlay"
   const device = "gamepad";
   expect(padPrompt("xbox", { device: "keyboard" })).toBe("");
   expect(padPrompt("ps", { device, mode: "movie", movieAction: "播放" })).toBe("× 播放 · ○ 跳过");
-  expect(padPrompt("switch", { device, mode: "choice" })).toBe("B 选择");
+  expect(padPrompt("switch", { device, mode: "choice" })).toBe("↑ ↓ 选择 · B 确认");
   expect(padPrompt("xbox", { device, mode: "hidden" })).toBe("A 恢复");
   expect(padPrompt("xbox", { device, mode: "auto" })).toBe("A 暂停自动阅读");
   expect(padPrompt("xbox", { device, mode: "skip" })).toBe("A 暂停跳过");

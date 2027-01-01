@@ -44,6 +44,6 @@ export async function indexedCatalog(base) {
   const response=await fetch(new URL("data/manifest.json",base));
   if (!response.ok) throw new Error("Missing entry catalog");
   const manifest=await response.json();
-  manifest.entryPlates??=await indexPlates("public",manifest);
+  manifest.entryPlates??=await indexPlates("asset-pack",manifest);
   return manifest;
 }

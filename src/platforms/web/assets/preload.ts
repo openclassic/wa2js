@@ -24,8 +24,8 @@ export const preloadPort: PreloadPort<AbortSignal> = {
   permitsConstrainedPreload,
   now: () => performance.now(),
   frame(run) {
-    const id = requestAnimationFrame(run);
-    return () => cancelAnimationFrame(id);
+    // Speculative media readiness does not require a display refresh.
+    return scheduler.delay(50, run);
   },
   sample() {
     const resources = performance.getEntriesByType?.("resource");

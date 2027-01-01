@@ -155,7 +155,7 @@ test("all chapter entries, choice branches, repeat gates, extras and assets", as
     routeParagraphs = out.paragraphs.size;
   expect([routeLines, routeParagraphs]).toEqual([70811, 74382]);
   await sweep("1012_030_2", []);
-  const ids = readdirSync("public/data/scenario").map((name) => name.replace(/\.json$/, ""));
+  const ids = readdirSync("asset-pack/data/scenario").map((name) => name.replace(/\.json$/, ""));
   expect(ids.sort()).toEqual([...manifest.scripts.root].sort());
   expect(ids).toHaveLength(187);
   expect(ids.filter((id) => !out.scenes.has(id))).toEqual(["9999", "LF3", "catch", "catch2", "catch3"]);
@@ -204,7 +204,7 @@ test("all chapter entries, choice branches, repeat gates, extras and assets", as
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
 
   // Cross-check the dist-pack reachability pruner against all 48,892 runtime-observed assets.
-  const reach = collectReachableAssets(resolve("."), resolve("public"), manifest, { drop480p: true });
+  const reach = collectReachableAssets(resolve("."), resolve("asset-pack"), manifest, { drop480p: true });
   const missingObserved: string[] = [];
   for (const set of Object.values(out.assets)) {
     for (const url of set) {

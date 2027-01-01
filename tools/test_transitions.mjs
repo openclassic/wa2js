@@ -8,7 +8,7 @@ import { maskAlpha } from "../src/platforms/web/renderer/transitions.ts";
 import { Runner } from "../src/engine/core/runner.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 
-const read = key => JSON.parse(readFileSync("public/data/"+key+".json","utf8"));
+const read = key => JSON.parse(readFileSync("asset-pack/data/"+key+".json","utf8"));
 const m = read("manifest");
 const names=new Set(), waits=[], timed=[], short=[];
 let images=0, patterns=0, reverse=0, staged=0;
@@ -16,8 +16,8 @@ for(const id of m.scripts.root.filter(s=>/^[1235]/.test(s))){
   const p=read("scenario/"+id);
   for(const r of [...p.ops.map(o=>o.rec),...Object.values(p.visuals??{}).flat()]){
     if(r?.ev==="wait") {
-      waits.push(r.frames);
-      if(id==="3111") short.push(r.frames);
+      waits.push(r.frames ?? r.durationMs*.06);
+      if(id==="3111") short.push(r.frames ?? r.durationMs*.06);
     }
     if(r?.ev==="timedWait") timed.push(r.frames);
     if(r?.ev!=="img") continue;
@@ -30,7 +30,7 @@ for(const id of m.scripts.root.filter(s=>/^[1235]/.test(s))){
     patterns++;
     if(r.transition&256) reverse++;
     const url=bgUrl(m,"root",name);
-    assert(url && existsSync("public/"+url),id+" missing "+name);
+    assert(url && existsSync("asset-pack/"+url),id+" missing "+name);
   }
 }
 const summary = list => [list.length,list.reduce((a,b)=>a+b,0),Math.max(...list)];
@@ -62,16 +62,16 @@ const p=read("scenario/3001");
 const first=p.ops.findIndex(op=>op.rec?.clip==="root/v23514");
 assert(first>=0);
 const runner=new Runner();
-runner.load("3001",readFileSync("public/data/scripts/root/3001.txt","utf8"),p,newRoute(),first);
+runner.load("3001",readFileSync("asset-pack/data/scripts/root/3001.txt","utf8"),p,newRoute(),first);
 const delays=[];
 for(let i=0;i<50;i++){
   const step=runner.step(true);
   if(step.kind!=="wait") break;
-  delays.push(Math.round(step.ms*.06));
+  delays.push(step.updates ?? Math.round(step.ms*.06));
 }
 assert.deepEqual(delays.slice(0,14),[800,120,800,120,760,120,1640,150,1150,150,2000,90,60,300]);
 const intro=read("scenario/1001");
-runner.load("1001",readFileSync("public/data/scripts/root/1001.txt","utf8"),intro,newRoute(),
+runner.load("1001",readFileSync("asset-pack/data/scripts/root/1001.txt","utf8"),intro,newRoute(),
             intro.ops.findIndex(op=>op.rec?.transition===128));
 assert.equal(runner.step().kind,"line");
 assert.deepEqual(runner.transition,{code:128,frames:120});

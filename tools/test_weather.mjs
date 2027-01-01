@@ -6,7 +6,7 @@ import { shakeOffset } from "../src/platforms/web/renderer/canvasStage.ts";
 import { Runner } from "../src/engine/core/runner.ts";
 import { newRoute } from "../src/engine/core/flow.ts";
 
-const read = name => JSON.parse(readFileSync("public/data/"+name+".json","utf8"));
+const read = name => JSON.parse(readFileSync("asset-pack/data/"+name+".json","utf8"));
 const m = read("manifest");
 const counts = {set:0,change:0,reset:0,extended:0,shake:0};
 for (const id of m.scripts.root.filter(s=>/^[1235]/.test(s))) {
@@ -33,7 +33,7 @@ for (const id of ["2025","2516"]) {
   const p = read("scenario/"+id);
   const pc = Number(Object.keys(p.visuals).find(i=>p.visuals[i].some(r=>r.ev==="weather")));
   const r = new Runner();
-  r.load(id,readFileSync("public/data/scripts/root/"+id+".txt","utf8"),p,newRoute(),pc);
+  r.load(id,readFileSync("asset-pack/data/scripts/root/"+id+".txt","utf8"),p,newRoute(),pc);
   assert.equal(r.step().kind,"line");
   assert.equal(r.weather.kind,6);
   assert.equal(r.weather.depth,5);
@@ -55,7 +55,7 @@ for (const id of ["2025","2516"]) {
 }
 {
   const p=read("scenario/2411"), r=new Runner();
-  const txt=readFileSync("public/data/scripts/root/2411.txt","utf8");
+  const txt=readFileSync("asset-pack/data/scripts/root/2411.txt","utf8");
   for(const [pc,sx] of [[3713,-10],[3751,-30],[3758,-10]]) {
     r.load("2411",txt,p,newRoute(),pc);
     r.step(true);
@@ -70,7 +70,7 @@ assert.notDeepEqual(shakeOffset(1,6,32,30,frame),shakeOffset(9,2,32,30,frame));
 
 for (const name of ["weather","sakura3","雨640x360"]) {
   const url = bgUrl(m,"root",name);
-  assert(url && existsSync("public/"+decodeURIComponent(url)));
+  assert(url && existsSync("asset-pack/"+decodeURIComponent(url)));
 }
 const rain=m.animations["雨640x360"];
 assert.deepEqual([rain.ticks,rain.fps,rain.frames.length],[120,60,30]);
