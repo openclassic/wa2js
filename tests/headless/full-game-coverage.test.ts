@@ -1,3 +1,4 @@
+import { mediaPath } from "../../src/engine/core/media";
 import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "vite-plus/test";
@@ -203,13 +204,13 @@ test("all chapter entries, choice branches, repeat gates, extras and assets", as
   expect(counts).toEqual({ bg: 784, spr: 1372, bgm: 128, se: 816, voice: 45777, movie: 15 });
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
 
-  // Cross-check the dist-pack reachability pruner against all 48,892 runtime-observed assets.
+  // Cross-check the optimizer reachability pruner against all 48,892 runtime-observed assets.
   const reach = collectReachableAssets(resolve("."), resolve("asset-pack"), manifest, { drop480p: true });
   const missingObserved: string[] = [];
   for (const set of Object.values(out.assets)) {
     for (const url of set) {
       const rel = decodeURIComponent(url);
-      if (!reach.reachable.has(rel)) missingObserved.push(rel);
+      if (!reach.reachable.has(mediaPath(manifest, rel))) missingObserved.push(rel);
     }
   }
   expect(missingObserved).toEqual([]);

@@ -1,3 +1,4 @@
+import { mediaUrl } from "../assets/media.ts";
 import type { LoadFailure } from "../assets/loadStatus.ts";
 import { effectiveType, network } from "../assets/network.ts";
 
@@ -210,7 +211,7 @@ function request(url: string, hint?: AbortSignal, kind: "stage" | ImageHint | "r
   };
   const start = (path: string) => {
     entry.timing = undefined;
-    image.src = path;
+    image.src = mediaUrl(path);
   };
   const stop = () => {
     image.removeAttribute("src");

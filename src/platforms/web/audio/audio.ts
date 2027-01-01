@@ -1,3 +1,4 @@
+import { audioParts, mediaUrl } from "../assets/media.ts";
 import {
   AudioPolicy,
   ensemble,
@@ -95,6 +96,15 @@ function scriptLevel(clip: Playing, value: number, ms: number, when: number) {
 type VoiceProgress = (done: number, total: number) => void;
 
 async function fetchBytes(url: string, signal: AbortSignal, low = false, progress?: VoiceProgress) {
+  const count = audioParts(url);
+  if (count === 1) return fetchPart(mediaUrl(url), signal, low, progress);
+  const parts = await Promise.all(
+    Array.from({ length: count }, (_, i) => fetchPart(mediaUrl(url, i), signal, low)),
+  );
+  return new Blob(parts).arrayBuffer();
+}
+
+async function fetchPart(url: string, signal: AbortSignal, low: boolean, progress?: VoiceProgress) {
   signal.throwIfAborted();
   const response = await fetch(url, { signal, priority: low ? "low" : "auto" });
   if (!response.ok || response.headers.get("Content-Type")?.includes("text/html"))

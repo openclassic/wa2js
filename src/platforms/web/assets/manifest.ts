@@ -1,3 +1,4 @@
+import { configureMedia } from "./media.ts";
 /** Manifest lookup helpers: scope + file resolution for web assets. */
 import { MissingManifest } from "../../../engine/ports/assets.ts";
 import { configurePlates } from "../renderer/imageCache.ts";
@@ -47,6 +48,7 @@ export async function loadManifest(): Promise<Manifest> {
     throw new Error("资源清单不完整，请重新加载");
   observeStartup();
   cached = data as Manifest;
+  configureMedia(cached);
   configurePlates(cached.losslessPlates, cached.entryPreviews);
   return cached;
 }

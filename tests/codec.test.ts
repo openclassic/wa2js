@@ -1,3 +1,4 @@
+import { localMedia } from "../tools/byog/local";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { voiceDuration } from "../src/engine/core/voiceDelivery";
@@ -129,7 +130,7 @@ describe("detectOggCodec & voiceDuration", () => {
     expect(detectOggCodec(makeFakeRiff())).toBe("other");
     expect(detectOggCodec(new ArrayBuffer(8))).toBe("other");
 
-    const realVoice = readFileSync("asset-pack/assets/audio/voice/root/v00727.ogg");
+    const realVoice = readFileSync(localMedia("assets/audio/voice/root/v00727.ogg"));
     const realAb = realVoice.buffer.slice(realVoice.byteOffset, realVoice.byteOffset + realVoice.byteLength);
     expect(["opus", "vorbis"]).toContain(detectOggCodec(realAb));
     expect(voiceDuration(realAb)).toBeGreaterThan(0.5);

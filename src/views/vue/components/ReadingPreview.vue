@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mediaUrl } from "../bridge/media";
 import { copyPreview } from "../bridge/images";
 import { ref, onMounted, onUnmounted, watchPostEffect } from "vue";
 import { usePortrait } from "../bridge/portrait";
@@ -57,7 +58,9 @@ watchPostEffect(() => {
         ref="canvas"
         width="1280"
         height="720"
-        :style="snapshot ? {} : { background: 'url(assets/bgs/root/T0000.png) center / cover' }"
+        :style="
+          snapshot ? {} : { background: 'url(' + mediaUrl('assets/bgs/root/T0000.png') + ') center / cover' }
+        "
       />
       <canvas v-if="portrait" ref="field" width="10" height="6" class="portrait-field" />
       <div

@@ -14,7 +14,7 @@ function pinned(path: string, sha: string) {
   assert.equal(createHash("sha256").update(bytes).digest("hex"), sha, "Unsupported input " + path);
   return bytes;
 }
-const root = ["work/source", "work/source/WhiteAlbum2"].find((dir) => existsSync(dir + "/WA2.exe"));
+const root = [...(process.argv.includes("--wine")?[]:["asset-pack/oracle"]), "work/source", "work/source/WhiteAlbum2"].find((dir) => existsSync(dir + "/WA2.exe"));
 const script = (scene: number) => "asset-pack/oracle/root/script/" + scene + ".bnr";
 if (!root || ![1008, 2001, 3012].every((scene) => existsSync(script(scene)))) {
   console.log("SKIP oracle: supply a private WA2.exe under work/source and extract the script bank.");

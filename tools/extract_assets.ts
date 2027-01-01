@@ -19,12 +19,12 @@ assert(
 );
 fs.mkdirSync("work", { recursive: true });
 const master = path.resolve("work/master");
-assert(
-  !source.startsWith(master) && !master.startsWith(source + path.sep),
-  "Source and output overlap",
-);
+assert(!source.startsWith(master) && !master.startsWith(source + path.sep), "Source and output overlap");
 const temp = fs.mkdtempSync("work/import-");
 media(source, temp);
+for (const exe of ["WA2.exe", "WA2_chs.exe"])
+  if (fs.existsSync(path.join(source, exe)))
+    fs.copyFileSync(path.join(source, exe), path.join(temp, "oracle", exe));
 scripts(temp, lang);
 if (fs.existsSync(master)) fs.renameSync(master, temp + "-previous");
 fs.renameSync(temp, master);

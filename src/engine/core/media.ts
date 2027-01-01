@@ -5,6 +5,7 @@ export function scriptLocale(m:Pick<Manifest,"lang"|"locales">,wanted?:ScriptLoc
   return m.locales?.zh?"zh":m.locales?.ja?"ja":m.lang??"zh";
 }
 export interface Manifest {
+  media?: { profile: string; chunkSizeMiB: number; images: Record<string,string>; wav: Record<string,number> };
   lang?: ScriptLocale;
   locales?: Partial<Record<ScriptLocale, string>>;
   entryPlates?:Record<string,string | [normal:string|null,reduced:string|null]>;
@@ -63,4 +64,17 @@ export function movieUrl(m: Manifest, id: number): string | null {
 
 export function scopeOrder(m: Manifest, scope: string): string[] {
   return scope === "ic" ? ["ic", "root"] : ["root", "ic"];
+}
+
+// Saves, gallery keys and VM events use stable logical IDs across profiles.
+// Only the I/O boundary needs to know which representation is installed.
+export function mediaPath(m: Pick<Manifest,"media">, id:string, part=0):string {
+  const media=m.media;
+  if(!media) return id;
+  if(id.endsWith(".ogg")) {
+    const count=media.wav[id];
+    if(count) return id.slice(0,-4)+".wav"+(count>1?"."+part+".partbin":"");
+    return media.profile==="lossless"?id:id.slice(0,-4)+".opus";
+  }
+  return media.images[id]??id;
 }

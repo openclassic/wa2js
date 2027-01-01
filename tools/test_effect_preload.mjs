@@ -1,3 +1,4 @@
+import { localMedia } from "./byog/local.ts";
 // Direct RIFF effect preload, cancellation and playback handoff.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -5,7 +6,7 @@ import { AudioManager } from "../src/platforms/web/audio/audio.ts";
 
 const ic="assets/audio/se/ic/se00569.ogg", root=ic.replace("/ic/","/root/");
 const other=root.replace("569","568"),third=root.replace("569","567");
-assert(readFileSync("asset-pack/"+root).equals(readFileSync("asset-pack/"+ic)));
+assert(readFileSync(localMedia(root)).equals(readFileSync(localMedia(ic))));
 // The distributed effect may be Opus. Exercise RIFF independently.
 const sample=readFileSync("tests/fixtures/silence-10ms.wav");
 const wav=Buffer.concat([sample,Buffer.alloc(3*sample.readUInt32LE(28))]);

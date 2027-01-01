@@ -1,5 +1,5 @@
 {
-  "name": "compact-500m",
+  "name": "compact",
   "chunkSizeMiB": 10,
   "pruneUnused": true,
   "dedupByHash": true,

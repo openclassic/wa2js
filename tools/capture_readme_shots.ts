@@ -10,7 +10,7 @@ import type { Manifest } from "../src/engine/core/media.ts";
 import { bgUrl } from "../src/engine/data/manifest.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT_DIR = join(REPO_ROOT, "work/docs-screenshots");
+const OUT_DIR = join(REPO_ROOT, "docs/screenshots");
 const VIEWPORT = { width: 1280, height: 720 };
 
 function findChromiumExecutable(): string | undefined {
@@ -157,6 +157,7 @@ async function waitGameIdle(page: Page) {
       if ((g.__wa2.choices ?? 0) > 0) return true;
       return Boolean(g.__wa2.line && g.__wa2.reveal === g.__wa2.textLen);
     },
+    undefined,
     { timeout: 20_000 },
   );
   // Wait two animation frames so canvas redraw completes cleanly.
@@ -184,40 +185,6 @@ async function advanceUntil(
     }
   }
   throw new Error(`advanceUntil timed out after ${maxSteps} steps (arg=${arg})`);
-}
-
-async function captureSaveFromScene(
-  page: Page,
-  baseUrl: string,
-  scene: string,
-  targetLineMatch: string,
-  slotIndex: number,
-  note: string,
-) {
-  await page.goto(`${baseUrl}#scene=${scene}`, { waitUntil: "domcontentloaded" });
-  await waitGameIdle(page);
-  await advanceUntil(
-    page,
-    (needle) => {
-      const g = window as unknown as { __wa2?: { reveal?: number; textLen?: number } };
-      const text = document.querySelector(".dialogue")?.textContent ?? "";
-      return text.includes(needle) && g.__wa2?.reveal === g.__wa2?.textLen;
-    },
-    targetLineMatch,
-    300,
-  );
-  await waitGameIdle(page);
-  // Promote current autosave (real validated SaveBlob) into manual slot with note.
-  await page.evaluate(
-    ({ slot, text }) => {
-      const raw = localStorage.getItem("wa2.save.auto");
-      if (!raw) throw new Error("Missing wa2.save.auto");
-      const blob = JSON.parse(raw);
-      blob.note = text;
-      localStorage.setItem(`wa2.save.${slot}`, JSON.stringify(blob));
-    },
-    { slot: slotIndex, text: note },
-  );
 }
 
 async function main() {
@@ -280,7 +247,7 @@ async function main() {
     await saveShot(titlePage, "01-title.webp", 80);
     await titleCtx.close();
 
-    // 2. Classic ADV dialogue scene (02-dialogue.webp) — IC 1003 Setsuna in sunlit classroom.
+    // 2. Classic ADV dialogue scene (02-dialogue.webp) — IC 1003 Setsuna on the rooftop at sunset.
     await page.goto(`${server.baseUrl}#scene=1003`, { waitUntil: "domcontentloaded" });
     await waitGameIdle(page);
     await advanceUntil(
@@ -295,16 +262,7 @@ async function main() {
     );
     await waitGameIdle(page);
     await page.waitForTimeout(250);
-    // Also save slot 0 here for Save/Load showcase!
-    await page.evaluate(() => {
-      const raw = localStorage.getItem("wa2.save.auto");
-      if (raw) {
-        const blob = JSON.parse(raw);
-        blob.note = "IC · 黄昏的屋顶";
-        localStorage.setItem("wa2.save.0", JSON.stringify(blob));
-      }
-    });
-    await saveShot(page, "02-dialogue.webp");
+    await saveShot(page, "02-dialogue.webp", 86);
 
     // 3. Branching choice overlay (03-choice.webp) — CC 2003 Chiaki 2-option choice with BG + sprite.
     await page.goto(`${server.baseUrl}#scene=2003`, { waitUntil: "domcontentloaded" });
@@ -319,63 +277,26 @@ async function main() {
     await page.waitForTimeout(250);
     await saveShot(page, "03-choice.webp");
 
-    // 4. Full-page NVL Digital Novel mode (04-novel.webp) — 5000 Kazusa novel with rich multi-paragraph text.
-    await page.goto(`${server.baseUrl}#scene=5000`, { waitUntil: "domcontentloaded" });
-    await waitGameIdle(page);
-    for (let i = 0; i < 4; i++) {
-      await page.keyboard.press("Space");
-      await page.waitForTimeout(80);
-    }
-    await waitGameIdle(page);
-    await page.waitForTimeout(250);
-    await page.evaluate(() => {
-      const raw = localStorage.getItem("wa2.save.auto");
-      if (raw) {
-        const blob = JSON.parse(raw);
-        blob.note = "特典小说 · 雪融化之时";
-        localStorage.setItem("wa2.save.3", JSON.stringify(blob));
-      }
-    });
-    await saveShot(page, "04-novel.webp");
-
-    // Populate two more authentic save slots (1004, 3001) so Save/Load drawer looks rich & varied.
-    await captureSaveFromScene(page, server.baseUrl, "1004", "我是小木曾雪菜", 1, "IC · 轻音乐同好会");
-    await captureSaveFromScene(page, server.baseUrl, "3001", "初次见面", 2, "Coda · 斯特拉斯堡");
-
-    // 5. CG Gallery screen (05-gallery.webp).
     await page.goto(server.baseUrl, { waitUntil: "networkidle" });
     await page.waitForSelector('.title-item[aria-label="回想"]', { timeout: 15_000 });
     await page.click('.title-item[aria-label="回想"]');
     await page.waitForSelector(".album-bar", { timeout: 15_000 });
-    // Select IC chapter tab so the 16 seeded IC CGs populate the grid.
+    // Select IC chapter tab so the 8 seeded IC CGs populate the grid.
     const icBtn = page.locator('.album-group[aria-label="篇章"] button:has-text("IC")').first();
     if (await icBtn.count()) await icBtn.click();
     await page.waitForSelector(".album-grid img[src]", { timeout: 15_000 });
     await waitImagesLoaded(page, ".album-grid img[src]");
     await page.waitForTimeout(300);
-    await saveShot(page, "05-gallery.webp");
+    await saveShot(page, "05-gallery.webp", 88);
 
     // Close gallery back to title.
     await page.keyboard.press("Escape");
     await page.waitForSelector(".title-bg", { timeout: 10_000 });
 
-    // 6. Save / Load drawer (06-save-load.webp) showing populated save slots with scene thumbnails.
-    await page.click('.title-item[aria-label="读档"]');
-    await page.waitForSelector(".save-panel", { timeout: 10_000 });
-    await page.waitForTimeout(400);
-    await waitImagesLoaded(page, ".save-panel img");
-    await page.waitForTimeout(250);
-    await saveShot(page, "06-save-load.webp");
-
-    // Close save panel back to title.
-    await page.keyboard.press("Escape");
-    await page.waitForSelector(".title-bg", { timeout: 10_000 });
-
-    // 7. System Settings modal (07-settings.webp) with live reading preview & sliders.
-    await page.click('.title-item[aria-label="设定"]');
+    await page.click('.title-item[aria-label="系统设置"]');
     await page.waitForSelector(".settings-panel", { timeout: 10_000 });
     await page.waitForTimeout(350);
-    await saveShot(page, "07-settings.webp");
+    await saveShot(page, "04-settings.webp", 96);
 
     await context.close();
   } finally {

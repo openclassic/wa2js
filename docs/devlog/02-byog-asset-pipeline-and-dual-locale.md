@@ -1,8 +1,8 @@
 # 02 — 原盘逆向、四阶段 BYOG 与中日双语
 
-- **对应里程碑**：发行包 `3398053`、分块 `7455961`、本地提取与双语工作树
+- **对应里程碑**：发布分块包 `3398053`、分块 `7455961`、本地提取与双语工作树
 - **核心代码**：`tools/byog/`、`tools/extract_assets.ts`、`tools/optimize_assets.ts`、`tools/verify_assets.ts`
-- **发行包规范**：[`docs/PACKAGING_AND_INTEGRATION.md`](../PACKAGING_AND_INTEGRATION.md)
+- **发布分块包规范**：[`docs/PACKAGING_AND_INTEGRATION.md`](../PACKAGING_AND_INTEGRATION.md)
 
 ---
 
@@ -22,14 +22,16 @@
 
 由 TypeScript 解析原盘并编排转换，媒体编码交给 FFmpeg。仓库根目录执行 `npm ci` 后，`npm run assets:setup` 串起提取、优化和校验。分步排障时保留上一步结果。
 
-| 阶段 | 输入 / 输出 | 操作与验收 |
-| --- | --- | --- |
-| ① 原盘 | `work/source/` | 可含 `WhiteAlbum2/` 子目录。根目录与 IC 保持原关系，先核文件头。 |
-| ② 母版 | `work/master/` | `npm run assets:extract` 直接读档，保存原始媒体、解码记录与脚本指令，不启动游戏。 |
-| ③ 浏览器素材 | `asset-pack/` | `npm run assets:optimize` 生成 PNG、Opus 音效、MP4 并保留 Vorbis。用 `npm run assets:verify` 核 SHA-256、签名、脚本偏移与媒体引用。 |
-| ④ 本地发行 | `dist-pack/<profile>/` | `npm run pack:default`、`npm run pack:compact` 或 `npm run pack:hq`。只从发行所需数据与媒体取材，排除原生取证目录。 |
+| 阶段 | 统一名称 | 位置 | 操作 |
+| --- | --- | --- | --- |
+| Stage 1 | 原版游戏源 / BYOG Source | 外部安装目录或 `work/source/` | 保持根目录与 IC 的结构 |
+| Stage 2 | 无损母带 / Lossless Master | `work/master/` | `npm run assets:extract` 解包，保留原始媒体和原生脚本 |
+| Stage 3 | 优化资产包 / Optimized Asset Pack | `asset-pack/` | `npm run assets:optimize` 按档位转码，开发、预览和测试直接读取 |
+| Stage 4 | 发布分块包 / Static Dist Pack | `dist-pack/<profile>/` | `npm run pack` 构建前端、分块并复制 HLS，零转码 |
 
-`npm run build` 单独生成应用外壳。检查转码问题时，先比 `oracle/members.json` 所记的解压后哈希，再查浏览器衍生文件。母版就错了，重调编码器不会改善。
+只有 Stage 3 调用 FFmpeg。`balanced`、`compact`、`high-quality` 使用 AVIF、WebP 和 Opus，`lossless` 保留 PNG 和原始音频。四档共用 fMP4 HLS 播放路径。开发、预览和发布按同一份 manifest 定位文件，切档时不改旧存档里的媒体标识。
+
+排障时先对照 `work/master/oracle/members.json` 核原始字节，再执行 `npm run assets:verify` 核对优化资产包。便携开发模式只需备份 `asset-pack/`，无需携带无损母带、缓存或发布分块包。
 
 ## 3. 三个“能打开，内容却不对”的坑
 
@@ -65,7 +67,7 @@ for (let n = ((pair >> 8) & 15) + 3; n-- > 0; j++) dst[j] = dst[j - distance] ??
 
 ## 5. 两份文本，一份场景流
 
-直接比较 `asset-pack/oracle/root/script/` 与 `asset-pack/oracle/root/ck-gal/` 的同名 `.bnr`，**187 / 187 字节一致**。`tools/byog/scripts.ts` 还核脚本集合和每场 token 数。只比文件数无法排除某行错位。IC 独立保留 31 份原生脚本供取证，实际播放取合并后的根库。
+直接比较 `work/master/oracle/root/script/` 与 `work/master/oracle/root/ck-gal/` 的同名 `.bnr`，**187 / 187 字节一致**。`tools/byog/scripts.ts` 还核脚本集合和每场 token 数。只比文件数无法排除某行错位。IC 独立保留 31 份原生脚本供取证，实际播放取合并后的根库。
 
 | 条件 | 运行时行为 |
 | --- | --- |
@@ -73,6 +75,6 @@ for (let n = ((pair >> 8) & 15) + 3; n-- > 0; j++) dst[j] = dst[j - distance] ??
 | 仅日文 | `lang = ja`，`locales` 只登记 `ja → scripts/root`。不请求中文文件。 |
 | 局内切换 | 设定 → 语言 / Language 更换文本库。`src/engine/data/sceneLibrary.ts` 的 `sceneTextPath()` 拒绝未安装的备选语言。台词、历史和选项重取文本，保留场景位置与音频。用 `node tools/oracle/browser.mjs --locale` 检查跨场景快速读档。 |
 
-**零冗余限定在播放数据**。发行包不重复编译 BNR、场景和媒体，私有取证区保留两份原字节。`src/engine/persistence/saveValidation.ts` 允许历史跨语言，按行在同一个 bank 内完整匹配，主库失败再读备选库。译文段数变少时即使显示位置已夹紧，旧回退游标仍须在至少一个已安装库中有效。
+**零冗余限定在播放数据**。发布分块包不重复编译 BNR、场景和媒体，无损母带的取证区保留两份原字节。`src/engine/persistence/saveValidation.ts` 允许历史跨语言，按行在同一个 bank 内完整匹配，主库失败再读备选库。译文段数变少时即使显示位置已夹紧，旧回退游标仍须在至少一个已安装库中有效。
 
 回归见 `tests/byog/locale-save.test.ts`。先验证日文选项、说话人、正文和小说偏移一起往返，再用 `5000:49` 从中文切到日文，核对最后一条历史与当前段落。

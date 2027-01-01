@@ -203,6 +203,7 @@ export async function transcodeMovieHls(
   let cacheHit = existsSync(cachedDone) && existsSync(join(cachedDir, "index.m3u8"));
 
   if (!cacheHit) {
+    await preflightDecodeMovie(sourcePath);
     const tmpDir = `${cachedDir}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
     await mkdir(tmpDir, { recursive: true });
     try {

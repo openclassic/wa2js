@@ -83,21 +83,6 @@ export type EncodeSpec =
       hlsTimeSec: number;
     };
 
-export interface CategorySummary {
-  totalInPublic: number;
-  referenced: number;
-  pruned: number;
-  uniqueEncoded: number;
-  dedupAliases: number;
-  rawBytes: number;
-  packedBytes: number;
-  gzipEntries: number;
-  gzipRawBytes: number;
-  gzipPackedBytes: number;
-  cacheHits: number;
-  cacheMisses: number;
-}
-
 export interface ChunkSummary {
   file: string;
   group: ChunkGroup;
@@ -106,45 +91,4 @@ export interface ChunkSummary {
   uniqueEntries: number;
   logicalFiles: number;
   gzipEntries: number;
-}
-
-export interface BuildReport {
-  profile: string;
-  sample: boolean;
-  dryRun: boolean;
-  externalSw: boolean;
-  generatedAt: string;
-  chunkSizeMiB: number;
-  totals: {
-    publicFiles: number;
-    keptFiles: number;
-    prunedFiles: number;
-    dedupAliases: number;
-    rawBytes: number;
-    packedChunkBytes: number;
-    volatileRawBytes: number;
-    volatilePackedBytes: number;
-    gzipEntries: number;
-    gzipRawBytes: number;
-    gzipPackedBytes: number;
-    gzipSavedBytes: number;
-    hlsMovieBytes: number;
-    chunksCount: number;
-    bootChunksCount: number;
-    mediaChunksCount: number;
-    volatileChunksCount: number;
-    cacheHits: number;
-    cacheMisses: number;
-  };
-  categories: Record<AssetCategory, CategorySummary>;
-  chunks: ChunkSummary[];
-  movies: Array<{
-    stem: string;
-    sourcePath: string;
-    playlistPath: string;
-    rawBytes: number;
-    hlsBytes: number;
-    segmentCount: number;
-    cacheHit: boolean;
-  }>;
 }

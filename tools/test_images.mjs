@@ -1,3 +1,5 @@
+import {atlasSize} from "./atlas_size.mjs";
+import { localMedia } from "./byog/local.ts";
 /** Read-only audit. Run node tools/test_images.mjs [--details] from the project root. */
 import { readdirSync, openSync, closeSync, readSync, readFileSync, fstatSync } from "node:fs";
 import { assetScope, bgUrl, spriteUrl } from "../src/engine/data/manifest.ts";
@@ -16,13 +18,14 @@ function count(map, key) { map[key] = (map[key] ?? 0) + 1; }
 // Validate the full catalog once, including exact spelling on case-insensitive
 // hosts. Read the PNG signature, dimensions and end marker, not entire textures.
 const directories = new Map();
-function checkPng(path) {
+function checkImage(path) {
   const folder = path.slice(0,path.lastIndexOf("/"));
   const name = path.slice(folder.length+1);
   let fd;
   try {
     if (!directories.has(folder)) directories.set(folder,new Set(readdirSync(folder)));
     if (!directories.get(folder).has(name)) return "missing or case mismatch";
+    if (!path.endsWith(".png")) return atlasSize(readFileSync(path)).every(n=>n>0) ? undefined : "invalid dimensions";
     fd = openSync(path,"r");
     const size = fstatSync(fd).size;
     const buf = Buffer.alloc(36);
@@ -135,7 +138,7 @@ for (const kind of ["bgs","sprites"]) {
       const path = "assets/"+kind+"/"+archive+"/"+name+".png";
       if (indexed.has(path)) errors.push({path,reason:"duplicate catalog entry"});
       indexed.add(path);
-      const reason = checkPng("asset-pack/"+path);
+      const reason = checkImage(localMedia(path));
       if (reason) physical.push({path,reason,referenced:requested.has(path)});
     }
   }

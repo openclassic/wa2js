@@ -1,3 +1,4 @@
+import { localMedia } from "./byog/local.ts";
 import {build} from "esbuild";
 /** Script audit plus optional browser compositing test using synthetic colours only. */
 import assert from "node:assert/strict";
@@ -30,7 +31,7 @@ for(const id of m.scripts.root.filter(s=>/^[1235]/.test(s))){
     patterns++;
     if(r.transition&256) reverse++;
     const url=bgUrl(m,"root",name);
-    assert(url && existsSync("asset-pack/"+url),id+" missing "+name);
+    assert(url && existsSync(localMedia(url)),id+" missing "+name);
   }
 }
 const summary = list => [list.length,list.reduce((a,b)=>a+b,0),Math.max(...list)];

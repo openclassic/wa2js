@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mediaUrl } from "../bridge/media";
 import { ref, computed, shallowRef, watchPostEffect } from "vue";
 import StartupMovie from "./StartupMovie.vue";
 import { useRoot } from "../bridge/app";
@@ -35,7 +36,7 @@ watchPostEffect(() => {
     >
       <img
         class="title-logo"
-        src="assets/bgs/root/T0010.png"
+        :src="mediaUrl('assets/bgs/root/T0010.png')"
         width="752"
         height="448"
         alt="WHITE ALBUM 2 ～closing chapter～"

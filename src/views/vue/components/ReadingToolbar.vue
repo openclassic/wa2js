@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mediaUrl } from "../bridge/media";
 import { ref, shallowRef, computed, watchPostEffect } from "vue";
 type Layout = "portrait" | "desktop" | "rail" | "fold";
 type Props = {
@@ -7,7 +8,7 @@ type Props = {
   mode?: "自动" | "跳过";
 };
 
-const atlas = new URL("assets/bgs/root/sys_00010.png", document.baseURI).href;
+const atlas = new URL(mediaUrl("assets/bgs/root/sys_00010.png"), document.baseURI).href;
 
 const props = defineProps<Props>();
 const toolbar = shallowRef<HTMLDivElement>();

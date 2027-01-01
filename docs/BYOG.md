@@ -1,13 +1,44 @@
-# Local PC asset import
+# 本地导入与便携开发
 
-Use a personal installation with the root and IC archives intact. Keep raw files, generated packs and oracle data private. Run `npm ci` on Node 24.11 or newer. Use `npm run assets:setup` for the first three steps, then `npm run dev` to play.
+请只使用合法持有的 PC 版。游戏、补丁和生成的资产都留在本地。准备 Node.js 24.11+、npm 和完整版 FFmpeg，先执行 `npm ci`。
 
-1. `npm run assets:extract -- --source work/source --lang zh` reads the installation directly or under a WhiteAlbum2 child. It writes a fresh `work/master/` with native media, runtime data and private oracle records. No transcoder or installed executable runs during extraction.
-2. `npm run assets:optimize` uses four workers, a local cache and FFmpeg with WMV3, WMA, libx264, AAC and libopus support. Set `FFMPEG` to override the executable. It writes PNG, Vorbis passthrough, Opus effects, MP4, runtime data, SHA-256 inventory and an isolated oracle under `asset-pack/`. The HTML help points to the separately installed manual. CHM content is not imported.
-3. `npm run assets:verify` checks file hashes, signatures, scripts and media resolution. `npm run build` builds the shell. Dev and preview mount the local media separately. With Chromium available through Playwright or `CHROME`, run `npm run test:byog-smoke`.
-4. `npm run pack:default`, `npm run pack:compact` and `npm run pack:hq` build local distributions under `dist-pack/<profile>/`. These profiles also need FFmpeg with libsvtav1 and WebP support. Only data, assets and manual files are pack inputs.
+| 阶段 | 统一名称 | 位置 | 操作 |
+| --- | --- | --- | --- |
+| Stage 1 | 原版游戏源 / BYOG Source | 外部安装目录或 `work/source/` | 保持根目录与 IC 的结构 |
+| Stage 2 | 无损母带 / Lossless Master | `work/master/` | `npm run assets:extract` 解包，保留原始媒体和原生脚本 |
+| Stage 3 | 优化资产包 / Optimized Asset Pack | `asset-pack/` | `npm run assets:optimize` 按档位转码，开发、预览和测试直接读取 |
+| Stage 4 | 发布分块包 / Static Dist Pack | `dist-pack/<profile>/` | `npm run pack` 构建前端、分块并复制 HLS，零转码 |
 
-## Language and native records
+## 从安装目录开始
+
+```sh
+npm run setup -- --source "/path/to/WhiteAlbum2" --profile balanced
+npm run dev
+```
+
+也可以把游戏放到 `work/source/` 或其 `WhiteAlbum2/` 子目录，执行 `npm run setup`。setup 依次调用下面三步，不启动原版程序。
+
+```sh
+npm run assets:extract -- --source work/source --lang zh
+npm run assets:optimize -- --profile balanced
+npm run assets:verify
+```
+
+**无损母带**保存 BMP、TGA、WAV、Vorbis、WMV3、脚本、媒体目录和完整的 `oracle/`。提取阶段不需要 FFmpeg。更改编码参数时直接从优化步骤重跑。优化使用 WMV3、WMA、H.264 解码和 libx264、AAC、libopus、libwebp、libsvtav1 编码，可以用环境变量 `FFMPEG` 指定程序。中间文件缓存在 `work/media-cache/`，按源内容与编码参数复用的成品缓存在 `.cache/transcode-cache/`。
+
+**优化资产包**每次只保留一个档位。默认 `balanced`，另有 `compact`、`high-quality` 和 `lossless`。[档位与分块约定](PACKAGING_AND_INTEGRATION.md)列出了具体差别。切换后重启开发服务器。包内目录如下。
+
+- `data/` 存放 manifest、场景和已安装的各语言文本。运行时根据 manifest 解析实际媒体路径。
+- `assets/` 存放图像、音频和影片。开发、预览、发布共用这些字节。
+- `manual/` 提供简短 HTML 帮助。完整版 CHM 请在原安装目录打开。
+- `inventory.json` 记录上述三个目录的 SHA-256。校验还检查场景分支、各语言 token、画面与音频引用、HLS 播放列表及分片。
+- `oracle/` 保留日文根库与 IC 原生脚本、指令清单、对应的成员哈希及提取时存在的原版程序。仅供本地校验和对拍，HTTP 服务和发布分块包均排除它。
+
+## 便携开发模式
+
+只需私下复制完整的 `asset-pack/` 到新检出目录。执行 `npm ci` 后即可运行 `npm run assets:verify`、`npm run dev`、`npm run preview`、`npm test`、`npm run pack`。无需备份 `work/master/` 或 `dist-pack/`，也不需要原版游戏源、缓存或 FFmpeg。浏览器存档单独导出。完整剧情测试需要简中库。预览前 npm 自动构建前端，单独运行 `npm run build` 只生成 `dist/` 外壳。
+
+## 双语与原生记录
 
 Omit the language to select Chinese when ck-gal.pak is installed. Use `--lang ja` for script.pak with fnt.pak. Both languages are emitted when installed. The flag selects the default. A Japanese-only installation produces just the Japanese bank. The importer requires identical BNR bytes and equal token counts for each shared scene. The UI and full regression suite assume Chinese. The IC package provides the IC membership list and independent native records. The combined root package supplies the playable IC and CC scripts.
 
@@ -19,8 +50,6 @@ Runtime scenario indices still address the projected story stream, with parallel
 
 Use `npm run test:unit` and `npm run check` without a game installation. Run `npm test` with a complete Chinese pack.
 
-## Transition sources for the renderer
+## 画面取证
 
-Both master and optimized oracle trees retain each unpacked BMP, TGA, AMP, ANI and PSH under its original name in `oracle/<scope>/<bank>/`. The scope is `root` or `ic`. Banks include `grp`, `bak`, `char` and `loose` for overrides. For example, use the original f0040 BMP for both its RGB cover and its fourth-byte rule mask. The browser PNGs and shared URLs are derivatives. Use the raw ANI and shader files for effects that the current renderer does not implement.
-
-`assets:verify` compares these files and the script sources with the decoded member hashes in `oracle/members.json`. It checks the private instruction listings against raw BNR words, delimiters, offsets, function declarations, wait flags and final words, including the catch and other non-story programs. These inputs are excluded from web serving and distribution chunks.
+`work/master/oracle/<scope>/<bank>/` 保存原始 BMP、TGA、AMP、ANI 和 PSH，范围包括 root 与 IC 的 grp、bak、char 和 loose。以 f0040 为例，RGB 是封面，第四通道另有规则遮罩用途。优化时先对无损母带做完整校验，再生成两种用途的图像。便携包校验会逐字复核所带脚本的 BNR、标签、偏移、函数声明和等待位。完整 Wine32 画面对拍还需要原版游戏源、无损母带与本地工具，详见[原生验证](../tools/oracle/README.md)。

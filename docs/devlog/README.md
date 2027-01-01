@@ -24,7 +24,7 @@
 | --- | --- | --- |
 | 1280×720 基准画布 | 舞台与 ADV 共用坐标系，视口留边在外层处理 | `tools/test_classic_window.mjs` |
 | 三目录 Portable MVVM | 引擎只依赖 ES2022，浏览器服务经端口注入，Vue 订阅视图模型 | `npm run test:arch` |
-| 四阶段 BYOG | 原盘、可复查母版、浏览器素材、发行包分离。共享 BNR 对应的场景流，只追加另一份文本 | `tools/byog/scripts.ts` |
+| 四阶段 BYOG | 原版游戏源 / 无损母带 / 优化资产包 / 发布分块包。共享 BNR 对应的场景流，只追加另一份文本 | `tools/byog/scripts.ts` |
 | Unicorn 逻辑 Oracle | 执行原生处理器，逐步比 PC、栈、变量、等待与异常 | `npm run test:oracle` |
 | Wine32 渲染 Oracle | 在 Present 前截源矩形，按忙等待 PC 与更新次数配对 | `npm run test:oracle:render` |
 | 按需调度 | 活动舞台最多 60 Hz，静止时撤掉 rAF，定时事件单独唤醒 | `npm run test:energy` |
@@ -41,8 +41,8 @@
 | 中文错字、切换语言后读档失效 | [02 · 文本库](02-byog-asset-pipeline-and-dual-locale.md) | `src/engine/persistence/saveValidation.ts`、`tools/test_chinese.mjs`、`tools/oracle/browser.mjs` |
 | 算式差一、等待提前、人声重叠 | [03 · 逻辑与音频](03-unicorn-vm-audio-and-dual-clock-oracle.md) | `src/engine/core/session.ts`、`tools/oracle/vectors.ts`、`tests/audio-sync.test.ts` |
 | 封面快慢不一、遮罩晚一帧、旧图上先出台词 | [04 · 帧对拍](04-d3d9-render-oracle-and-visual-parity.md) | `src/engine/render/transitions.ts`、`tools/oracle/run_render.mjs`、`tools/test_wipe_skip.mjs` |
-| 光标位置或图集错误、读字时持续重绘 | [04 · 光标](04-d3d9-render-oracle-and-visual-parity.md)、[05 · 调度](05-energy-efficiency-and-release-polish.md) | `src/views/vue/bridge/usePageCue.ts`、`tools/test_energy_idle.mjs` |
-| 干净检出后只有导入页 | [05 · 发布](05-energy-efficiency-and-release-polish.md) | `src/views/vue/App.vue`、`src/views/vue/components/SetupScreen.vue`、`npm run test:unit` |
+| 光标位置或图集错误、读字时持续重绘 | [04 · 光标](04-d3d9-render-oracle-and-visual-parity.md)、[05 · 调度](05-release-packaging-and-distribution.md) | `src/views/vue/bridge/usePageCue.ts`、`tools/test_energy_idle.mjs` |
+| 干净检出后只有导入页 | [05 · 发布](05-release-packaging-and-distribution.md) | `src/views/vue/App.vue`、`src/views/vue/components/SetupScreen.vue`、`npm run test:unit` |
 
 ---
 
@@ -52,4 +52,4 @@
 2. [**02 — 原盘逆向、四阶段 BYOG 与中日双语**](02-byog-asset-pipeline-and-dual-locale.md)
 3. [**03 — Unicorn VM、三总线音频与双时钟**](03-unicorn-vm-audio-and-dual-clock-oracle.md)
 4. [**04 — D3D9 帧缓冲对拍与演出还原**](04-d3d9-render-oracle-and-visual-parity.md)
-5. [**05 — 静止省电、按需唤醒与开源发布**](05-energy-efficiency-and-release-polish.md)
+5. [**05 — 静止省电、按需唤醒与开源发布**](05-release-packaging-and-distribution.md)

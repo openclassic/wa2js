@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const types: Record<string, string> = {
+  ".wav": "audio/wav",
+  ".partbin": "application/octet-stream",
   ".json": "application/json; charset=utf-8",
   ".avif": "image/avif",
   ".webp": "image/webp",

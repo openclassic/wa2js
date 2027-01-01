@@ -10,7 +10,7 @@ import { chromium } from "playwright-core";
 import type { PackIndex } from "../src/platforms/web/assets/packReader.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const DEFAULT_DIST = join(REPO_ROOT, "dist-pack/balanced-sample");
+const DEFAULT_DIST = join(REPO_ROOT, "dist-pack/balanced");
 const MOUNT_PREFIX = "/g/wa2/";
 
 function findChromiumExecutable(): string | undefined {
@@ -108,11 +108,11 @@ function startSubpathServer(rootDir: string, mountPrefix = MOUNT_PREFIX) {
 async function main() {
   const distDir = process.argv[2] ? resolve(process.argv[2]) : DEFAULT_DIST;
   assert(existsSync(join(distDir, "pack-index.json")), `Missing pack-index.json in ${distDir}`);
-  assert(existsSync(join(distDir, "pack-sw.js")), `Missing pack-sw.js in ${distDir}`);
+  assert(existsSync(join(distDir, "sw-pack.js")), `Missing sw-pack.js in ${distDir}`);
 
-  // Confirm pack-sw.js embeds the pack-index hash header so SW updates trigger pruneStale().
-  const swText = readFileSync(join(distDir, "pack-sw.js"), "utf8");
-  assert(/^\/\/ pack-index: [0-9a-f]{16}\n/.test(swText), "pack-sw.js must embed pack-index hash banner");
+  // Confirm sw-pack.js embeds the pack-index hash header so SW updates trigger pruneStale().
+  const swText = readFileSync(join(distDir, "sw-pack.js"), "utf8");
+  assert(/^\/\/ pack-index: [0-9a-f]{16}\n/.test(swText), "sw-pack.js must embed pack-index hash banner");
 
   // Confirm HLS playlist includes #EXT-X-INDEPENDENT-SEGMENTS.
   const m3u8Text = readFileSync(join(distDir, "assets/movies/mv000/index.m3u8"), "utf8");
@@ -150,6 +150,8 @@ async function main() {
     "data/ category must show gzip byte savings",
   );
   const packIndex = JSON.parse(readFileSync(join(distDir, "pack-index.json"), "utf8")) as PackIndex;
+  assert(packIndex.chunkSizes.every(size=>size<20*1024*1024));
+  for(const path of Object.keys(packIndex.files)) assert(!/(^|\/)(oracle|work)(\/|$)|^assets\/movies\//i.test(path),path);
   assert.equal(packIndex.files["data/scenario/1001.json"]?.[4], 1, "1001.json must be stored gzipped");
   assert.equal(packIndex.files["data/scripts/root/1001.txt"]?.[4], 1, "1001.txt must be stored gzipped");
   // Short BYOG help pages can grow under gzip. Check the actual contents in either encoding.
@@ -169,13 +171,6 @@ async function main() {
     }
     throw new Error(`No sample file matching ${prefix} (${mime ?? "any"})`);
   };
-
-  const sampleAvifBg = pickFile("assets/bgs/", "image/avif");
-  const sampleAlphaBg = "assets/bgs/root/T0010.png";
-  const sampleSprite = pickFile("assets/sprites/", "image/webp");
-  const sampleVoice = pickFile("assets/audio/voice/", "audio/ogg");
-  const sampleBgm = pickFile("assets/audio/bgm/", "audio/ogg");
-  const sampleSe = pickFile("assets/audio/se/", "audio/ogg");
 
   const server = await startSubpathServer(distDir, MOUNT_PREFIX);
   const browser = await chromium.launch({
@@ -209,12 +204,24 @@ async function main() {
         await boot.unroute("**/assets/index-*");
         await alert.getByRole("button", { name: "重试" }).click();
         await boot.waitForSelector(".title-bg", { timeout: 30000 });
+        await boot.waitForFunction(()=>document.querySelector<HTMLImageElement>(".title-bg")?.naturalWidth);
+        const css = await boot.evaluate(()=>getComputedStyle(document.querySelector(".title-item")!, "::before").backgroundImage);
+        assert(css.includes(host.baseUrl+"assets/bgs/root/T0101."+(packIndex.profile==="lossless"?"png":"webp")),css);
+        assert.deepEqual(host.escapedRootRequests,[]);
         console.log("Entry JS/CSS retry and pack initialization recovery passed", prefix);
       } finally {
         await boot.close();
         await host.close();
       }
     }
+
+    if (packIndex.profile==="lossless") return;
+  const sampleAvifBg = pickFile("assets/bgs/", "image/avif");
+  const sampleAlphaBg = "assets/bgs/root/T0010.webp";
+  const sampleSprite = pickFile("assets/sprites/", "image/webp");
+  const sampleVoice = pickFile("assets/audio/voice/", "audio/ogg");
+  const sampleBgm = pickFile("assets/audio/bgm/", "audio/ogg");
+  const sampleSe = pickFile("assets/audio/se/", "audio/ogg");
 
     // 1. Sub-path (/g/wa2/) Title screen + CSS url(...) + SW chunk serving + AVIF/WebP + AV1 fMP4 HLS.
     const context = await browser.newContext({ reducedMotion: "reduce" });
@@ -351,11 +358,11 @@ async function main() {
       "SW must cache chunks under sub-path",
     );
     assert(
-      swAndImages.titleItemBg.includes(`${MOUNT_PREFIX}assets/bgs/root/T0101.png`),
+      swAndImages.titleItemBg.includes(`${MOUNT_PREFIX}assets/bgs/root/T0101.webp`),
       `CSS url() on .title-item::before must resolve under ${MOUNT_PREFIX}, got: ${swAndImages.titleItemBg}`,
     );
     assert(
-      swAndImages.menuAfterBg.includes(`${MOUNT_PREFIX}assets/bgs/root/T0201.png`),
+      swAndImages.menuAfterBg.includes(`${MOUNT_PREFIX}assets/bgs/root/T0201.webp`),
       `CSS url() on .menu::after must resolve under ${MOUNT_PREFIX}, got: ${swAndImages.menuAfterBg}`,
     );
     assert.equal(swAndImages.avifFetch.mime, "image/avif");

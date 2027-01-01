@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mediaUrl } from "../bridge/media";
 import { computed, ref, shallowRef, watchPostEffect, onMounted, onUnmounted } from "vue";
 
 import { useRoot } from "../bridge/app";
@@ -83,7 +84,13 @@ onMounted(() => {
 
 <template>
   <div class="title-wrap" ref="title">
-    <img class="title-bg" :data-bank="bank" :src="stem + '.png'" alt="" @load="backgroundReady = true" />
+    <img
+      class="title-bg"
+      :data-bank="bank"
+      :src="mediaUrl(stem + '.png')"
+      alt=""
+      @load="backgroundReady = true"
+    />
     <TitleSnow />
     <Startup />
     <div class="menu">

@@ -57,26 +57,28 @@
 
 测试先验隐藏时 `suspended`、恢复时 `running`，再执行 `stopAll()` 等待空闲挂起，重播人声验证 `voice0` 已排程。静止读字时若 BGM 仍在播放，音频设备应继续运行。
 
-## 4. 开源 BYOG 发布收口
+## 4. 同一套媒体，从本地读到发布
 
-| 审计项 | 复核方法与结论 |
-| --- | --- |
-| 空包启动 | `src/views/vue/App.vue` 在 `missingManifest` 时展示 `SetupScreen.vue`。实测无素材预览出现 **Bring Your Own Game**，导入后可发送 `retryBoot`。 |
-| 素材边界 | `.gitignore` 隔离 `work/`、`asset-pack/`、`dist-pack/`、`dist/`。原盘、母版、取证日志、截图、可玩包均留在本地。忽略规则不能移除已跟踪文件。 |
-| 历史截图 | 工作树移除 `docs/screenshots/` 下 8 张 WebP，覆盖标题、台词、选择、旅程、画廊、存读档、设定和操作页。同步撤下 README 图片引用。这一步只清理当前发布树，既往提交仍含这些文件。 |
-| 隐私 | 公开复盘保留仓库相对路径、符号、地址与统计值。检查文档正文、链接和命令输出，避免引入机器标识、绝对路径及外部私有服务配置。 |
-| 许可 | [`LICENSE`](../../LICENSE) 标识为 `LicenseRef-MITNC-1.0`，再分发需保留声明并遵守第 2 节限制。游戏、补丁不随引擎授权。音频依赖另查 [第三方声明](../../public/third-party-audio.txt)。 |
+旧流程在发布时才换编码。这样开发时能打开的图，发布后可能换了透明通道；开发时能解的语音，也没走过发布时的 Opus 解码器。现在在 Stage 3 就决定文件格式，Stage 4 不再调用 FFmpeg。
 
-### 零素材干净检出验证
+| 阶段 | 统一名称 | 位置 | 操作 |
+| --- | --- | --- | --- |
+| Stage 1 | 原版游戏源 / BYOG Source | 外部安装目录或 `work/source/` | 保持根目录与 IC 的结构 |
+| Stage 2 | 无损母带 / Lossless Master | `work/master/` | `npm run assets:extract` 解包，保留原始媒体和原生脚本 |
+| Stage 3 | 优化资产包 / Optimized Asset Pack | `asset-pack/` | `npm run assets:optimize` 按档位转码，开发、预览和测试直接读取 |
+| Stage 4 | 发布分块包 / Static Dist Pack | `dist-pack/<profile>/` | `npm run pack` 构建前端、分块并复制 HLS，零转码 |
 
-当前改动尚未提交，直接克隆 HEAD 会漏掉导入器和引导页。验证时在空目录重建拟发布文件集，包含新增源码、排除已删除和忽略的文件，复用已安装依赖。全新检出则先执行 `npm ci`。
+### 打包为什么能快
 
-```sh
-npm run check
-npm run test:unit
-npm run build
-npm run test:oracle
-npm run test:oracle:render
-```
+`npm run assets:optimize -- --profile balanced` 按源内容和编码参数命中缓存。双语样本中 48,899 个不同编码任务全部复用，其中含 16 部影片。成品包含 46,759 个 Opus 文件、1,001 张 AVIF 和 1,447 张 WebP。影片单独保存为播放列表、初始化段和 595 个媒体分片。
 
-无素材副本中 **7 个测试文件 / 53 项通过**，外壳构建成功，两条原生验证命令均明确输出 SKIP。SKIP 只说明缺少输入时正确退出。补齐私有素材后再按 [02](02-byog-asset-pipeline-and-dual-locale.md) 校验资源，按 [03](03-unicorn-vm-audio-and-dual-clock-oracle.md) 和 [04](04-d3d9-render-oracle-and-visual-parity.md) 复核逻辑与画面。
+`npm run pack` 同时构建前端和分块。开场资源单列，剧本与手册单列，其他媒体按类别与路径排序。每块写完即释放内存，文件名取内容摘要。这样修改台词不会使未改动的音频块失效。影片原样复制，播放器可按需请求。宿主接管 Service Worker 时使用 `npm run pack -- --external-sw`。
+
+### 发布前怎么测
+
+1. 在新检出目录只放回完整 `asset-pack/` 并执行 `npm ci`。便携开发模式无需原版游戏源、无损母带或 FFmpeg。运行 `npm run assets:verify`、`npm test` 和 `npm run pack`。
+2. 用 `npm run test:byog-smoke` 检查预览的标题、IC 与 CC 开场、双语 token、媒体 MIME、Range 与隔离路径。先用 `npm run build` 更新外壳。空包启动应显示 BYOG 引导。
+3. 用 `node tools/test_dist_pack_e2e.ts dist-pack/balanced` 检查根目录和 `/g/wa2/`。宿主可能将样式表移到 `Build/`，因此 CSS 从上一级回到 `assets/bgs/`。确认分块严格小于 20 MiB，索引不含影片和 `oracle/`。
+4. 只保留文档所需的界面截图。原版程序、游戏文件、取证记录、缓存和生成的可玩包均不提交。引擎许可见 [MITNC-1.0](../../LICENSE)，音频依赖另见[第三方声明](../../public/third-party-audio.txt)。
+
+更多细节见[双语提取](02-byog-asset-pipeline-and-dual-locale.md)和[发布与宿主接入](../PACKAGING_AND_INTEGRATION.md)。

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mediaUrl } from "../bridge/media";
 import { computed, ref, watchEffect } from "vue";
 import {
   loadThumbnail,
@@ -30,8 +31,8 @@ function failed(e: Event) {
   if (!preview.value) return;
   const { url, original } = preview.value;
   const img = e.currentTarget as HTMLImageElement;
-  if (img.getAttribute("src") === url && url !== original) unavailableThumbnail(url);
-  if (!navigator.onLine && img.getAttribute("src") !== original) img.src = original;
+  if (img.getAttribute("src") === mediaUrl(url) && url !== original) unavailableThumbnail(url);
+  if (!navigator.onLine && img.getAttribute("src") !== mediaUrl(original)) img.src = mediaUrl(original);
   else img.hidden = true;
 }
 </script>
@@ -42,7 +43,7 @@ function failed(e: Event) {
     v-else-if="preview"
     :key="preview.url"
     alt=""
-    :src="preview.url"
+    :src="mediaUrl(preview.url)"
     loading="lazy"
     decoding="async"
     @error="failed"

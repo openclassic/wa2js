@@ -1,7 +1,7 @@
 import { defineConfig } from "vite-plus";
 import vue from "@vitejs/plugin-vue";
 import { servePack, shell } from "./tools/byog/serve.ts";
-import { copyFileSync, existsSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { returnSites } from "./tools/return_sites.mjs";
 
@@ -56,13 +56,18 @@ export default defineConfig(() => ({
   },
   plugins: [
     {
-      name: "wa2-pack-css",
-      apply: "build",
+      name: "wa2-media-css",
       enforce: "pre",
       transform(code, id) {
-        if (process.env.WA2_PACK_BUILD !== "1" || !id.endsWith(".css")) return;
-        // Pack stylesheets live in assets/ alongside the virtual bgs/ directory.
-        return code.replace(/url\((["']?)\/assets\/bgs\//g, "url($1./bgs/");
+        if (!id.endsWith(".css")) return;
+        const file = "asset-pack/data/manifest.json";
+        if (existsSync(file)) {
+          const images = JSON.parse(readFileSync(file, "utf8")).media?.images;
+          code = code.replace(/assets\/bgs\/[\w/]+\.png/g, (key) => images?.[key] ?? key);
+        }
+        if (process.env.WA2_PACK_BUILD !== "1") return code;
+        // Hosts may relocate the shell from assets/ to Build/.
+        return code.replace(/url\((["']?)\/assets\/bgs\//g, "url($1../assets/bgs/");
       },
     },
     vue({ template: { transformAssetUrls: false } }),
@@ -95,7 +100,7 @@ export default defineConfig(() => ({
   build: {
     // Media is served independently from the app shell.
     copyPublicDir: false,
-    rolldownOptions: { external: [/^\/assets\/bgs\//, /^\.\/bgs\//] },
+    rolldownOptions: { external: [/^\.\.\/assets\/bgs\//, /^\/assets\/bgs\//, /^\.\/bgs\//] },
     chunkSizeWarningLimit: 4096,
   },
   server: {

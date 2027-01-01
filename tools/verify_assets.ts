@@ -11,8 +11,7 @@ const hashes = inventory(root);
 assert.deepEqual(hashes, JSON.parse(read("inventory.json")));
 const m: Manifest = JSON.parse(read("data/manifest.json"));
 const programs = new Map<string, Scenario>();
-for (const id of m.scripts.root)
-  programs.set(id, JSON.parse(read("data/scenario/" + id + ".json")));
+for (const id of m.scripts.root) programs.set(id, JSON.parse(read("data/scenario/" + id + ".json")));
 for (const [id, p] of programs) {
   const text = read("data/scripts/root/" + id + ".txt").split(",");
   for (const prefix of Object.values(m.locales ?? {})) {
@@ -34,7 +33,15 @@ for (const [id, p] of programs) {
     if (op.t === "choice") for (const item of op.options) assert(text[item.token], id);
   }
 }
-for (const file of Object.values(m.movies)) assert(file && hashes[file], String(file));
+for (const file of new Set(Object.values(m.movies))) {
+  assert(file && hashes[file] && file.endsWith("/index.m3u8"), String(file));
+  const list = read(file);
+  assert(list.includes('#EXT-X-MAP:URI="init.mp4"') && list.includes("#EXT-X-ENDLIST"), file);
+  const segments = list.split(/\r?\n/).filter((line) => line && !line.startsWith("#"));
+  assert(segments.length && segments.every((name) => /^seg_\d+\.m4s$/.test(name)), file);
+  for (const name of ["init.mp4", ...segments])
+    assert(hashes[file.replace("index.m3u8", name)], file + " " + name);
+}
 console.log(
   "Verified hashes",
   Object.keys(hashes).length,
@@ -43,5 +50,4 @@ console.log(
   "movies",
   Object.keys(m.movies).length,
 );
-for (const audit of ["check_scenes", "test_images", "test_audio"])
-  await import("./" + audit + ".mjs");
+for (const audit of ["check_scenes", "test_images", "test_audio"]) await import("./" + audit + ".mjs");

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mediaUrl } from "../bridge/media";
 import { ref, computed, shallowRef, watch, onMounted, onUnmounted, nextTick } from "vue";
 import GalleryPhoto from "./GalleryPhoto.vue";
 import StoryMovie from "./StoryMovie.vue";
@@ -212,7 +213,7 @@ function swipe(e: TouchEvent) {
 }
 function loaded(src: string) {
   const preview = grid.value?.children[zoom.value!]?.querySelector("img");
-  if (preview?.alt) preview.src = src;
+  if (preview?.alt) preview.src = mediaUrl(src);
 }
 </script>
 
@@ -357,7 +358,7 @@ function loaded(src: string) {
           >
             <img
               alt=""
-              :data-src="p.preview"
+              :data-src="mediaUrl(p.preview)"
               decoding="async"
               @error="($event.target as HTMLImageElement).alt = '预览加载失败'"
               @load="($event.target as HTMLImageElement).alt = ''"

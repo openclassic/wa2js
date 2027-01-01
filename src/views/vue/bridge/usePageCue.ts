@@ -1,3 +1,4 @@
+import { mediaUrl } from "./media";
 import { inject, shallowRef, watch, type InjectionKey } from "vue";
 import type { Manifest } from "../../../engine/data/manifest";
 import type { ReadingProps } from "../../../engine/vm/play";
@@ -40,7 +41,7 @@ export function usePageCue(props: ReadingProps) {
     if (el.dataset.page !== p.name) {
       el.dataset.page = p.name;
       el.style.backgroundImage =
-        'url("' + new URL("assets/bgs/root/" + p.name + ".png", document.baseURI).href + '")';
+        'url("' + new URL(mediaUrl("assets/bgs/root/" + p.name + ".png"), document.baseURI).href + '")';
     }
     const { originX, originY, scale, width, height } = anchor;
     const x = originX + p.dx * scale,

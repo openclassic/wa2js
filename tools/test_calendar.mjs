@@ -1,3 +1,5 @@
+import { localMedia } from "./byog/local.ts";
+import { packContentType } from "./pack/files.ts";
 import {atlasSize} from "./atlas_size.mjs";
 /** Calendar cards use the four existing system sheets. No story art is opened. */
 import assert from "node:assert/strict";
@@ -62,7 +64,7 @@ const sheets=new Map([
   [digits,[472,48]], [weekdays,[728,32]],
 ]);
 for(const [file,expected] of sheets){
-  const png=readFileSync("asset-pack/"+file);
+  const png=readFileSync(localMedia(file));
   assert.deepEqual(atlasSize(png),expected);
   assert(manifest.bgs.root.includes(file.split("/").at(-1).split(".")[0]));
 }
@@ -91,7 +93,8 @@ if (process.argv.includes("--browser")) {
       if(!file) return route.fulfill({contentType:"text/html",body:'<!doctype html><div class="stage"></div>'});
       if(!sheets.has(file)) return route.abort();
       requested.add(file);
-      return route.fulfill({path:"asset-pack/"+file,contentType:"image/png"});
+      const path=localMedia(file);
+      return route.fulfill({path,contentType:packContentType(path)});
     });
     await page.goto("https://calendar.test/");
     await page.addStyleTag({path:"src/views/vue/styles/styles.css"});

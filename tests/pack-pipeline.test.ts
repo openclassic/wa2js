@@ -1,3 +1,4 @@
+import { mediaPath } from "../src/engine/core/media";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { deflateSync, gunzipSync } from "node:zlib";
@@ -424,20 +425,22 @@ describe("reachability pruner UI, Gallery & legacy IC backup coverage", () => {
       "manual/index.htm",
       "manual/thanks.htm",
     ]) {
-      expect(reach.reachable.has(required), `Missing required asset: ${required}`).toBe(true);
+      expect(reach.reachable.has(mediaPath(manifest, required)), `Missing required asset: ${required}`).toBe(
+        true,
+      );
     }
 
     // Legacy IC Gallery fallback art (ic/v* and ic_bak/b*) must be kept whenever root/bak art is reachable.
     let icCounterpartCount = 0;
     for (const rel of reach.reachable) {
-      const m = /^assets\/bgs\/(root|bak)\/([bv]\d+)\.png$/i.exec(rel);
+      const m = /^assets\/bgs\/(root|bak)\/([bv]\d+)\.(?:png|avif|webp)$/i.exec(rel);
       if (!m) continue;
       const name = m[2];
       const icArchive = name[0].toLowerCase() === "b" ? "ic_bak" : "ic";
       if (manifest.bgs[icArchive]?.includes(name)) {
         icCounterpartCount++;
         expect(
-          reach.reachable.has(`assets/bgs/${icArchive}/${name}.png`),
+          reach.reachable.has(mediaPath(manifest, `assets/bgs/${icArchive}/${name}.png`)),
           `Missing legacy IC gallery counterpart: ${icArchive}/${name}.png`,
         ).toBe(true);
       }

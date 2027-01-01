@@ -10,6 +10,8 @@ import { movie } from "./movies.ts";
 const master = "work/master/assets/";
 async function convert(rel: string) {
   if (rel.endsWith(".bmp") && fs.existsSync(master + rel.replace(/bmp$/, "tga"))) return;
+  if (workerData.lossless && rel.endsWith(".wav"))
+    return write(workerData.pack + rel, fs.readFileSync(master + rel));
   const source = master + rel,
     dest =
       workerData.pack +
@@ -50,13 +52,13 @@ async function convert(rel: string) {
 }
 if (!isMainThread) for (const rel of workerData.files) await convert(rel);
 
-export async function encode(pack: string) {
+export async function encode(pack: string, lossless = false) {
   fs.mkdirSync("work/media-cache", { recursive: true });
   const jobs = 4,
     queues = Array.from({ length: jobs }, () => [] as string[]);
   let n = 0;
   for (const file of fs.readdirSync(master, { recursive: true, withFileTypes: true })) {
-    if (!file.isFile()) continue;
+    if (!file.isFile() || /^mv\d\d1\.wmv$/i.test(file.name)) continue;
     queues[n++ % jobs].push(path.relative(master, path.join(file.parentPath, file.name)));
   }
   console.log("Encoding", n, "media files");
@@ -64,10 +66,8 @@ export async function encode(pack: string) {
     queues.map(
       (files, id) =>
         new Promise<void>((done, fail) => {
-          const w = new Worker(new URL(import.meta.url), { workerData: { files, id, pack } });
-          w.on("error", fail).on("exit", (code) =>
-            code ? fail(Error("Encoder exit " + code)) : done(),
-          );
+          const w = new Worker(new URL(import.meta.url), { workerData: { files, id, pack, lossless } });
+          w.on("error", fail).on("exit", (code) => (code ? fail(Error("Encoder exit " + code)) : done()));
         }),
     ),
   );

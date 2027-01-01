@@ -4,7 +4,7 @@ import { join, normalize } from "node:path";
 import { calendarFiles } from "../../src/engine/core/calendar.ts";
 import { interludeAssets, interludePlan } from "../../src/engine/core/interludeScript.ts";
 import { maskName } from "../../src/engine/core/mask.ts";
-import { assetScope, movieUrl, musicUrls, soundUrl, voiceUrl, type Manifest } from "../../src/engine/core/media.ts";
+import { mediaPath, assetScope, movieUrl, musicUrls, soundUrl, voiceUrl, type Manifest } from "../../src/engine/core/media.ts";
 import { weatherSheets } from "../../src/engine/core/weather.ts";
 import { bgUrl, spriteUrl } from "../../src/engine/data/manifest.ts";
 
@@ -51,7 +51,7 @@ export function collectReachableAssets(
 
   const add = (url: string | null | undefined) => {
     const rel = decodeRel(url);
-    if (rel && publicSet.has(rel)) reachable.add(rel);
+    if (rel && publicSet.has(mediaPath(manifest,rel))) reachable.add(rel);
   };
 
   // 1. All data/**, manual/**, root shell files, and assets/bgs/patch/**.
@@ -258,6 +258,11 @@ export function collectReachableAssets(
     }
   }
 
-  const pruned = allPublicFiles.filter((rel) => !reachable.has(rel));
-  return { reachable, allPublicFiles, pruned };
+  // Keep logical IDs until gallery variants have been expanded.
+  const physical = new Set<string>();
+  for (const id of reachable) {
+    for (let i=0;i<(manifest.media?.wav[id]??1);i++) physical.add(mediaPath(manifest,id,i));
+  }
+  const pruned = allPublicFiles.filter((rel) => !physical.has(rel));
+  return { reachable:physical, allPublicFiles, pruned };
 }

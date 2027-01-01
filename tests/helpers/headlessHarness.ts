@@ -1,3 +1,4 @@
+import { mediaPath } from "../../src/engine/core/media";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { maskName } from "../../src/engine/core/mask";
 import { assetScope, musicUrls, soundUrl, voiceUrl, type Manifest } from "../../src/engine/core/media";
@@ -127,7 +128,7 @@ export class Observations {
   create(flags: number[], onLine?: (pc: string, game: GameSession) => void) {
     const files = assetIndex();
     const asset = (kind: keyof typeof this.assets, url: string | null, name?: string) => {
-      if (!url || !files.has(decodeURIComponent(url))) {
+      if (!url || !files.has(mediaPath(manifest, decodeURIComponent(url)))) {
         throw new Error(`${game.runner?.scene}/${game.runner?.idx}: missing ${kind} ${url ?? name}`);
       }
       this.assets[kind].add(url);

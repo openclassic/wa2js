@@ -203,7 +203,7 @@ export function sliceChunkRange(
   };
 }
 
-export async function ensurePackServiceWorker(swUrl = "./pack-sw.js", timeoutMs = 5000): Promise<boolean> {
+export async function ensurePackServiceWorker(swUrl = "./sw-pack.js", timeoutMs = 5000): Promise<boolean> {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return false;
   try {
     const workers = navigator.serviceWorker;

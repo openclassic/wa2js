@@ -1,3 +1,4 @@
+import { localMedia } from "./byog/local.ts";
 /** Read-only story and layer timing audit. No artwork is decoded or displayed. */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -21,7 +22,7 @@ for (const id of m.scripts.root) {
     counts[action] = (counts[action] ?? 0)+1;
     if (action === "show") {
       const url = bgUrl(m,assetScope(m,id),r.name);
-      assert(url && existsSync("asset-pack/"+decodeURIComponent(url)),id+" missing "+r.name);
+      assert(url && existsSync(localMedia(url)),id+" missing "+r.name);
       active.add(r.slot);
       if (r.atlas) {
         const anim = m.animations[r.name];

@@ -1,3 +1,4 @@
+import { mediaPath } from "../src/engine/core/media.ts";
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
 import {assetScope,musicUrls,soundUrl,voiceUrl} from "../src/engine/data/manifest.ts";
@@ -16,7 +17,11 @@ for(const kind of ["voice","bgm","se"]) for(const bank of ["ic","root"]) {
 }
 const clips=new Set(), songs=new Set(), effects=new Set(), counts={};
 const present=(url,kind)=>{
-  assert(url?.startsWith("assets/audio/"+kind+"/") && files.has(url),"Missing "+url);
+  assert(url?.startsWith("assets/audio/"+kind+"/"),"Missing "+url);
+  for(let i=0;i<(m.media?.wav[url] ?? 1);i++){
+    const part=mediaPath(m,url,i);
+    assert(files.has(part),"Missing "+part);
+  }
 };
 for(const scene of m.scripts.root){
   const scope=assetScope(m,scene);

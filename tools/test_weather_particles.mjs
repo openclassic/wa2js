@@ -1,3 +1,4 @@
+import { localMedia } from "./byog/local.ts";
 import {atlasSize} from "./atlas_size.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -8,7 +9,7 @@ import { bgUrl } from "../src/engine/data/manifest.ts";
 const m=JSON.parse(readFileSync("asset-pack/data/manifest.json"));
 globalThis.Image=class {
   set src(url) {
-    const data=readFileSync("asset-pack/"+url);
+    const data=readFileSync(localMedia(url));
     this.name=url.split("/").pop().slice(0,-4);
     [this.naturalWidth,this.naturalHeight]=atlasSize(data);
     this.complete=true;

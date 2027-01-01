@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vite-plus/test";
 import { ensurePackServiceWorker } from "../src/platforms/web/assets/packReader";
 
 const scope = "https://example.test/g/wa2/";
-const scriptURL = scope + "pack-sw.js";
+const scriptURL = scope + "sw-pack.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -15,7 +15,7 @@ test("only the active pack worker for this deployment can control boot", async (
   });
   vi.stubGlobal("document", { baseURI: scope + "index.html" });
   vi.stubGlobal("navigator", { serviceWorker: workers });
-  const ready = () => ensurePackServiceWorker("./pack-sw.js", 5);
+  const ready = () => ensurePackServiceWorker("./sw-pack.js", 5);
   expect(await ready()).toBe(false);
   expect(workers.register).toHaveBeenCalledWith(scriptURL, { scope });
   workers.controller = { scriptURL };

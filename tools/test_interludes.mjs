@@ -1,3 +1,4 @@
+import { localMedia } from "./byog/local.ts";
 import {atlasSize} from "./atlas_size.mjs";
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
@@ -47,7 +48,7 @@ for(const scene of manifest.scripts.root){
       for(const name of interludeAssets(step.card)){
         const url=bgUrl(manifest,scope,name);
         assert(url);
-        const png=readFileSync("asset-pack/"+url);
+        const png=readFileSync(localMedia(url));
         if(name.startsWith("catch_") && name.length>7) assert.equal(atlasSize(png)[0],512);
       }
       cards++;

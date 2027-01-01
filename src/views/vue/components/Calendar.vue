@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mediaUrl } from "../bridge/media";
 import { computed, ref, onMounted, onUnmounted } from "vue";
 import { calendarFace, digits, weekdays, type CalendarCard } from "../bridge/calendar";
 import "../styles/calendar.css";
@@ -31,7 +32,7 @@ let active = true;
 onMounted(() => {
   const loaders = [digits, weekdays].map((url) => {
     const image = new Image();
-    image.src = url;
+    image.src = mediaUrl(url);
     return image.decode();
   });
   Promise.all(loaders).then(
@@ -56,7 +57,7 @@ onUnmounted(() => {
   >
     <div
       class="story-date-plate"
-      :style="small ? undefined : { backgroundImage: 'url(' + face.background + ')' }"
+      :style="small ? undefined : { backgroundImage: 'url(' + mediaUrl(face.background) + ')' }"
     >
       <div class="story-date-print">
         <span :class="ready ? 'story-date-accessible' : undefined">{{ face.label }}</span>
@@ -74,7 +75,7 @@ onUnmounted(() => {
             height="48"
             :viewBox="source + ' 0 ' + size + ' 48'"
           >
-            <image :href="digits" width="472" height="48" />
+            <image :href="mediaUrl(digits)" width="472" height="48" />
           </svg>
           <svg
             v-if="face.weekday !== undefined"
@@ -84,7 +85,7 @@ onUnmounted(() => {
             height="32"
             :viewBox="face.weekday * 104 + ' 0 104 32'"
           >
-            <image :href="weekdays" width="728" height="32" />
+            <image :href="mediaUrl(weekdays)" width="728" height="32" />
           </svg>
         </svg>
       </div>

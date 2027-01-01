@@ -23,8 +23,8 @@ export function audit(exe, out) {
     assets = [];
   const strings = new TextDecoder("shift_jis").decode(pe.subarray(0xa0000, 0xd1800)).toLowerCase();
   for (const scope of ["root", "ic"]) {
-    const base = pack + "oracle/" + scope + "/",
-      dir = base + "script/",
+    const base = "work/master/oracle/" + scope + "/",
+      dir = pack + "oracle/" + scope + "/script/",
       files = fs.readdirSync(dir);
     const defs = files.filter((f) => /\.fnc$/i.test(f)).flatMap((f) => declarations(read(dir + f)));
     assert.equal(defs.length, scope === "root" ? 130 : 98);

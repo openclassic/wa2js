@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mediaUrl } from "../bridge/media";
 import { ref } from "vue";
 import type { Picture } from "../bridge/panels";
 const props = defineProps<{ picture: Picture; onLoaded: (src: string) => void; onRetry: () => void }>();
@@ -15,7 +16,7 @@ function retry() {
   <div class="album-frame">
     <img
       :alt="picture.name"
-      :src="src"
+      :src="mediaUrl(src)"
       :hidden="state !== 'ready'"
       @load="
         state = 'ready';

@@ -229,6 +229,7 @@ const js = await bundle({
   stdin: {
     resolveDir: process.cwd(),
     contents: `
+export {configureMedia,mediaUrl} from "./src/platforms/web/assets/media.ts"
 export {InterludeLayer} from "./src/platforms/web/renderer/interlude.ts"
 export {Stage} from "./src/platforms/web/renderer/canvasStage.ts"
 export {Runner} from "./src/engine/core/runner.ts"
@@ -297,6 +298,7 @@ try {
           const json = async (name) => (await fetch("data/" + name + ".json")).json();
           const manifest = await json("manifest"),
             script = await json("scenario/" + (scene === "3000" ? "1001" : scene));
+          window.RenderOracle.configureMedia(manifest);
           const canvas = document.createElement("canvas");
           canvas.width = 1280;
           canvas.height = 720;
@@ -318,7 +320,7 @@ try {
             const sheets = await Promise.all(
               card.urls.map(async (url) => {
                 const img = new Image();
-                img.src = url;
+                img.src = window.RenderOracle.mediaUrl(url);
                 await img.decode();
                 return handle(url, img);
               }),

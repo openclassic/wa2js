@@ -1,3 +1,4 @@
+import { localMedia } from "./byog/local.ts";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { bgUrl } from "../src/engine/data/manifest.ts";
@@ -70,7 +71,7 @@ assert.notDeepEqual(shakeOffset(1,6,32,30,frame),shakeOffset(9,2,32,30,frame));
 
 for (const name of ["weather","sakura3","雨640x360"]) {
   const url = bgUrl(m,"root",name);
-  assert(url && existsSync("asset-pack/"+decodeURIComponent(url)));
+  assert(url && existsSync(localMedia(url)));
 }
 const rain=m.animations["雨640x360"];
 assert.deepEqual([rain.ticks,rain.fps,rain.frames.length],[120,60,30]);
