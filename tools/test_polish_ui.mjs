@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { chromium } from "playwright-core";
+import { manifest, mediaUrl } from "./media_fixture.mjs";
+import { musicUrls } from "../src/engine/core/media.ts";
 import { previewFast } from "./preview_fast.mjs";
 
 const server = process.env.BASE ? null : await previewFast(0);
@@ -31,9 +33,9 @@ try {
   });
   page.setDefaultTimeout(10000);
   const errors = [];
-  const requests = [];
+  const requests = new Set();
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+  page.on("request", (r) => requests.add(r.url()));
 
   // Track scheduled vs stopped Web Audio sources to verify live Title BGM survival across GameView -> Title.
   await page.addInitScript(() => {
@@ -52,18 +54,14 @@ try {
     };
   });
 
-  // Task 2 & Task 3: Title screen has no .title-credit / T0020.png and plays Title BGM (track 31).
+  // Title artwork and track 31 use the active media profile.
+  const titleBgm = mediaUrl(base, musicUrls(manifest, "root", 31)[0]);
+  const music = page.waitForResponse(titleBgm);
   await page.goto(base);
   await page.locator(".title-logo").waitFor();
   assert.equal(await page.locator(".title-credit").count(), 0, ".title-credit must not exist");
-  assert(!requests.some((p) => p.includes("T0020.png")), "T0020.png must not be requested");
-  await page.waitForFunction(() =>
-    performance.getEntriesByType("resource").some((e) => e.name.endsWith("/bgm00052.ogg")),
-  );
-  assert(
-    requests.some((p) => p.endsWith("/bgm00052.ogg")),
-    "Title screen must request official Title BGM bgm00052.ogg",
-  );
+  assert((await music).ok(), titleBgm);
+  assert(!requests.has(mediaUrl(base, "assets/bgs/root/T0020.png")), "T0020 must not be requested");
 
   // Task 1: Unseen vs already-read bookmark visibility and .dialogue-cue separation.
   await page.goto(base + "#scene=2003");
@@ -127,7 +125,8 @@ try {
   assert.equal(seen.ariaHidden, "true");
   assert.equal(seen.pointerEvents, "none");
   assert.equal(seen.display, "block");
-  assert(seen.bg.includes("sys_00011.png"), "bookmark must use sys_00011.png");
+  const bookmark = mediaUrl(base, "assets/bgs/root/sys_00011.png");
+  assert(seen.bg.includes(bookmark), seen.bg);
   assert(Math.abs(seen.leftOffset - 56) < 0.5, `left offset ${seen.leftOffset} != 56`);
   assert(Math.abs(seen.bottomOffset - -12) < 0.5, `bottom offset ${seen.bottomOffset} != -12`);
   assert(Math.abs(seen.width - 40) < 0.5, `width ${seen.width} != 40`);
@@ -167,35 +166,44 @@ try {
   assert.equal(overflow.overlaps, false, "bookmark and overflow cue must not overlap");
   assert.equal(matrixRotationSign(overflow.cTransform), 1, "overflow cue must point down (+45deg)");
 
-  // AUTO mode (.mode-badge) hides the bottom-left bookmark.
-  await page.keyboard.press("a");
-  await page.waitForSelector(".mode-badge");
-  assert.equal(
-    await page.locator(".dialogue-read").evaluate((el) => getComputedStyle(el).display),
-    "none",
-    "bookmark must hide when AUTO .mode-badge is active",
-  );
-  await page.keyboard.press("a");
-  await page.locator(".mode-badge").waitFor({ state: "detached" });
+  async function checkBookmarkVisibility() {
+    const mark = page.locator(".dialogue-read");
+    await page.keyboard.press("a");
+    await page.waitForSelector(".mode-badge");
+    assert.equal(await mark.evaluate(el => getComputedStyle(el).display), "none");
+    await page.keyboard.press("a");
+    await page.locator(".mode-badge").waitFor({ state: "detached" });
+    await mark.waitFor({ state: "visible" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector(".stage[data-layout=portrait]");
+    assert.equal(await mark.evaluate(el => getComputedStyle(el).display), "none");
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await mark.waitFor({ state: "visible" });
+  }
+  await checkBookmarkVisibility();
 
-  // Non-desktop layout hides the bottom-left bookmark.
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  assert.equal(
-    await page.locator(".dialogue-read").evaluate((el) => getComputedStyle(el).display),
-    "none",
-    "bookmark must hide in portrait layout",
-  );
-
-  // Novel page does not render .dialogue-read even for already-read paragraphs.
-  await page.setViewportSize({ width: 1280, height: 720 });
+  // A novel shows the PC bookmark on both new and revisited paragraphs.
   await page.goto(base + "#scene=5000");
-  await page.waitForSelector(".novel-page .dialogue.revealed");
+  const novelMark = page.locator(".novel-page .dialogue.revealed .dialogue-read");
+  await novelMark.waitFor();
   await page.keyboard.press("Space");
-  await page.waitForSelector(".novel-page .dialogue.revealed");
+  await page.waitForFunction(() => window.__wa2.paragraph === 1);
+  await novelMark.waitFor();
   await page.keyboard.press("PageUp");
-  await page.waitForSelector(".novel-page .dialogue.revealed");
-  assert.equal(await page.locator(".dialogue-read").count(), 0, "novel page must not render .dialogue-read");
+  await page.waitForFunction(() => window.__wa2.paragraph === 0);
+  await novelMark.waitFor();
+  const novel = await novelMark.evaluate(el => {
+    const style = getComputedStyle(el);
+    const mark = el.getBoundingClientRect();
+    const panel = el.closest(".dialogue").getBoundingClientRect();
+    return { left: mark.left - panel.left, bottom: panel.bottom - mark.bottom,
+      opacity: Number(style.opacity), bg: style.backgroundImage };
+  });
+  assert.equal(novel.left, 72);
+  assert.equal(novel.bottom, 2);
+  assert.equal(novel.opacity, 0.55);
+  assert(novel.bg.includes(bookmark), novel.bg);
+  await checkBookmarkVisibility();
 
   // Task 3 real-browser handoffs: Title -> StartupMovie -> Title -> Gallery -> Title -> GameView -> Title.
   await page.goto(base);

@@ -29,6 +29,63 @@ try{
  await p.locator(".novel-page .dialogue.revealed").waitFor();
  assert.equal((await rendered()).trim(),cleanText(parts[0]));
  assert(!(await p.locator("body").textContent()).includes(cleanText(parts[1])));
+ // Check the PC grid at both integer and fractional stage scales.
+ for (const width of [1280,1024,1080,1170,1216,1366,1440,1920]) {
+   await p.setViewportSize({width,height:Math.max(720,Math.ceil(width*9/16))});
+   await p.locator('.stage[data-layout="desktop"]').waitFor();
+   const grid=await p.locator(".dialogue-body").evaluate(async el=>{
+     await document.fonts.ready;
+     const {x,y,width,height}=el.getBoundingClientRect();
+     const {fontSize,lineHeight,textRendering,fontFamily}=getComputedStyle(el);
+     const first=el.querySelector(".current-fragment").getClientRects()[0];
+     const probe=document.createElement("span");
+     probe.textContent="中".repeat(41);
+     const row=document.createElement("div");
+     row.style.cssText="position:absolute;visibility:hidden;width:"+width+"px";
+     row.append(probe);
+     el.append(row);
+     const rows=Array.from(probe.getClientRects(),r=>Math.round(r.width/parseFloat(fontSize)));
+     row.remove();
+     const fonts=Array.from(document.fonts).filter(f=>f.family.startsWith("WA2")).map(f=>[f.family,f.status]);
+     return {x,y,width,height,fontSize,lineHeight,center:first.top+first.height/2,rows,textRendering,fontFamily,fonts};
+   });
+   assert.deepEqual(grid.fonts,[["WA2 Reading Round","loaded"]]);
+   assert.match(grid.fontFamily,/^"WA2 Reading Round"/);
+   assert.equal(grid.textRendering.toLowerCase(),"geometricprecision");
+   assert.deepEqual(grid.rows,[40,1],JSON.stringify({width,grid}));
+   assert(Math.abs(grid.height/parseFloat(grid.lineHeight)-15)<.01);
+   if(width===1280) {
+     assert.deepEqual([grid.x,grid.y,grid.width,grid.height],[75,35,1130,630]);
+     assert.deepEqual([grid.fontSize,grid.lineHeight],["28px","42px"]);
+     assert(Math.abs(grid.center-56)<=1);
+   }
+ }
+ // At minimum desktop width the 44px targets are taller than the scaled margin.
+ await p.setViewportSize({width:960,height:600});
+ const clearance=await p.locator(".dialogue-body").evaluate(el=>
+   document.querySelector(".topbar").getBoundingClientRect().top-el.getBoundingClientRect().bottom);
+ assert.equal(clearance,0);
+ await p.setViewportSize({width:1280,height:720});
+ const opacity=selector=>p.locator(".app > .stage "+selector).evaluate(el=>Number(getComputedStyle(el).opacity));
+ assert.equal(await opacity(".dialogue-read"),.55);
+ assert.equal(await p.locator(".topbar").evaluate(el=>Number(getComputedStyle(el).getPropertyValue("--tool-opacity"))),.55);
+ assert.equal(await opacity(".snow-field"),.09);
+ const button=name=>p.getByRole("button",{name,exact:true});
+ await button("菜单").tap();
+ await button("设定").tap();
+ const slider=p.getByRole("slider",{name:"不透明度"});
+ assert.equal(await slider.inputValue(),"90");
+ await slider.press("End");
+ assert.equal(await slider.inputValue(),"100");
+ assert.equal(await opacity(".snow-field"),1);
+ await slider.press("ArrowLeft");
+ await slider.press("ArrowLeft");
+ assert.equal(await opacity(".snow-field"),.09);
+ await p.getByRole("dialog",{name:"系统设置"}).getByRole("button",{name:"关闭",exact:true}).tap();
+ await p.keyboard.press("Escape");
+ await p.locator(".overlay").waitFor({state:"detached"});
+ await p.setViewportSize({width:390,height:844});
+ await p.locator('.stage[data-layout="portrait"]').waitFor();
  await p.touchscreen.tap(140,440);
  await wait(1);
  await advance(2);

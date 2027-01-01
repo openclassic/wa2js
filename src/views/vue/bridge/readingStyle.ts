@@ -10,7 +10,7 @@ export function readingStyle(s: Typography) {
     'url("' + new URL(mediaUrl("assets/bgs/root/" + name + ".png"), document.baseURI).href + '")';
   const serif = '"Songti SC", "SimSun", "Noto Serif SC", "Source Han Serif SC", serif';
   return {
-    fontFamily: s.fontFamily === "serif" ? serif : "inherit",
+    fontFamily: s.fontFamily === "serif" ? serif : undefined,
     "--type-ratio": s.textSize / 100,
     "--line-ratio": s.lineSpacing / 100,
     "--alpha": alpha,

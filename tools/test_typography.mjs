@@ -43,6 +43,7 @@ try {
   const idx = await p.evaluate(()=>window.__wa2.idx);
   assert(Math.abs(start.height/start.size-1.6)<.01);
   assert.equal(start.background,"0.9");
+  assert.match(start.font,/^"WA2 Reading Round"/);
   await open();
   assert.deepEqual(await styles(preview), start);
   await btn("宋体").tap();
@@ -51,6 +52,7 @@ try {
   await slider("不透明度").press("Home");
   const adjusted=await styles(preview);
   assert(adjusted.font.includes("SimSun"));
+  assert(!adjusted.font.includes("WA2 Reading Round"));
   assert(Math.abs(adjusted.size/start.size-1.05)<.001);
   assert(Math.abs(adjusted.height/adjusted.size-1.6*1.5)<.01);
   assert.equal(adjusted.background,"0.4");
@@ -67,6 +69,9 @@ try {
   assert.equal(portrait.background,"0.4");
   assert(Math.abs(portrait.height/portrait.size-1.7*1.5)<.01);
   await open();
+  await btn("默认圆体").tap();
+  assert.equal((await styles(text)).font,start.font);
+  assert.equal((await styles(preview)).font,start.font);
   await slider("阅读字号").press("End");
   for(const [width,height] of [[320,568],[390,844],[568,320],[844,390],[768,1024]]) {
     await p.setViewportSize({width,height});

@@ -116,7 +116,7 @@ function changeVoice(id: (typeof performers)[number][0], e: Event) {
                   <span>字体</span>
                   <div class="tabs">
                     <button :aria-pressed="s.fontFamily === 'sans'" @click="set({ fontFamily: 'sans' })">
-                      系统黑体
+                      默认圆体
                     </button>
                     <button :aria-pressed="s.fontFamily === 'serif'" @click="set({ fontFamily: 'serif' })">
                       宋体

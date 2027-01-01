@@ -12,3 +12,7 @@ tools/chinese.txt -text
 *.bin binary
 *.ogg binary
 *.mp4 binary
+*.woff2 binary
+
+# Preserve upstream license bytes, including line endings.
+public/fonts/OFL-*.txt -text

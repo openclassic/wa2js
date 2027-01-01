@@ -72,8 +72,7 @@ watchPostEffect(() => {
       >
         <article v-if="!snapshot?.frame" class="dialogue revealed">
           <div class="window-plate"><div class="snow-field" /></div>
-          <header v-if="novel" class="novel-heading">电子小说</header>
-          <div v-else class="dialogue-speaker">雪菜</div>
+          <div v-if="!novel" class="dialogue-speaker">雪菜</div>
           <div class="dialogue-body">
             <div>「啊…」<br />终于，还是下起来了。</div>
           </div>

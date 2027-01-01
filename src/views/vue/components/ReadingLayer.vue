@@ -4,6 +4,7 @@ import { shallowRef } from "vue";
 import { readingStyle } from "../bridge/readingStyle";
 import { useReadingLayout, moveChoice } from "../bridge/useReadingLayout";
 import type { ReadingProps } from "../../../engine/vm/play";
+import "../styles/reading-fonts.css";
 import "../styles/novel.css";
 import WindowPlate from "./WindowPlate.vue";
 import "../styles/reading-touch.css";
@@ -47,6 +48,9 @@ defineExpose({
       class="dialogue"
       :class="{ 'window-only': !line }"
       ref="panel"
+      :aria-label="
+        chapter && line ? `${chapter.series} ${line.paragraph + 1} / ${line.paragraphs}` : undefined
+      "
       :aria-hidden="!line || hidden || blocked || undefined"
     >
       <WindowPlate
@@ -57,10 +61,6 @@ defineExpose({
         :paused="blocked"
       />
       <template v-if="line">
-        <header v-if="chapter" class="novel-heading">
-          <span>{{ chapter.series }}</span
-          ><small v-if="line.paragraphs > 1">{{ line.paragraph + 1 }} / {{ line.paragraphs }}</small>
-        </header>
         <div class="dialogue-speaker" :title="line.speaker || undefined" aria-hidden="true">
           {{ line.speaker }}
         </div>
@@ -88,7 +88,7 @@ defineExpose({
         <div class="dialogue-body" ref="body" @scroll="updateCue" aria-hidden="true">
           <div ref="textHost" />
         </div>
-        <span v-if="line.read && !line.novel" class="dialogue-read" aria-hidden="true" />
+        <span v-if="line.read || line.novel" class="dialogue-read" aria-hidden="true" />
         <span ref="cue" class="dialogue-cue" aria-hidden="true" />
       </template>
     </article>

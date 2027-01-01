@@ -42,6 +42,8 @@ const MIME_BY_EXT: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
   ".webmanifest": "application/manifest+json; charset=utf-8",
   ".png": "image/png",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain; charset=utf-8",
   ".bin": "application/octet-stream",
   ".m3u8": "application/vnd.apple.mpegurl",
   ".mp4": "video/mp4",
@@ -109,6 +111,12 @@ async function main() {
   const distDir = process.argv[2] ? resolve(process.argv[2]) : DEFAULT_DIST;
   assert(existsSync(join(distDir, "pack-index.json")), `Missing pack-index.json in ${distDir}`);
   assert(existsSync(join(distDir, "sw-pack.js")), `Missing sw-pack.js in ${distDir}`);
+
+  const font = "fonts/wa2-reading-round.woff2";
+  const license = "fonts/OFL-ChillRound.txt";
+  for (const file of [font, license]) {
+    assert(existsSync(join(distDir, file)), `Missing ${file} in ${distDir}`);
+  }
 
   // Confirm sw-pack.js embeds the pack-index hash header so SW updates trigger pruneStale().
   const swText = readFileSync(join(distDir, "sw-pack.js"), "utf8");
@@ -207,6 +215,27 @@ async function main() {
         await boot.waitForFunction(()=>document.querySelector<HTMLImageElement>(".title-bg")?.naturalWidth);
         const css = await boot.evaluate(()=>getComputedStyle(document.querySelector(".title-item")!, "::before").backgroundImage);
         assert(css.includes(host.baseUrl+"assets/bgs/root/T0101."+(packIndex.profile==="lossless"?"png":"webp")),css);
+        // Exercise the real CSS font request while the pack worker controls this page.
+        await boot.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+        const [fontResponse, licenseResponse, faces] = await Promise.all([
+          boot.waitForResponse(host.baseUrl + font),
+          boot.waitForResponse(host.baseUrl + license),
+          boot.evaluate(async (path) => {
+            const [loaded] = await Promise.all([
+              document.fonts.load('28px "WA2 Reading Round"', "雪"),
+              fetch(path).then(response => response.text()),
+            ]);
+            return loaded.map(face => [face.family, face.status]);
+          }, license),
+        ]);
+        assert.deepEqual(faces, [["WA2 Reading Round", "loaded"]]);
+        for (const [file, response] of [[font, fontResponse], [license, licenseResponse]] as const) {
+          assert.equal(response.status(), 200, file);
+          assert.equal(response.fromServiceWorker(), false, file);
+          assert.equal(response.headers()["content-type"], MIME_BY_EXT[extname(file)]);
+          assert.deepEqual(await response.body(), readFileSync(join(distDir, file)));
+        }
+        console.log("Reading font and OFL license loaded directly", prefix);
         assert.deepEqual(host.escapedRootRequests,[]);
         console.log("Entry JS/CSS retry and pack initialization recovery passed", prefix);
       } finally {

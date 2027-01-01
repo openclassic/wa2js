@@ -70,7 +70,8 @@
   color: white;
   text-shadow: 1px 0 var(--night), -1px 0 var(--night), 0 1px var(--night), 0 -1px var(--night), 0 1px 4px var(--night);
 }
-.reading-layer:not(.novel-page) :is(.dialogue-speaker,.dialogue-body) {
+.reading-layer :is(.dialogue-speaker,.dialogue-body),
+.story-choices button > span {
   paint-order: stroke fill;
   -webkit-text-stroke: .11em #060f1d;
   text-shadow: 0 1px 2px #020812, 0 0 2px #020812;
@@ -79,9 +80,6 @@
 .dialogue-read {
   display: none;
   pointer-events: none;
-}
-.stage[data-layout=desktop]:not(:has(.mode-badge)) .reading-layer:not(.novel-page) .dialogue-read {
-  display: block;
   position: absolute;
   left: calc(56 * var(--u));
   bottom: calc(-12 * var(--u));
@@ -89,6 +87,7 @@
   height: calc(40 * var(--u));
   background: var(--choice-mark) 56.52174% 25.80645% / 1020% 720% no-repeat;
 }
+.stage[data-layout=desktop]:not(:has(.mode-badge)) .dialogue-read { display: block; }
 .snow-field {
   position: absolute;
   inset: 0;
@@ -140,10 +139,6 @@
   background-size: 100% auto;
   background-position: center top;
 }
-.stage .novel-page .window-plate { position: fixed; inset: 0; }
-.stage .novel-page .snow-field { background: #041426; border-radius: 0; box-shadow: none; }
-.novel-heading { border-top: 1px solid var(--line); padding-top: 4px; }
-.novel-heading::before { content:"❄"; color:var(--ice); }
 .mode-badge {
   position:absolute;
   left:max(var(--safe-left), 50vw - var(--frame-width) * .44375);
@@ -166,6 +161,8 @@
   align-self:start;
   height:min(100%,max(1lh,round(down,100%,1lh)));
 }
+/* Reserve scrollbar space only when needed so 27 full-width glyphs fit at 1024px. */
+.stage[data-layout=desktop] .reading-layer:not(.novel-page) .dialogue-body,
 .stage:not([data-layout=portrait]) .reading-layer[data-enlarged]:not(.novel-page) .dialogue-body {
   scrollbar-gutter: auto;
 }

@@ -4,6 +4,8 @@ import path from "node:path";
 import { packContentType, resolvePackFile } from "../pack/files.ts";
 const packRoot = path.resolve("asset-pack");
 export const shell = [
+  "fonts/wa2-reading-round.woff2",
+  "fonts/OFL-ChillRound.txt",
   "icon.svg",
   "app.webmanifest",
   "third-party-audio.txt",
@@ -33,7 +35,9 @@ export function servePack(req: IncomingMessage, res: ServerResponse, next: () =>
           ? "application/manifest+json"
           : url.endsWith(".txt")
             ? "text/plain"
-            : "application/zip",
+            : url.endsWith(".woff2")
+              ? "font/woff2"
+              : "application/zip",
     );
     res.end(fs.readFileSync("public" + url));
     return;

@@ -1,0 +1,10 @@
+@font-face {
+  font-family: "WA2 Reading Round";
+  src: url("/fonts/wa2-reading-round.woff2") format("woff2");
+  font-display: swap;
+}
+
+.reading-layer {
+  font-family: "WA2 Reading Round", ui-rounded, "Hiragino Maru Gothic ProN",
+    "Yuanti SC", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}

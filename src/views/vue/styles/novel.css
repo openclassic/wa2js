@@ -6,31 +6,6 @@
   padding-bottom: clamp(25px, 4vh, 44px);
   border: 1px solid transparent;
 }
-.novel-heading {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 1em;
-  margin-bottom: clamp(8px, 2dvh, 26px);
-  padding-bottom: clamp(7px, 1.6dvh, 18px);
-  border-bottom: 1px solid #b4d2f446;
-  font-size: clamp(13px, 1.7vmin, 17px);
-  font-weight: 500;
-  letter-spacing: .09em;
-  color: #c3d9ed;
-}
-.novel-heading span {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.novel-heading small {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  font-size: .95em;
-}
 .novel-page .dialogue-body {
   flex: 1;
   white-space: pre-wrap;
@@ -40,7 +15,6 @@
   overflow-anchor: none;
 }
 .novel-page .dialogue-body > div { padding: .1em .38em .25em 0; }
-.novel-page .dialogue-body > div > span:has(~ .current-fragment) { color: #d6e6f7; }
 .novel-page .dialogue-cue { right: 24px; bottom: 16px; }
 @media (orientation: portrait) {
   .novel-page .dialogue {
@@ -58,6 +32,37 @@
   }
   .novel-page .dialogue-body { line-height: calc(1.54 * var(--line-ratio)); }
   .novel-page .dialogue-cue { right: 10px; bottom: 10px; }
-  .novel-heading { padding-bottom: 4px; margin-bottom: 4px; }
 }
-@media (max-height: 280px) { .novel-heading { display: none; } }
+
+.stage .novel-page .window-plate { position: fixed; inset: 0; }
+.stage .novel-page .snow-field {
+  background: #041426;
+  /* Light at the default 90%, still opaque at maximum contrast. */
+  opacity: max(calc(.1 * var(--alpha)), calc(9.1 * var(--alpha) - 8.1));
+}
+
+/* Keep the PC page inside the letterboxed 1280 × 720 image. */
+.stage[data-layout=desktop] .reading-layer.novel-page {
+  padding: var(--frame-bottom) 0;
+}
+.stage[data-layout=desktop] .novel-page .dialogue {
+  width: var(--frame-width);
+  padding: calc(35 * var(--u)) calc(75 * var(--u)) max(var(--strip-height), 55 * var(--u));
+  border: none;
+  font-size: calc(28 * var(--u) * var(--type-ratio));
+}
+.stage[data-layout=desktop] .novel-page .dialogue-speaker { display: none; }
+.stage[data-layout=desktop] .novel-page .dialogue-body {
+  line-height: calc(1.5 * var(--line-ratio));
+  text-align: start;
+  /* Avoid rounding every full-width advance at fractional stage scales. */
+  text-rendering: geometricPrecision;
+  scrollbar-gutter: auto;
+}
+.stage[data-layout=desktop] .novel-page .dialogue-body > div { padding: 0; }
+.stage[data-layout=desktop] .reading-layer.novel-page .dialogue-read {
+  left: calc(72 * var(--u));
+  bottom: calc(2 * var(--u));
+  opacity: .55;
+}
+.stage:has(.novel-page) .topbar[data-layout=desktop] { --tool-opacity: .55; }

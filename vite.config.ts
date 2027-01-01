@@ -1,7 +1,7 @@
 import { defineConfig } from "vite-plus";
 import vue from "@vitejs/plugin-vue";
 import { servePack, shell } from "./tools/byog/serve.ts";
-import { copyFileSync, existsSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { returnSites } from "./tools/return_sites.mjs";
 
@@ -67,7 +67,7 @@ export default defineConfig(() => ({
         }
         if (process.env.WA2_PACK_BUILD !== "1") return code;
         // Hosts may relocate the shell from assets/ to Build/.
-        return code.replace(/url\((["']?)\/assets\/bgs\//g, "url($1../assets/bgs/");
+        return code.replace(/url\((["']?)\/(assets\/bgs|fonts)\//g, "url($1../$2/");
       },
     },
     vue({ template: { transformAssetUrls: false } }),
@@ -76,6 +76,7 @@ export default defineConfig(() => ({
       apply: "build",
       writeBundle({ dir }) {
         if (!dir) throw new Error("Missing build directory");
+        mkdirSync(resolve(dir, "fonts"), { recursive: true });
         for (const file of shell) copyFileSync("public/" + file, resolve(dir, file));
       },
     },
@@ -100,7 +101,9 @@ export default defineConfig(() => ({
   build: {
     // Media is served independently from the app shell.
     copyPublicDir: false,
-    rolldownOptions: { external: [/^\.\.\/assets\/bgs\//, /^\/assets\/bgs\//, /^\.\/bgs\//] },
+    rolldownOptions: {
+      external: [/^(?:\.\.)?\/fonts\//, /^\.\.\/assets\/bgs\//, /^\/assets\/bgs\//, /^\.\/bgs\//],
+    },
     chunkSizeWarningLimit: 4096,
   },
   server: {

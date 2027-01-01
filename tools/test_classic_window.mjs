@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { chromium, firefox } from "playwright-core";
 import { newRoute } from "../src/engine/core/flow.ts";
+import { mediaUrl } from "./media_fixture.mjs";
 import { previewFast } from "./preview_fast.mjs";
 
 const server=process.env.BASE?null:await previewFast(0);
 const base=process.env.BASE??server.resolvedUrls.local[0];
+const plates=["00001","00000"].map(id=>mediaUrl(base,"assets/bgs/root/sys_"+id+".png"));
 const errors=[];
 const desktop=[[1280,720],[1280,800],[1920,1080],[2560,1080],[960,600]];
 const sizes=[[196,422],[240,320],[320,160],[320,568],[390,844],[568,320],[844,390],[768,1024],[1280,720]];
@@ -28,7 +30,7 @@ async function plateStyle(el,level) {
     const field=el.querySelector(".snow-field")
     return [getComputedStyle(field,"::after").backgroundImage+getComputedStyle(field,"::before").backgroundImage,Number(getComputedStyle(field).opacity)]
   })
-  for(const id of ["00001","00000"])assert(style[0].includes(new URL("assets/bgs/root/sys_"+id+".png",base).href))
+  for(const url of plates) assert(style[0].includes(url),url);
   approx(style[1],level/100,.00001)
 }
 
@@ -52,7 +54,7 @@ async function geometry(p) {
 async function preferences(browser) {
   const p=await page(browser);
   const loaded=new Set();
-  p.on("response",r=>{if (r.ok() && /sys_0000[01]\.png$/.test(r.url())) loaded.add(r.url());});
+  p.on("response",r=>{if (r.ok() && plates.includes(r.url())) loaded.add(r.url());});
   await p.goto(base+"#scene=2003");
   await p.waitForSelector(".dialogue.revealed");
   const original=await p.evaluate(()=>window.__wa2.idx);
@@ -123,7 +125,7 @@ async function enlarged(browser) {
       assert.deepEqual(actual.issues,[],scene+" "+size.join("x"));
       if (scene==="5000") {
         assert.deepEqual(actual.box,[0,0,...size]);
-        approx(Number(actual.color),.9);
+        approx(Number(actual.color),.09,.00001);
       } else await plateStyle(p.locator(".dialogue .window-plate"),90);
     }
   }

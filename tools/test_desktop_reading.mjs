@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import { manifest, mediaUrl } from "./media_fixture.mjs";
 import { dialogue } from "../src/engine/core/text.ts";
 import { previewFast } from "./preview_fast.mjs";
 import { beforeStop } from "./story_fixture.mjs";
@@ -8,7 +9,7 @@ import { beforeStop } from "./story_fixture.mjs";
 // Retain hard line breaks and count lengths only. The text shown in the
 // capacity probe is neutral full-width text; no scenario strings are logged.
 const data=path=>readFileSync(new URL("../asset-pack/data/"+path,import.meta.url),"utf8");
-const scenes=JSON.parse(data("manifest.json")).scripts.root;
+const scenes=manifest.scripts.root;
 const lines=[];
 for (const scene of scenes) {
   const {ops,pages}=JSON.parse(data("scenario/"+scene+".json"));
@@ -28,7 +29,7 @@ console.log({ordinary:lines.length,unformatted:plain.length,p99,longerThanThree:
 
 const server=process.env.BASE?null:await previewFast(0);
 const base=process.env.BASE??server.resolvedUrls.local[0];
-const baseArt=new URL("assets/bgs/root/sys_00001.png",base).href;
+const art=id=>mediaUrl(base,"assets/bgs/root/sys_"+id+".png");
 const browser=await chromium.launch({executablePath:process.env.CHROME??[
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
@@ -41,8 +42,8 @@ try {
   page.setDefaultTimeout(7000);
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
-  await page.route(/\.(png|webp|jpe?g|gif)(\?|$)/i,r=>
-    /\/sys_\d+\.png/.test(r.request().url()) ? r.continue() : r.fulfill({
+  await page.route(/\.(png|webp|avif|jpe?g|gif)(\?|$)/i,r=>
+    /\/sys_\d+\./.test(r.request().url()) ? r.continue() : r.fulfill({
       contentType:"image/svg+xml",
       body:'<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="#9bb3ca"/></svg>',
     }));
@@ -50,6 +51,7 @@ try {
   await page.waitForSelector(".dialogue.revealed");
   await page.evaluate(async()=>{
     await document.querySelector(".topbar img").decode();
+    await document.fonts.ready;
     document.querySelector(".dialogue-speaker").textContent="读者";
     document.querySelector(".dialogue-body > div").textContent=Array(3).fill("春".repeat(25)).join("\n");
   });
@@ -59,18 +61,18 @@ try {
   };
   const controls=async(count=9)=>{
     if (await page.locator(".toolbar-toggle").isVisible()) await page.locator(".toolbar-toggle").tap();
-    const results=await page.locator(".topbar button[data-tool]").evaluateAll(buttons=>buttons.map(b=>{
+    const results=await page.locator(".topbar button[data-tool]").evaluateAll((buttons,atlas)=>buttons.map(b=>{
       const {left,top,width,height}=b.getBoundingClientRect();
       return width>=44 && height>=44 && b.getAttribute("aria-label") &&
         document.elementFromPoint(left+width/2,top+height/2)?.closest("button")===b &&
-        getComputedStyle(b,"::before").backgroundImage.includes("sys_00010.png");
-    }));
+        getComputedStyle(b,"::before").backgroundImage.includes(atlas);
+    }),art("00010"));
     assert(results.length===count && results.every(Boolean),JSON.stringify([page.viewportSize(),results]));
   };
   for (const [width,height] of sizes) {
     await resize(width,height);
     await controls();
-    const m=await page.evaluate(async ({max,baseArt})=>{
+    const m=await page.evaluate(async ({max,baseArt,trim})=>{
       const body=document.querySelector(".dialogue-body"), plate=document.querySelector(".window-plate");
       const r=body.getBoundingClientRect(),style=getComputedStyle(body),lh=parseFloat(style.lineHeight);
       // Use actual browser wrapping and the same padding as the text block.
@@ -94,9 +96,9 @@ try {
         height:plate.getBoundingClientRect().height,width:r.width,
         clear:Math.abs(name.left-r.left)<.1 && name.bottom<=r.top &&
           document.querySelector(".dialogue-replay").getBoundingClientRect().left>=r.right,
-        art:valid && background.includes("sys_00000.png"),
+        art:valid && background.includes(trim),
       };
-    },{max:lengths.at(-1),baseArt});
+    },{max:lengths.at(-1),baseArt:art("00001"),trim:art("00000")});
     const capacity=m.rows.lastIndexOf(1);
     const fit=plain.filter(l=>l.lengths.reduce((sum,n)=>sum+m.rows[n],0)<=3).length;
     console.log(width+"x"+height,{font:m.font,body:Math.round(m.width),capacity,fit,
@@ -131,11 +133,11 @@ try {
   const choices=page.locator(".story-choices button");
   await choices.first().waitFor();
   assert.equal(await choices.count(),3);
-  assert(await choices.evaluateAll(buttons=>buttons.every(b=>getComputedStyle(b).backgroundImage.includes("sys_00200.png"))));
+  assert(await choices.evaluateAll((buttons,atlas)=>buttons.every(b=>getComputedStyle(b).backgroundImage.includes(atlas)),art("00200")));
   await page.keyboard.press("ArrowDown");
   assert.match(await page.locator('.story-choices [data-highlighted="true"]').evaluate(b=>getComputedStyle(b).backgroundPositionY),/^50%/);
 
-  await page.route("**/sys_00010.png",r=>r.abort());
+  await page.route(art("00010"),r=>r.abort());
   await page.goto(base+"?missingControls=1#scene=2003");
   await page.waitForSelector(".topbar[data-fallback] button span");
   assert(await page.getByRole("button",{name:"菜单",exact:true}).isVisible());
