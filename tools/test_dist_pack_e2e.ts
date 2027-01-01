@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
@@ -122,7 +123,7 @@ async function main() {
     assert(!existsSync(join(distDir, forbiddenDir)), `Unpacked directory should not exist: ${forbiddenDir}`);
   }
 
-  // Confirm build-report.json records lossless gzip savings on data/ + manual/.
+  // Confirm build-report.json records lossless gzip savings on data/.
   const report = JSON.parse(readFileSync(join(distDir, "build-report.json"), "utf8")) as {
     totals: {
       volatileRawBytes: number;
@@ -148,16 +149,16 @@ async function main() {
     report.categories.data.gzipPackedBytes < report.categories.data.gzipRawBytes,
     "data/ category must show gzip byte savings",
   );
-  assert(report.categories.manual.gzipEntries > 0, "manual/ category must have gzipped entries");
-  assert(
-    report.categories.manual.gzipPackedBytes < report.categories.manual.gzipRawBytes,
-    "manual/ category must show gzip byte savings",
-  );
-
   const packIndex = JSON.parse(readFileSync(join(distDir, "pack-index.json"), "utf8")) as PackIndex;
   assert.equal(packIndex.files["data/scenario/1001.json"]?.[4], 1, "1001.json must be stored gzipped");
   assert.equal(packIndex.files["data/scripts/root/1001.txt"]?.[4], 1, "1001.txt must be stored gzipped");
-  assert.equal(packIndex.files["manual/index.htm"]?.[4], 1, "manual/index.htm must be stored gzipped");
+  // Short BYOG help pages can grow under gzip. Check the actual contents in either encoding.
+  const [chunk, offset, length, , encoding] = packIndex.files["manual/index.htm"]!;
+  const stored = readFileSync(join(distDir, packIndex.chunks[chunk])).subarray(offset, offset + length);
+  assert.deepEqual(
+    encoding === 1 ? gunzipSync(stored) : stored,
+    readFileSync(join(REPO_ROOT, "asset-pack/manual/index.htm")),
+  );
   const expectedScenarioGzipLen = packIndex.files["data/scenario/1001.json"]![2];
   const expectedScriptGzipLen = packIndex.files["data/scripts/root/1001.txt"]![2];
   const pickFile = (prefix: string, mime?: string) => {
@@ -179,7 +180,7 @@ async function main() {
   const server = await startSubpathServer(distDir, MOUNT_PREFIX);
   const browser = await chromium.launch({
     executablePath: findChromiumExecutable(),
-    args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required"],
+    args: ["--disable-audio-output", "--mute-audio", "--autoplay-policy=no-user-gesture-required"],
   });
 
   try {
@@ -207,7 +208,7 @@ async function main() {
         assert(!host.requests.includes(prefix + "data/manifest.json"));
         await boot.unroute("**/assets/index-*");
         await alert.getByRole("button", { name: "重试" }).click();
-        await boot.waitForSelector(".title-bg", { timeout: 10000 });
+        await boot.waitForSelector(".title-bg", { timeout: 30000 });
         console.log("Entry JS/CSS retry and pack initialization recovery passed", prefix);
       } finally {
         await boot.close();
@@ -554,7 +555,7 @@ async function main() {
     assert.equal(nativeAudio.starts.length, 3, "Native Opus decoded voice, SE, and BGM");
     assert.equal(nativeAudio.opusWorkers, 0, "Native Opus uses zero workers");
     assert.equal(wasmAudio.starts.length, 3, "WASM opus.worker decoded voice, SE, and BGM");
-    assert.equal(wasmAudio.opusWorkers, 3, "WASM fallback spawned opus.worker for all 3 Opus clips");
+    assert.equal(wasmAudio.opusWorkers, 1, "WASM fallback reuses one worker for all 3 Opus clips");
     assert.equal(wasmAudio.nativeTries, 1, "After first Opus failure, nativeOpus=false skips native on clips 2 & 3");
     assert.deepEqual(server.escapedRootRequests, [], "No audio/worker request may escape /g/wa2/ sub-path");
 

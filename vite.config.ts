@@ -55,6 +55,16 @@ export default defineConfig(() => ({
     ],
   },
   plugins: [
+    {
+      name: "wa2-pack-css",
+      apply: "build",
+      enforce: "pre",
+      transform(code, id) {
+        if (process.env.WA2_PACK_BUILD !== "1" || !id.endsWith(".css")) return;
+        // Pack stylesheets live in assets/ alongside the virtual bgs/ directory.
+        return code.replace(/url\((["']?)\/assets\/bgs\//g, "url($1./bgs/");
+      },
+    },
     vue({ template: { transformAssetUrls: false } }),
     {
       name: "wa2-static-assets",
@@ -85,7 +95,7 @@ export default defineConfig(() => ({
   build: {
     // Media is served independently from the app shell.
     copyPublicDir: false,
-    rolldownOptions: { external: [/^\/assets\/bgs\//] },
+    rolldownOptions: { external: [/^\/assets\/bgs\//, /^\.\/bgs\//] },
     chunkSizeWarningLimit: 4096,
   },
   server: {
