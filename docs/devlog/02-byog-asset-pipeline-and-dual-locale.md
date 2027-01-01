@@ -33,6 +33,8 @@
 
 排障时先对照 `work/master/oracle/members.json` 核原始字节，再执行 `npm run assets:verify` 核对优化资产包。便携开发模式只需备份 `asset-pack/`，无需携带无损母带、缓存或发布分块包。
 
+中文补丁的手册由 `tools/byog/chm.ts` 和 `lzx.ts` 直接解析 ITSF v3 目录和 64 KiB LZX 重置区间。提取时将 15 个 HTML 和 8 张图片以原始字节保存到 `work/master/manual/`。优化时转为 UTF-8，修正目录页引用的 `Logo.gif` 大小写，并在非无损档用更小的 WebP 替换 JPEG，同步更新正文和背景图路径。没有 CHM 的安装仍可使用简短帮助。
+
 ## 3. 三个“能打开，内容却不对”的坑
 
 ### 3.1 LZSS 环形缓冲区必须预填空格

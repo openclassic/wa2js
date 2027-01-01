@@ -3,6 +3,7 @@ import { optimize } from "./pack/optimize.ts";
 import { verifyFidelity } from "./byog/fidelity.ts";
 import fs from "node:fs";
 import { encode } from "./byog/encode.ts";
+import { optimizeManual } from "./byog/manual.ts";
 import { inventory } from "./byog/inventory.ts";
 import { write } from "./byog/media.ts";
 import { indexPlates } from "./entry_plates.mjs";
@@ -45,25 +46,7 @@ try {
   });
   manifest.entryPlates = await indexPlates(out, manifest);
 
-  // The PC packages do not include an HTML edition of the separate CHM manual.
-  for (const page of [
-    "index",
-    "first",
-    "game",
-    "spec",
-    "setup",
-    "thanks",
-    ...Array.from({ length: 8 }, (_, i) => "scenario" + (i + 1)),
-  ]) {
-    const content =
-      page === "thanks"
-        ? "原作 AQUAPLUS / Leaf。汉化人员名单请参阅本地中文手册。"
-        : "点击或按空格继续阅读，按 Esc 打开菜单。存档保存在当前浏览器中。完整说明及附录请参阅安装目录中的手册。";
-    write(
-      out + "/manual/" + page + ".htm",
-      '<meta charset="utf-8"><h1>WHITE ALBUM 2</h1><p>' + content + "</p>",
-    );
-  }
+  await optimizeManual(master, out, name === "lossless");
   await optimize(out, manifest, profile);
   write(out + "/data/manifest.json", JSON.stringify(manifest));
   const hashes = inventory(out);

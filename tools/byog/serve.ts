@@ -39,6 +39,7 @@ export function servePack(req: IncomingMessage, res: ServerResponse, next: () =>
     return;
   }
   const type = packContentType(url);
+  if (type?.startsWith("text/css") && !url.startsWith("/manual/")) return next();
   // Leave the frontend's own /assets/*.js and CSS to Vite.
   if (!type || !/^\/(data|assets|manual)\//.test(url)) return next();
 

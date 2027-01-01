@@ -3,6 +3,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { parseArgs } from "node:util";
 import { media } from "./byog/media.ts";
+import { extractManual } from "./byog/manual.ts";
 import { scripts } from "./byog/scripts.ts";
 
 const { values } = parseArgs({
@@ -21,6 +22,7 @@ fs.mkdirSync("work", { recursive: true });
 const master = path.resolve("work/master");
 assert(!source.startsWith(master) && !master.startsWith(source + path.sep), "Source and output overlap");
 const temp = fs.mkdtempSync("work/import-");
+extractManual(source, temp);
 media(source, temp);
 for (const exe of ["WA2.exe", "WA2_chs.exe"])
   if (fs.existsSync(path.join(source, exe)))

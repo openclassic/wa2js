@@ -33,14 +33,31 @@ function loaded(e: Event) {
   if (!doc) return;
   const style = doc.createElement("style");
   style.textContent = `
-              html { overflow-wrap:anywhere; overscroll-behavior:contain; }
-              body > div { max-width:100%; margin-inline:auto; }
-              img { max-width:100%; height:auto; }
-              table { width:100%; table-layout:fixed; }
-              col, td, th { width:auto; }
-              td, th { overflow-wrap:anywhere; white-space:normal; }
-              body, td, th, body > div { font-size:16px !important; line-height:1.65; }
-            `;
+    html { color-scheme:light; overflow-wrap:anywhere; overscroll-behavior:contain; }
+    body {
+      margin:0;
+      padding:clamp(10px, 4vw, 28px);
+      color:#1c3446;
+      background-color:#f9fcff;
+      background-blend-mode:screen;
+      background-size:cover;
+    }
+    body, td, th, body > div {
+      font:16px/1.85 system-ui, "Microsoft YaHei", sans-serif !important;
+    }
+    body > div { max-width:100%; margin-inline:auto; }
+    img { display:block; max-width:100%; height:auto; margin-inline:auto; }
+    hr { border:0; border-top:1px solid #bfd4e1; }
+    a:link, a:visited { color:#126181; text-decoration:underline; }
+    table { width:100%; table-layout:fixed; border-collapse:collapse; }
+    col, td, th { width:auto; }
+    td, th {
+      padding:4px; border-color:#bfd4e1; overflow-wrap:anywhere; white-space:normal;
+    }
+    th, table[border] col:first-child { width:15%; }
+    th, table[border] tr:first-child { background:#deedf6; }
+    td[bgcolor] { background:#285670; color:white; padding:6px 10px; }
+  `;
   doc.head.append(style);
   doc.documentElement.lang = "zh-CN";
   // A 24-space signature indent in the original novel is wider
@@ -50,7 +67,11 @@ function loaded(e: Event) {
     const value = node.nodeValue;
     if (value && /\u3000{8,}/.test(value)) node.nodeValue = value.replace(/\u3000{8,}/g, "　　");
   }
-  doc.querySelectorAll("a[href]").forEach((a) => {
+  doc.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((a) => {
+    if (a.origin === location.origin) {
+      a.target = "_self";
+      return;
+    }
     a.setAttribute("target", "_blank");
     a.setAttribute("rel", "noopener noreferrer");
   });
@@ -75,7 +96,13 @@ function loaded(e: Event) {
         </select>
         <button data-back ref="close" v-focus @click="onClose">关闭</button>
       </header>
-      <iframe :key="page" title="手册正文" :src="'manual/' + page + '.htm'" @load="loaded" />
+      <iframe
+        sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+        :key="page"
+        title="手册正文"
+        :src="'manual/' + page + '.htm'"
+        @load="loaded"
+      />
     </div>
   </div>
 </template>

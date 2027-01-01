@@ -13,7 +13,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_DIST = join(REPO_ROOT, "dist-pack/balanced");
 const MOUNT_PREFIX = "/g/wa2/";
 
-function findChromiumExecutable(): string | undefined {
+export function findChromiumExecutable(): string | undefined {
   const candidates = [
     process.env.CHROME,
     "/usr/bin/google-chrome",
@@ -48,7 +48,7 @@ const MIME_BY_EXT: Record<string, string> = {
   ".m4s": "video/iso.segment",
 };
 
-function startSubpathServer(rootDir: string, mountPrefix = MOUNT_PREFIX) {
+export function startSubpathServer(rootDir: string, mountPrefix = MOUNT_PREFIX) {
   const requests: string[] = [];
   const escapedRootRequests: string[] = [];
   const server = createServer(async (req, res) => {
@@ -597,7 +597,7 @@ async function main() {
   }
 }
 
-main().catch((err) => {
+if (import.meta.main) main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

@@ -117,6 +117,7 @@ try {
   await modal.locator(".save-more").first().tap();await button("读档").tap();await button("确认载入").tap();
   await modal.waitFor({state:"detached"});
   assert.deepEqual(await state(),start);
+  await p.close();
   // Check desktop mouse/keyboard separately at the CSS viewport sizes of
   // 1280x768 at 100%, 200%, and 400% desktop zoom.
   const desktop=await browser.newPage({reducedMotion:"reduce", serviceWorkers:"block"});
@@ -124,9 +125,11 @@ try {
   desktop.on("pageerror",err=>errors.push(err.message));
   await desktop.route(/\/t?v\d{6}/i, r=>r.abort());
   await desktop.goto(base);
+  await desktop.locator(".title-wrap").waitFor({timeout:15000});
   for(const scale of [1,2,4]) {
     await desktop.setViewportSize({width:1280/scale,height:768/scale});
     const trigger=desktop.getByRole("button",{name:"系统设置",exact:true});
+    await trigger.waitFor({timeout:15000});
     await trigger.click();
     const settings=desktop.getByRole("dialog",{name:"系统设置"});
     await verify(settings,"desktop settings");

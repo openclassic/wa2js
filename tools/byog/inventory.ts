@@ -18,12 +18,14 @@ export function inventory(root: string) {
     else if (rel.endsWith(".m3u8")) assert(b.toString().startsWith("#EXTM3U"), rel);
     else if (rel.endsWith(".m4s")) assert(b.subarray(0, 256).includes("moof"), rel);
     else if (rel.endsWith(".partbin")) assert(rel.includes(".wav."), rel);
+    else if (rel.endsWith(".gif")) assert.equal(b.toString("ascii", 0, 3), "GIF", rel);
+    else if (/\.jpe?g$/.test(rel)) assert.equal(b.readUInt16BE(), 0xffd8, rel);
     else if (rel.endsWith(".png")) assert.equal(b.toString("hex", 0, 8), "89504e470d0a1a0a", rel);
     else if (rel.endsWith(".ogg")) assert.equal(b.toString("latin1", 0, 4), "OggS", rel);
     else if (rel.endsWith(".mp4")) assert.equal(b.toString("latin1", 4, 8), "ftyp", rel);
     else if (rel.endsWith(".json")) JSON.parse(b.toString());
     else {
-      assert(/\.(txt|htm)$/.test(rel) && !b.includes(0), rel);
+      assert(/\.(txt|htm|css)$/.test(rel) && !b.includes(0), rel);
       new TextDecoder("utf8", { fatal: true }).decode(b);
     }
     hashes[rel] = hash(b);
